@@ -62,3 +62,44 @@ article .line{line-height:1.55}
  section{max-width:60vw}
 }
 .hud header span{font-size:clamp(15px,5vw,19px)}
+/* The elder's ledger */
+.book article{background:linear-gradient(98deg,#eac083,#ffebbe 30%,#ffe4ae 76%,#eac48b);color:#472415;padding:0 12px 6px;overflow:hidden}
+.mast{display:flex;align-items:center;text-align:left;gap:12px;padding:8px 13px;background:linear-gradient(110deg,#133a34,#24604e);color:#fff3c9;border-bottom:4px double #d0994a;margin:0 -12px 10px;text-shadow:1px 2px #14271f}
+.mast h2{margin:0 0 2px;font-size:clamp(22px,6.6vw,28px)}
+.mast small{color:#ffdc91;letter-spacing:1px}
+.mast :is(.stamp,.avatar,.cameo){width:60px;height:60px;flex-shrink:0}
+.book button{color:#fff2ca;font-size:var(--font)}
+.book button.plain{color:#683b23;font-weight:bold}
+.book .hint,.detail,.book details,.book .line{font:calc(var(--font) - 3px)/1.35 system-ui;color:#62381e;text-align:left}
+.book .line{border-top:none}
+.book details{margin:10px 0}
+summary{cursor:pointer;padding:7px 0;color:#663713;border-block:1px solid #b98b51}
+.band,.balance,.terms{font:bold calc(var(--font) - 2px)/1.3 system-ui}
+.band{display:flex;justify-content:space-between;text-align:left;margin:12px 0 5px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:9px 0}
+.tile,.ration,.work,.entry,.caseFile{display:flex;align-items:center;gap:9px;padding:6px 8px;text-align:left;border:1px solid #bb884f;border-radius:7px;background:#ffedc5;box-shadow:0 2px #bf8d53}
+.tile{font:600 calc(var(--font) - 4px) system-ui;color:#744421;gap:6px}
+.number{color:#382219;font:bold 21px Georgia}
+.tile .stamp{width:32px;height:32px}
+.gauge{background:#5b3621;border-radius:4px;padding:3px;margin:5px 0 12px}
+.gauge:after{content:'';display:block;width:var(--level);height:10px;background:repeating-linear-gradient(90deg,transparent 0 12px,#55391e55 12px 14px),linear-gradient(#8ed99c,#228460);border-radius:2px}
+.ration,.book :is(.work,.entry,.caseFile){color:#432315;font-weight:bold}
+.ration{background:#ffe5a2}
+.book .work:after,.caseFile:not(.closed):after,.entry:after{content:'›';margin-left:auto;color:#975628;font-size:24px}
+.ration .stamp,.work .stamp{width:44px;height:44px}
+.good,.warn{font:bold calc(var(--font) - 3px)/1.35 system-ui;color:#136042;margin-top:4px}
+.warn{color:#9e321b}
+.rates button{font-size:21px;padding:5px 0}
+.tag{font:600 12px system-ui}
+.book .entry,.caseFile{padding:5px 8px}
+.cameo,.scene{background:url(visitors.png) no-repeat;background-size:203% auto}
+.scene{width:100%;aspect-ratio:1.52;border-bottom:4px double #855529;margin-bottom:8px}
+.cameo{width:48px;height:48px;flex-shrink:0;border:2px solid #aa7342;border-radius:7px;background-size:640% auto}
+.cameo[style*="marta"]{background-size:360% auto;background-position:50% 11%}
+.book .closed{font:600 14px/1.45 system-ui;margin-top:6px;display:block;min-height:62px}
+.closed .cameo{float:left;margin-right:8px}
+.paper h2{margin:1px 0}
+.paper p{margin:4px 0 6px}
+.paper button.bio{background:#efd198;color:#613014;font:bold 14px system-ui;border:1px solid #976434;box-shadow:none;margin:0;padding:4px}
+.terms{padding:7px 0;margin-top:6px;border-block:1px solid #a47746}
+@media(max-width:350px){.tile .stamp{width:23px;height:23px}.book article{padding-inline:9px}.tile{padding:6px 4px}.caseFile{font-size:15px}}

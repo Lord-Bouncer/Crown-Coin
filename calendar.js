@@ -1,7 +1,7 @@
 // One game day at normal speed. Offline progression is independent of ×2.
 const DAY=120000, YEAR=360, WEEK=7, PAY=12, MAX_AWAY=86400000
 const seasons=['Весна','Лето','Осень','Зима']
-const children=[['Лиза',2*YEAR-9],['Илья',12*YEAR-25],['Ника',18*YEAR-55]]
+const children=[['Лиэль',2*YEAR-9],['Финрик',12*YEAR-25],['Нимэй',18*YEAR-55]]
 function stageAt(age){
  return age<2*YEAR?'младенец':age<12*YEAR?'ребёнок':age<18*YEAR?'подросток':'взрослый'
 }

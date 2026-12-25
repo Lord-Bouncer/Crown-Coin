@@ -1,6 +1,6 @@
 const screenBox=$('#screen'),storeKey='ford.chronicles.v2'
 const streets=['Западная улица','Восточная улица','У колодца']
-const defaults={name:'Мирон',surname:'Яров',village:'Тихий Брод',sex:0,style:0,hair:0,coat:0,skin:0}
+const defaults={name:'Кайрен',surname:'Вейл',village:'Тихий Брод',sex:0,style:0,hair:0,coat:0,skin:0}
 const choices={sex:['Мужской','Женский'],style:['Короткая','Косы','Длинная'],hair:['Каштан','Лён','Медь','Ворон'],coat:['Бирюза','Бордо','Индиго','Охра'],skin:['Светлый','Загорелый','Смуглый']}
 const hairColors=['#964c29','#edb955','#d45522','#413044'],cloth=['#14867c','#ad3045','#5069a7','#c17a22']
 let portraitOnMap, games=[],current=null,visiting=false,proposal=2,noticeTimer,storageBroken=false
@@ -44,7 +44,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.4</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.5</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+g.village,()=>resume(g),'primary')
  button('Новая игра',()=>creator(),g?'':'primary')
@@ -64,9 +64,9 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.4</small><p>Жители и хозяйство</p><p>Справа сверху вниз — прошения, жители, состояние, управление и меню. Восстанови мост для обмена зерна на руду. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
- button('Посмотреть сцену с Мартой',()=>{
-  view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Марта в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Марта просит землю у старого колодца.</p></div>','court')
+ view('Crown &amp; Coin','<small>Версия 0.0.5</small><p>Приём старосты</p><p>Справа сверху вниз — прошения, жители, состояние, управление и меню. Восстанови мост для обмена зерна на руду. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ button('Посмотреть сцену с Эйлин',()=>{
+  view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
  })
  button('Назад',mainMenu)
@@ -100,7 +100,7 @@ function library(){
  button('Загрузить из файла',()=>file.click())
  button('Назад',mainMenu,'plain')
 }
-function stage(g){return g.home<0?'Прибытие':g.marta===-1?'Приём':g.marta===-2?'Отказ':'Дом Марты'}
+function stage(g){return g.home<0?'Прибытие':g.marta===-1?'Приём':g.marta===-2?'Отказ':'Дом Эйлин'}
 function portrait(g){
  const a=document.createElement('canvas');a.width=a.height=24
  const c=a.getContext('2d')
@@ -161,6 +161,7 @@ function activate(g){
  $('aside b').textContent=g.village
  const firstVillage=!g.town
  current.town??=createVillage(g.marta>=0)
+ current.town.events=current.town.events.map(e=>e.replace("· Марта ·","· Эйлин ·").replace("Семья Лесниковых","Семья Торнвуд"))
  beginTime(firstVillage)
  updateTown();center();persist()
 }
@@ -169,7 +170,7 @@ function updateTown(){
  if(owned>=0)install()
  refreshInbox()
  const sold=current.marta>=0
- if(sold)add(1,...plots[current.marta],84,'Дом Марты',streets[current.marta]+' · Куплен участок за 5 монет.')
+ if(sold)add(1,...plots[current.marta],84,'Дом Эйлин',streets[current.marta]+' · Куплен участок за 5 монет.')
  objects.sort((a,b)=>a.y-b.y)
  const treasury=$('#chest').parentElement
  treasury.lastChild.nodeValue=current.town.cash>=10000?Math.floor(current.town.cash/1000)+'т':String(current.town.cash)
@@ -183,7 +184,7 @@ function court(){
  visiting=false
  const other=proposal!==2
  const request=owned===2?'У колодца уже стоит твой дом. Мы с мужем согласны на любой свободный участок.':other?'Мы с мужем согласны на предложенное место. Можно выкупить его под дом?':'Можно выкупить участок у колодца? Мы с мужем хотим построить дом рядом с моей матерью.'
- view('','<img src="marta.png?v=002b" width="1536" height="1024" alt="Марта передаёт прошение через стол"><div class="paper"><small>Приём старосты · № 1</small><h2>Марта</h2><p></p><div class="line"></div></div>','court')
+ view('','<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин передаёт прошение через стол"><div class="paper"><small>Приём старосты · № 1</small><h2>Эйлин</h2><p></p><div class="line"></div></div>','court')
  const paper=$('.paper')
  $('.paper p').textContent=current.name+", "+request[0].toLowerCase()+request.slice(1)
  $('.line').textContent=streets[proposal]+' · 5 монет'
@@ -198,13 +199,13 @@ function decision(yes){
  view(yes?'Грамота на землю':'Отказ в продаже','<small>Решение старосты</small><p></p>')
  $('article').prepend(portrait(current))
  $('article p').textContent=current.name+' '+current.surname+' · '+current.village
- const line=document.createElement('p');line.textContent=yes?streets[proposal]+'. Семья Марты покупает землю у общины за 5 монет и строит дом.':'Марта останется в прежнем доме. Деньги и участок останутся у владельцев.'
+ const line=document.createElement('p');line.textContent=yes?streets[proposal]+'. Семья Эйлин покупает землю у общины за 5 монет и строит дом.':'Эйлин останется в прежнем доме. Деньги и участок останутся у владельцев.'
  $('article').append(line)
  button(yes?'Поставить печать':'Подтвердить отказ',()=>{
   if(current.marta!==-1||owned<0||proposal===owned)return
   if(yes){
    if(town().funds[0]<5){note('Недостаточно денег у семьи');return}
-   town().funds[0]-=5;town().cash+=5;record(town(),'Марта · земля +5')
+   town().funds[0]-=5;town().cash+=5;record(town(),'Эйлин · земля +5')
   }
   current.marta=yes?proposal:-2
   updateTown();persist();screenBox.hidden=true;center()
@@ -213,10 +214,10 @@ function decision(yes){
  button('Вернуться к прошению',court,'plain')
 }
 function audiencePanel(){
- if(visiting)return [streets[proposal],'Выбери свободный участок для Марты. Твой дом уже занят.','К прошению']
+ if(visiting)return [streets[proposal],'Выбери свободный участок для Эйлин. Твой дом уже занят.','К прошению']
  if(current.marta===-1)return ["Дом построен","Открой «Прошения», чтобы принять жителей.",""]
  return current.marta===-2?['В продаже отказано','Земля осталась у общины. Казна без изменений.','']:
- ['Дом Марты построен',streets[current.marta]+' · Казна получила 5 монет.','']
+ ['Дом Эйлин построен',streets[current.marta]+' · Казна получила 5 монет.','']
 }
 mainMenu()
 
@@ -224,16 +225,16 @@ mainMenu()
 function petitions(){
  const list=[]
  if(current.home>=0)list.push({
-  title:'Марта · Земля под дом',
+  id:0,title:'Эйлин · Земля под дом',
   pending:current.marta===-1,
   result:current.marta===-2?'Отказано · без оплаты':'Подписано · '+streets[current.marta]+' · +5 монет',
   open:court
  })
  if(current.home>=0)for(const [k,p] of Object.entries(projects)){
   const state=current.town[k]
-  list.push({title:villagers[p.id][0]+' · '+p.title,pending:state===0,result:state===1?'Утверждено':'Отказано',open:()=>project(k)})
+  list.push({id:p.id,title:villagers[p.id][0]+' · '+p.title,pending:state===0,result:state===1?'Утверждено':'Отказано',open:()=>project(k)})
  }
- if(current.home>=0)list.push({title:'Vladi Spididi · Новая упряжь',pending:!town().driver,
+ if(current.home>=0)list.push({id:13,title:'Vladi Spididi · Новая упряжь',pending:!town().driver,
   result:['','Выдан заём · долг '+town().debt,'Общинная упряжь','Отказано'][town().driver],open:driverRequest})
  return list
 }
@@ -243,20 +244,31 @@ function refreshInbox(){
  badge.textContent=count;badge.classList.toggle('empty',!count)
 }
 function inbox(){
- const list=petitions()
- view('Прошения','<small>Ожидают решения</small>')
- const pending=list.filter(p=>p.pending)
- for(const p of pending)button(p.title,p.open,'primary')
- const message=document.createElement('p')
- message.textContent=pending.length?'Отложенные просьбы остаются здесь.':owned<0?'Построй дом, чтобы начать приём.':'Новых прошений нет.'
- $('article').append(message)
- const archive=list.filter(p=>!p.pending)
+ const list=petitions(),pending=list.filter(p=>p.pending),archive=list.filter(p=>!p.pending)
+ boxMenu('Прошения','На приёме · '+pending.length,0)
+ for(const p of pending){
+  const b=button(p.title,p.open,'caseFile')
+  b.prepend(face(p.id))
+ }
+ if(!pending.length)lineText(owned<0?'Построй дом, чтобы начать приём.':'Все прошения рассмотрены.','hint')
  if(archive.length){
-  const heading=document.createElement('small');heading.textContent='Архив решений';$('article').append(heading)
+  lineText('Архив решений','band')
   for(const p of archive){
-   const item=document.createElement('p');item.textContent=p.title+' · '+p.result;$('article').append(item)
+   const el=button(p.title,()=>{
+    view('','<div class="paper"><small>Архив решений</small><h2></h2><p></p></div>','court')
+    if(p.id===0){
+     const img=new Image()
+     img.src='marta.png?v=002b';img.alt='Эйлин'
+     $('article').prepend(img)
+    }else $('article').prepend(visitor(p.id))
+    $('.paper h2').textContent=p.title
+    $('.paper p').textContent=p.result
+    button('К прошениям',inbox,'primary',$('.paper'))
+   },'caseFile closed')
+   el.prepend(face(p.id))
+   el.append(document.createElement('br'),p.result)
   }
  }
- button('К деревне',()=>{screenBox.hidden=true;panel()},'plain')
+ button('К деревне',leaveTown,'plain')
 }
 $('#requests').onclick=inbox
