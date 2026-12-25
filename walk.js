@@ -6,47 +6,73 @@ function residentHome(i){
  const house=houses[villagers[i][1]]
  return [house.x,house.y]
 }
-const square=[0,-5],well=[36,95],gate=[0,136]
-const paths=[
- [[-151,-81],square,[-36,50],[-36,94],gate,well,[36,53],square,[130,-70]],
- [[-146,68],square,[118,54]],
- [[0,-82],square,[35,31],[36,110],gate,[0,218]],
- [[-120,-65],square,[130,-70]],
- [[-36,91],gate,[36,100],[36,61],square,[-86,38]]
+// Hair, clothes and headwear follow the resident, including on the return trip.
+const looks=[
+ ['#b73729','#227763','scarf'],['#7c4225','#835126','cap'],['#c58536','#ba5764','braid'],
+ ['#493036','#376638','beard'],['#653723','#4468a4','bun'],['#894620','#bf6928','cap'],
+ ['#e2983f','#b83c28','straw'],['#542e22','#275568','beard'],['#563225','#7b4a9b','braid'],
+ ['#83482b','#517732','scarf'],['#442d33','#86402b','beard'],['#a95524','#307872','bun'],
+ ['#677387','#863237','helm'],['#ed5814','#3e60a1','tuft'],['#874328','#235958','cap'],
+ ['#c37933','#b25444','braid'],['#637487','#295484','helm'],['#4d2e25','#85427d','bun']
 ]
-const walkFrames=villagers.map((v,i)=>[0,1,2].map(step=>{
+function tint(hex,n){
+ return 'rgb('+hex.slice(1).match(/../g).map(k=>Math.round(parseInt(k,16)*n)).join(',')+')'
+}
+function figure([hair,coat,kind],dir,step){
  const pic=document.createElement('canvas')
- pic.width=18;pic.height=23
- const b=pic.getContext('2d')
- const colors={x:'#311d22',w:'#ffebbf',s:'#ffbe80',n:'#ce734a',b:'#804027',g:'#fdb342',
-  h:i===13?'#ff771b':i===0?'#d43432':['#98522a','#6e3c2b','#dd913a','#473040'][i%4],
-  c:cloth[i===13?2:i===0?1:i*3%4],d:['#0b514f','#721f32','#303863','#924623'][i===0?1:i*3%4]}
- const rows=[
- '      xxxxxx','    xxhhhhhhxx','   xhhhggghhhhx','  xhhghhhhhhhhhx','  xhhhhhhhhbbbhx',
- '  xhhhhbbbnsssbx','  xhhbbssnsssssx','  xhhbsssxsssxnsx','  xhbnsssxsssxnsx',
- '  xhbnssnnssssnnx','   xhbnnssssssnx','   xbbxxnnnnnxx','    xxccwwwwcx',
- '    xcwcwwwgcx','   xwwcccgccdcx','   xwwccccccdcx','   xsnxbbgbbdxx','    xxccccccdx',
- '     xdddddddx','     xxxxxxxx']
- rows.forEach((r,y)=>[...r].forEach((ch,x)=>{
-  if(colors[ch]){b.fillStyle=colors[ch];b.fillRect(x,y+(step===1?0:1),1,1)}
- }))
- for(let side=0;side<2;side++){
-  const x=6+side*5,dy=step===side*2?1:0
-  b.fillStyle=colors.x;b.fillRect(x,20,3,3-dy);b.fillRect(x+1,21-dy,3,2)
-  b.fillStyle=colors.b;b.fillRect(x+1,21-dy,2,1)
+ pic.width=22;pic.height=30
+ const b=pic.getContext('2d'),side=dir===1,back=dir===2
+ const ink='#321c26',skin='#ffca8d',tan='#da8050',gold='#ffd276',white='#ffedc8'
+ const dark=tint(coat,.6),shade=tint(hair,.63),shine=tint(hair,1.42)
+ function box(x,y,w,h,c){b.fillStyle=c;b.fillRect(x,y,w,h)}
+ function block(x,y,w,h,c){
+  box(x-1,y,w+2,h,ink);box(x,y-1,w,h+2,ink);box(x,y,w,h,c)
+ }
+ const swing=[-1,0,1,0][step]
+ for(const sign of [-1,1]){
+  const x=9+sign*(side?3*swing:2),y=26-(swing===sign?2:0)
+  block(x,y-4,3,5,'#533337');box(x,y-1,side?4:3,1,'#b76832')
+ }
+ b.translate(0,swing?0:1)
+ block(6,15,10,8,dark);box(7,16,8,7,coat)
+ box(6,20,10,2,'#63362a');box(11,20,2,2,gold)
+ if(!back){box(10,15,4,2,white);box(11,17,2,2,gold)}
+ if(['scarf','braid','straw','bun'].includes(kind)){
+  block(5,22,12,2,coat);box(7,23,9,1,white)
+ }
+ for(const sign of [-1,1]){
+  if(side&&sign===1)continue
+  const x=side?9+swing*3:sign===1?16:3,y=16+(side?0:sign*swing)
+  block(x,y,3,5,coat);box(x,y,2,2,tint(coat,1.35));box(x,y+3,3,1,white);box(x,y+4,3,1,skin)
+ }
+ block(5,5,12,9,shade);block(7,4,8,11,shade)
+ if(!back){
+  const x=side?10:6
+  box(x,8,17-x,5,tan);box(x+1,9,16-x,5,skin);box(x+2,14,14-x,1,tan)
+  if(side)box(17,11,1,2,skin)
+  for(const eye of side?[14]:[8,14]){
+   box(eye,10,2,3,ink);box(eye,10,1,1,white);box(eye-1,13,2,1,'#f39868')
+  }
+  if(kind==='beard'){box(x,13,16-x,2,hair);box(x+2,15,13-x,2,shade);box(12,13,2,1,tan)}
+ }
+ box(5,6,12,3,hair);box(7,4,8,3,hair);box(6,7,side?4:1,4,hair)
+ box(7,5,5,1,shine);box(6,6,2,1,shine);box(10,8,2,2,hair)
+ if(back)box(6,9,10,4,hair)
+ if(kind==='tuft'){block(8,3,3,2,hair);box(7,2,2,2,shine);box(13,4,3,2,shine)}
+ if(kind==='bun')block(6,1,6,3,hair)
+ if(kind==='braid'||kind==='scarf'||kind==='straw'){
+  for(let n=0;n<3;n++)block(4+n%2,12+n*2,2,2,hair)
+  box(4,17,2,2,gold)
+ }
+ if(['helm','straw','cap','scarf'].includes(kind)){
+  const hue=kind==='straw'?'#edaa3e':kind==='cap'?coat:hair
+  block(6,4,10,3,hue);box(8,3,6,2,hue);box(7,5,5,1,tint(hue,1.55))
+  if(kind==='straw'){box(5,6,12,2,'#a63720');block(2,8,18,1,gold)}
+  else {box(5,7,12,1,kind==='helm'?'#dce4ec':tint(hue,.68));box(11,6,2,2,gold)}
  }
  return pic
-}))
-function position(i,t){
- const path=paths[i%paths.length]
- const segments=path.length-1
- const progress=(t/(6800+(i%4)*950)+i*.73)%(2*segments)
- const dir=progress<segments?1:-1
- const f=dir===1?progress:2*segments-progress
- const k=Math.min(segments-1,Math.floor(f))
- const [x,y]=path[k],[u,v]=path[k+1]
- return {i,x:x+(u-x)*(f-k)+(i%3-1)*7,y:y+(v-y)*(f-k),flip:dir*(u-x)<0}
 }
+const walkFrames=looks.map(style=>[0,1,2].map(dir=>[0,1,2,3].map(step=>figure(style,dir,step))))
 let visiblePeople=[]
 function drawWalkers(){
  if(!ready||!current||!current.clock)return
@@ -60,26 +86,37 @@ function drawWalkers(){
   const i=(n+13)%18
   if(i===2&&job(i)==='младенец')continue
   if(night&&![12,16,15,0,14,13].includes(i))continue
-  const p=position(i,t)
+  const p=position(i,t,town().bridge===1)
   if((owned<0||visiting)&&plots.some(([x,y])=>Math.abs(p.x-x)+2*Math.abs(p.y-y-14)<76))continue
-  if(objects.some(o=>o.name&&p.x>o.x-o.w*.33&&p.x<o.x+o.w*.33&&p.y<o.y-8&&p.y>o.y-o.w*.85))continue
-  if(visiblePeople.some(q=>Math.abs(p.x-q.x)<16&&Math.abs(p.y-q.y)<18))continue
+  if(Math.abs(p.x-X)>W/2/z+20||Math.abs(p.y-Y)>H/2/z+35)continue
   visiblePeople.push(p)
  }
  for(const p of visiblePeople.sort((a,b)=>a.y-b.y)){
-  const scale=z*dpr, size=villagers[p.i][4]!==undefined&&job(p.i)!=='взрослый'?.83:1.04
+  const scale=z*dpr, size=villagers[p.i][4]!==undefined&&job(p.i)!=='взрослый'?.78:.97
   const x=Math.round((W/2+(p.x-X)*z)*dpr),y=Math.round((H/2+(p.y-Y)*z)*dpr)
-  brush.setTransform(scale*size*(p.flip?-1:1),0,0,scale*size,x,y)
+  brush.setTransform(scale*size*(p.dx<0?-1:1),0,0,scale*size,x,y)
   brush.fillStyle='#42220d60';brush.fillRect(-6,-2,13,3)
-  brush.drawImage(walkFrames[p.i][[0,1,2,1][Math.floor(t/190+p.i)%4]],-9,-23)
+  const dir=p.dy<-.6?2:Math.abs(p.dx)>.85?1:0
+  brush.drawImage(walkFrames[p.i][dir][Math.floor(t/145+p.i)%4],-11,-30)
+  // Remove only pixels covered by foreground scenery. Later walkers are nearer.
+  brush.setTransform(scale,0,0,scale,Math.round((W/2-X*z)*dpr),Math.round((H/2-Y*z)*dpr))
+  brush.globalCompositeOperation='destination-out'
+  for(const o of objects){
+   if(o.y<=p.y||o.y>p.y+o.w*1.24||Math.abs(o.x-p.x)>o.w*.5+12)continue
+   sprite(o,true,brush)
+  }
+  brush.globalCompositeOperation='source-over'
  }
 }
 function personAt(x,y){
  let id=-1,best=Infinity
  for(const p of visiblePeople){
-  const dist=Math.hypot(x-p.x,y-p.y+11)
-  if(dist<Math.max(13,15/z)&&dist<best){best=dist;id=p.i}
+  const dist=Math.hypot(x-p.x,y-p.y+13)
+  if(dist<Math.max(13,15/z)&&dist<best){
+   if(objects.some(o=>o.y>p.y&&Math.abs(o.x-x)<o.w*.38&&y<o.y-4&&y>o.y-o.w*.73))continue
+   best=dist;id=p.i
+  }
  }
  return id
 }
-setInterval(()=>{if(running&&current.clock.speed&&screenBox.hidden&&!document.hidden)drawWalkers()},100)
+setInterval(()=>{if(running&&current.clock.speed&&screenBox.hidden&&!document.hidden)drawWalkers()},55)

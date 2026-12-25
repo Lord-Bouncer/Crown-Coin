@@ -44,7 +44,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.5</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.6</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+g.village,()=>resume(g),'primary')
  button('Новая игра',()=>creator(),g?'':'primary')
@@ -64,7 +64,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.5</small><p>Приём старосты</p><p>Справа сверху вниз — прошения, жители, состояние, управление и меню. Восстанови мост для обмена зерна на руду. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.6</small><p>Приём старосты</p><p>Справа сверху вниз — прошения, жители, состояние, управление и меню. Восстанови мост для обмена зерна на руду. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -171,6 +171,7 @@ function updateTown(){
  refreshInbox()
  const sold=current.marta>=0
  if(sold)add(1,...plots[current.marta],84,'Дом Эйлин',streets[current.marta]+' · Куплен участок за 5 монет.')
+ houses.forEach((o,j)=>{o.facade=[0,1,1,0,2][j]+3*(town().homes?.[j]??[0,1,0,1,0][j])})
  objects.sort((a,b)=>a.y-b.y)
  const treasury=$('#chest').parentElement
  treasury.lastChild.nodeValue=current.town.cash>=10000?Math.floor(current.town.cash/1000)+'т':String(current.town.cash)

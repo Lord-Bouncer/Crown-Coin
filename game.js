@@ -31,14 +31,14 @@ function ground(){
   dot(x,y,2+rnd()*6,2,rnd()<.5?'#426e2044':'#e5e94966')
   if(rnd()<.05){dot(x,y,2,4,'#527c25');dot(x,y-1,3,2,rnd()<.5?'#fff5bf':'#ffb121')}
  }
- g.lineJoin='round'
- const roads=[[[-800,-405],[-166,-88],[0,-5],[166,-88],[800,-405]],
- [[-800,395],[-151,70],[0,-5],[151,70],[800,395]],[[0,-5],[0,-110]],
- [[76,33],[36,65],[36,113],[0,136],[0,800]],[[-76,33],[-36,65],[-36,113],[0,136]]]
+ g.lineJoin='round';g.lineCap='round'
  for(const [w,c] of [[37,'#9b823f77'],[32,'#d9aa67'],[26,'#ecc181']])for(const path of roads)stroke(path,w,c)
- for(let i=0;i<200; i++){
-  let x=rnd()*1100-550
-  dot(x,x*.5-5+rnd()*24-12,5,2,'#b3895366');dot(-x,x*.5-5+rnd()*24-12,6,2,'#fff4be88')
+ for(const path of roads)for(let k=1;k<path.length;k++){
+  const [x,y]=path[k-1],[u,v]=path[k]
+  for(let n=0;n<Math.hypot(u-x,v-y)/4;n++){
+   const t=rnd()
+   dot(x+t*(u-x)+rnd()*18-10,y+t*(v-y)+rnd()*18-9,2+rnd()*5,1+rnd()*2,rnd()<.55?'#fff4be88':'#b3895366')
+  }
  }
  let line=Array.from({length:401},(_,i)=>[4*i-800,river(4*i-800)])
  for(const [w,c] of [[127,'#6b8d31'],[115,'#977449'],[100,'#d2b279'],[94,'#d7fada'],[88,'#41c7c0'],[76,'#1597af'],[54,'#126e96']]){
@@ -76,10 +76,10 @@ add(3,mill.x,mill.y,mill.w,'Лесопилка','Колесо остановил
 add(5,207,-20,96,'Амбар','Продовольствия хватит на 14 дней.')
 add(8,201,-231,80,'Рунный камень','В бороздках камня мерцает голубой свет.')
 ;[[-160,-124],[143,-108],[-208,-6],[-139,94],[139,94]].forEach(([x,y],i)=>add(1,x,y,93,'Дом семьи '+families[i],'Частное владение · участок занят',1+i%2))
-for(const [x,y,t] of [[-98,-181,6],[82,-193,7],[155,-201,6],[-222,147,6],[219,141,6],[-50,233,7],[196,235,7]])add(t,x,y,84)
+for(const [x,y,t] of [[-98,-181,6],[82,-193,7],[155,-201,6],[-308,114,6],[264,89,6],[-50,233,7],[196,235,7]])add(t,x,y,84)
 for(let y=-690;y<730;y+=46)for(let x=-700;x<740;x+=57){
  let a=x+rnd()*52,b=y+rnd()*39
- if((Math.abs(a)<304&&b>-218&&b<370)||Math.abs(b-river(a))<70||Math.abs(Math.abs(a/2)-Math.abs(b))<33||Math.abs(a)<35||rnd()<.27)continue
+ if((Math.abs(a)<304&&b>-218&&b<370)||Math.abs(b-river(a))<70||Math.abs(Math.abs(a/2)-Math.abs(b))<59||Math.abs(a)<35||rnd()<.27)continue
  add(rnd()<.55?6:7,a,b,55+rnd()*60)
 }
 const plots=[[-82,9],[82,9],[0,53]]
@@ -93,26 +93,36 @@ function resize(){
  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)
  draw()
 }
-function sprite({t,x,y,w,level=1}){
+const dwellings=new Image(),homeShade=document.createElement('canvas')
+dwellings.src='houses.png'
+const homeRects=[[10,12,405,375],[423,11,401,375],[830,12,413,375],
+ [10,393,408,393],[420,393,414,384],[836,393,411,395],
+ [12,794,397,456],[419,778,400,475],[840,794,413,456]]
+const terrainContext=ctx
+function sprite({t,x,y,w,level=1,facade},maskOnly=false,ctx=terrainContext){
+ const custom=facade!==undefined
+ const source=custom?dwellings:atlas,shadow=custom?homeShade:shade
  const variants=appearances[t]
  const art=variants ? variants[Math.min(level,variants.length)-1] : t
  if(t===9){ctx.drawImage(wheat,x-w/2,y-w*.5,w,w*.5);return}
- let [sx,sy,sw,sh]=rects[art],h=w*sh/sw
+ let [sx,sy,sw,sh]=custom?homeRects[facade]:rects[art],h=w*sh/sw
+ if(maskOnly){ctx.drawImage(source,sx,sy,sw,sh,x-w/2,y-h,w,h);return}
  // Project the alpha silhouette along the ground, anchored to the footprint.
  ctx.save()
  ctx.translate(x,y)
  ctx.transform(1,0,-.32,.34,0,0)
- ctx.drawImage(shade,sx,sy,sw,sh,-w/2,-h,w,h)
+ ctx.drawImage(shadow,sx,sy,sw,sh,-w/2,-h,w,h)
  ctx.restore()
  // Small contact shadow along the bottom edge.
- ctx.drawImage(shade,sx,sy+sh*.63,sw,sh*.37,x-w/2+1,y-h*.37+1,w,h*.37)
- ctx.drawImage(atlas,sx,sy,sw,sh,x-w/2,y-h,w,h)
+ ctx.drawImage(shadow,sx,sy+sh*.63,sw,sh*.37,x-w/2+1,y-h*.37+1,w,h*.37)
+ ctx.drawImage(source,sx,sy,sw,sh,x-w/2,y-h,w,h)
 }
 function draw(){
  if(!ready)return
- if(window.drawWalkers)drawWalkers()
+
  z=clamp(z,Math.max(.5,W/1600,H/1600),Math.max(3,W/1600,H/1600))
  X=clamp(X,W/(2*z)-800,800-W/(2*z));Y=clamp(Y,H/(2*z)-800,800-H/(2*z))
+ if(window.drawWalkers)drawWalkers()
  const s=z*dpr
  ctx.setTransform(s,0,0,s,Math.round((W/2-X*z)*dpr),Math.round((H/2-Y*z)*dpr))
  ctx.imageSmoothingEnabled=false
@@ -227,12 +237,14 @@ onresize=resize
 const wheat=new Image(),shade=document.createElement('canvas')
 atlas.src='village.png'
 wheat.src='wheat.png'
-Promise.all([atlas.decode(),wheat.decode()]).then(()=>{
- shade.width=atlas.width;shade.height=atlas.height
- const mask=shade.getContext('2d')
- mask.drawImage(atlas,0,0)
+Promise.all([atlas.decode(),wheat.decode(),dwellings.decode()]).then(()=>{
+ for(const [image,silhouette] of [[atlas,shade],[dwellings,homeShade]]){
+ silhouette.width=image.width;silhouette.height=image.height
+ const mask=silhouette.getContext('2d')
+ mask.drawImage(image,0,0)
  mask.globalCompositeOperation='source-in'
  mask.fillStyle='#2835174a'
- mask.fillRect(0,0,shade.width,shade.height)
+ mask.fillRect(0,0,silhouette.width,silhouette.height)
+ }
  ground();objects.sort((a,b)=>a.y-b.y);resize();ready=true;center()
 }).catch(()=>{$('h1').textContent='Не удалось загрузить карту. Обнови страницу.'})
