@@ -10,7 +10,7 @@ function note(text){
 }
 function clean(s){return typeof s==='string'&&s.trim()&&s.length<=24&&!/[<>\x00-\x1f]/.test(s)}
 function valid(g){
- return g?.version===2&&['name','surname','village'].every(k=>clean(g[k]))&&
+ return g?.version===2&&validClock(g.clock)&&['name','surname','village'].every(k=>clean(g[k]))&&
  Object.keys(choices).every(k=>Number.isInteger(g[k])&&choices[k][g[k]])&&
  [-1,0,1,2].includes(g.home)&&[-2,-1,0,1,2].includes(g.marta)&&
  (g.marta===-1||g.home>=0&&g.marta!==g.home)
@@ -43,7 +43,8 @@ function button(label,fn,style='',parent=$('article')){
  b.onclick=fn;parent.append(b);return b
 }
 function mainMenu(){
- view('', '<small>Летопись старосты · 0.0.2c</small><h2>Crown &amp; Coin</h2>','cover')
+ if(current)stopTime()
+ view('', '<small>Летопись старосты · 0.0.3a</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+g.village,()=>resume(g),'primary')
  button('Новая игра',()=>creator(),g?'':'primary')
@@ -63,7 +64,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.2c</small><p>Первый приём · день 1</p><p>Выбери участок для дома и реши судьбу прошения Марты. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.3a</small><p>Календарь и жалованье</p><p>Выбери участок для дома и реши судьбу прошения Марты. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Мартой',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Марта в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Марта просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -92,6 +93,7 @@ function library(){
    if(f.size>16384)throw Error()
    const g=JSON.parse(await f.text())
    if(!valid(g))throw Error()
+   if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
   }catch{note('Этот файл не подходит для версии 0.0.2.');file.value=''}
  }
@@ -156,7 +158,8 @@ function activate(g){
  games=games.filter(item=>item!==g);games.unshift(g);current=g;portraitOnMap=portrait(g)
  owned=g.home;selected=-1;visiting=false;proposal=[0,1,2].includes(g.draft)&&g.draft!==owned?g.draft:owned===2?0:2
  screenBox.hidden=true
- $('aside b').textContent=g.village+' · День 1'
+ $('aside b').textContent=g.village
+ beginTime()
  updateTown();center();persist()
 }
 function updateTown(){

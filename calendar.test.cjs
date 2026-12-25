@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict')
+const {newClock,advance,daysDone,treatHero,dateParts,census,DAY,validClock}=require('./calendar')
+const t=newClock(0)
+assert(validClock(t))
+assert(!validClock({...t,speed:5}))
+t.speed=2
+const away=8*3600000
+assert.equal(advance(t,away,true).days,12)
+assert.equal(t.wallet,37)
+assert.equal(advance(t,away,true).income,0)
+assert.equal(t.crown.balance,2388)
+t.speed=0
+assert.equal(advance(t,2*away,true).days,0)
+t.speed=2
+advance(t,t.at+DAY,false)
+assert.equal(daysDone(t),14)
+assert.equal(t.wallet,49)
+t.titled=true
+advance(t,t.at+DAY*3.5,false)
+assert.equal(t.wallet,61)
+t.independent=true
+advance(t,t.at+DAY*3.5,false)
+assert.equal(t.wallet,61)
+treatHero(t);treatHero(t)
+assert.equal(t.wallet,55)
+assert.equal(t.treatmentEnd,42)
+assert.equal(advance(t,t.at+10*away,true).days,36)
+assert.equal(advance(t,t.at,true).days,0)
+const s=newClock(0)
+advance(s,DAY*360,false)
+assert.equal(dateParts(s).year,2)
+assert.equal(dateParts(s).day,1)
+assert.equal(s.paid,51*12)
+assert.equal(census(55)[2][1],'взрослый')
+assert.equal(census(100000)[0][1],'взрослый')
+console.log('calendar OK')

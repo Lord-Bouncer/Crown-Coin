@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#38261c">
-<title>Тихий Брод · 0.0.2c</title>
+<title>Тихий Брод · 0.0.3a</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#34491f;color:#fff2c4;font:16px Georgia,serif;overscroll-behavior:none}
@@ -29,7 +29,7 @@ nav button{font-size:26px}
 #save{font:12px system-ui;color:#fff3be}
 #save:not(:empty){padding-top:7px}
 </style>
-<link rel="stylesheet" href="play.css?v=002c">
+<link rel="stylesheet" href="play.css?v=003a">
 <canvas aria-label="Карта деревни"></canvas>
 <div class="hud">
 <header>
@@ -37,9 +37,9 @@ nav button{font-size:26px}
 <span aria-label="8 монет в казне"><i id="chest"></i>8</span>
 <span aria-label="18 жителей"><i id="people"></i>18</span>
 </header>
-<aside><b>Тихий Брод · День 1</b></aside><button id="requests">Прошения <strong>0</strong></button>
+<aside><b>Тихий Брод</b><button id="calendar">Весна 1 · 00:00</button><button id="speed">×1</button></aside><button id="requests">Прошения <strong>0</strong></button>
 <script src="hud.js"></script>
 <nav><button id="menu" aria-label="Меню">☰</button><button id="plus" aria-label="Приблизить">+</button><button id="home" aria-label="К дому">⌂</button><button id="minus" aria-label="Отдалить">−</button></nav></div>
 <section aria-live="polite"><h1>Загружаем деревню…</h1><p></p><button id="action" hidden></button><div id="save"></div></section>
 <main id="screen"></main><output hidden></output>
-<script src="game.js?v=002c"></script><script src="play.js?v=002c"></script></html>
+<script src="game.js?v=003a"></script><script src="calendar.js"></script><script src="play.js?v=003a"></script><script src="time-ui.js"></script></html>

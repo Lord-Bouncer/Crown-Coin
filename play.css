@@ -35,3 +35,9 @@ button.seal::before{content:'⚜';display:inline-grid;place-items:center;vertica
 #requests{pointer-events:auto;position:absolute;top:calc(100% + 10px);left:0;padding:0 10px;font-size:16px}
 #requests strong{display:inline-block;border-radius:20px;min-width:24px;padding:3px;background:#962e20;border:1px solid #eeae58}
 #requests strong.empty{background:#523629}
+aside{display:flex;align-items:center;background:#163931f5;border:1px solid #e3b46b;border-radius:10px;overflow:hidden}
+aside b{font-size:15px;flex:1;min-width:0;padding:0 6px;border:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+aside button{pointer-events:auto;font: bold 14px system-ui;height:42px;border:0;border-left:1px solid #bc9a5c;background:#125247;border-radius:0;box-shadow:none;font-variant-numeric:tabular-nums}
+#speed{color:#ffdc80;background:#53321c}
+output{pointer-events:none}
+@media(max-height:600px){aside b{display:none}aside{justify-content:center}#requests{top:calc(100% + 6px)}}
