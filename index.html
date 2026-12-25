@@ -3,37 +3,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#38261c">
-<title>Тихий Брод · 0.0.1</title>
+<title>Тихий Брод · 0.0.1c</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#34491f;color:#fff2c4;font:16px Georgia,serif;overscroll-behavior:none}
-canvas{display:block;width:100%;height:100dvh;touch-action:none}
+body>canvas{display:block;width:100%;height:100dvh;touch-action:none}
 header,section,button{background:linear-gradient(#593720,#301e19);border:2px solid #dba652;box-shadow:0 2px 0 #442411,0 4px 9px #24140066,inset 0 0 0 2px #321e17;border-radius:12px}
-header,section,aside{position:fixed;left:50%;transform:translateX(-50%);width:min(94%,420px);text-align:center}
-header{top:max(9px,env(safe-area-inset-top));padding:9px 0;display:flex;align-items:center;justify-content:space-evenly;font-weight:bold;font-size:19px;pointer-events:none}
-header span{display:flex;align-items:center;gap:6px}
-header span+span{border-left:1px solid #936237;padding-left:6%}
-svg{width:26px;height:26px;vertical-align:middle}
+.hud,section{position:fixed;left:50%;transform:translateX(-50%);width:min(94%,420px);text-align:center}
+.hud{top:max(9px,env(safe-area-inset-top));display:grid;gap:9px;pointer-events:none}
+header{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;padding:6px 0;font:bold 20px/1.1 Georgia,serif;text-shadow:1px 2px #190e09;background:repeating-linear-gradient(0deg,#ffcc7b08 0 1px,transparent 1px 4px),linear-gradient(#603b25,#381e16);border-radius:8px}
+header span{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0}
+header span+span{border-left:1px solid #ad7940}
+header i{display:flex}
+header canvas{height:clamp(28px,8vw,33px);width:auto;image-rendering:pixelated}
 section{bottom:max(10px,env(safe-area-inset-bottom));padding:13px 10px 11px}
-aside{top:68px;pointer-events:none;text-shadow:0 2px 2px #231909}
+aside{pointer-events:none;text-shadow:0 2px 2px #231909}
 aside b{display:inline-block;padding:6px 21px;background:#1a3e34ef;border:1px solid #edc76e;border-radius:18px}
 h1{font-size:22px;margin:0}
 p{font:14px/1.35 system-ui;color:#ffe0ad;margin:5px 0 10px}
 button{color:inherit;font:bold 19px Georgia;min-width:45px;height:46px;cursor:pointer}
 button:active{filter:brightness(1.45)}
 #action{background:linear-gradient(#397557,#164837);width:100%;font-size:17px}
-nav{position:fixed;right:max(10px,calc(50vw - 270px));top:14%;display:grid;gap:6px}
+nav{position:absolute;pointer-events:auto;right:0;top:calc(100% + 10px);display:grid;gap:6px}
 nav button{font-size:26px}
 #save{font:12px system-ui;color:#fff3be}
 #save:not(:empty){padding-top:7px}
 </style>
 <canvas aria-label="Карта деревни"></canvas>
+<div class="hud">
 <header>
-<span aria-label="25 личных монет"><svg viewBox="0 0 24 24"><path fill="#edac31" stroke="#9e5010" d="M7 2h10l-2 5Q29 23 12 22Q-5 23 9 7Z"/><path stroke="#753612" stroke-width="2" d="M7 7h10"/><circle fill="#fff195" cx="12" cy="15" r="4"/></svg>25</span>
-<span aria-label="8 монет в казне"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3" fill="#a45724" stroke="#ffcb52" stroke-width="2"/><path stroke="#fed574" stroke-width="2" d="M6 5v15M18 5v15M2 12h20M12 11v5"/></svg>8</span>
-<span aria-label="18 жителей"><svg viewBox="0 0 24 24" fill="#ffce91"><circle cx="7" cy="8" r="4"/><circle cx="17" cy="8" r="4"/><path fill="#65b49b" d="M1 20q0-15 12 0"/><path fill="#e59447" d="M11 20q12-15 12 0"/></svg>18</span>
+<span aria-label="25 личных монет"><i id="purse"></i>25</span>
+<span aria-label="8 монет в казне"><i id="chest"></i>8</span>
+<span aria-label="18 жителей"><i id="people"></i>18</span>
 </header>
 <aside><b>Тихий Брод · День 1</b></aside>
-<nav><button id="plus" aria-label="Приблизить">+</button><button id="home" aria-label="К дому">⌂</button><button id="minus" aria-label="Отдалить">−</button></nav>
+<script src="hud.js"></script>
+<nav><button id="plus" aria-label="Приблизить">+</button><button id="home" aria-label="К дому">⌂</button><button id="minus" aria-label="Отдалить">−</button></nav></div>
 <section aria-live="polite"><h1>Загружаем деревню…</h1><p></p><button id="action" hidden></button><div id="save"></div></section>
 <script src="game.js?v=001b"></script></html>
