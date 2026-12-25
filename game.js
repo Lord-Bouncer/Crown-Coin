@@ -179,3 +179,13 @@ atlas.onload=()=>{
 }
 atlas.onerror=()=>{$('h1').textContent='Не удалось загрузить карту. Обнови страницу.'}
 atlas.src='village.png'
+// Handle touch directly so the first control tap after a pinch is not discarded.
+$('nav').addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'&&e.target.matches('button')){
+  e.preventDefault()
+  e.target.onclick()
+ }
+})
+$('nav').addEventListener('click',e=>{
+ if(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)e.stopPropagation()
+},true)
