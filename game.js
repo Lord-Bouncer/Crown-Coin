@@ -40,29 +40,22 @@ function ground(){
   dot(-26,y,52,8,'#643921');dot(-25+rnd()*3,y,48,5,'#c08044');dot(-24,y,46,1,'#ffdb93')
   if(y%21===12)for(const x of [-25,21]){dot(x,y-13,6,21,'#66391f');dot(x,y-14,6,4,'#f1bc72')}
  }
- for(const [cx,cy] of [[-126,169],[130,165]]){
-  for(let y=-39;y<=39;y++)for(let x=-78;x<78;x+=3)if(Math.abs(x)+2*Math.abs(y)<78){
-   dot(cx+x,cy+y-10,3,12,'#bb6a12')
-   dot(cx+x,cy+y-10-rnd()*8,2,10,['#ffd349','#ffe27e','#ef9d22'][Math.floor(rnd()*3)])
-  }
-  for(const s of [-1,1]){
-   stroke([[cx,cy+35],[cx+s*78,cy-4]],4,'#855124')
-   for(let i=0;i<5;i++)dot(cx+s*19*i-2,cy+25-i*9,5,17,'#60391b')
-  }
- }
+
 }
 const objects=[]
 function add(t,x,y,w,name,desc){objects.push({t,x,y,w,name,desc})}
 add(0,0,-94,149,'Общинный дом','Здесь жители выбрали тебя старостой.')
 add(4,0,113,54,'Старый колодец','Отсюда пять семей берут воду.')
-add(3,-205,198,111,'Лесопилка','Колесо остановилось. Деревне нужен лес для ремонта моста.')
+add(9,-120,183,146,'Пшеничное поле','Здесь растёт хлеб для деревни.')
+add(9,120,183,146,'Пшеничное поле','Здесь растёт хлеб для деревни.')
+add(3,-210,276,111,'Лесопилка','Колесо остановилось. Деревне нужен лес для ремонта моста.')
 add(5,207,-20,96,'Амбар','Продовольствия хватит на 14 дней.')
 add(8,201,-231,80,'Рунный камень','В бороздках камня мерцает голубой свет.')
 ;[[-160,-124],[143,-108],[-208,-6],[-139,94],[139,94]].forEach(([x,y],i)=>add(1+i%2,x,y,93,'Дом семьи '+['Мельников','Лесников','Гончаров','Кузнецов','Рыбаковых'][i],'Частное владение · участок занят'))
-for(const [x,y,t] of [[-98,-181,6],[82,-193,7],[155,-201,6],[-180,138,6],[206,135,6],[-58,231,7],[198,230,7]])add(t,x,y,84)
+for(const [x,y,t] of [[-98,-181,6],[82,-193,7],[155,-201,6],[-222,147,6],[219,141,6],[-50,233,7],[196,235,7]])add(t,x,y,84)
 for(let y=-690;y<730;y+=46)for(let x=-700;x<740;x+=57){
  let a=x+rnd()*52,b=y+rnd()*39
- if((Math.abs(a)<253&&b>-218&&b<370)||Math.abs(b-river(a))<70||Math.abs(Math.abs(a/2)-Math.abs(b))<33||Math.abs(a)<35||rnd()<.27)continue
+ if((Math.abs(a)<304&&b>-218&&b<370)||Math.abs(b-river(a))<70||Math.abs(Math.abs(a/2)-Math.abs(b))<33||Math.abs(a)<35||rnd()<.27)continue
  add(rnd()<.55?6:7,a,b,55+rnd()*60)
 }
 const plots=[[-82,9],[82,9],[0,53]]
@@ -80,12 +73,20 @@ function resize(){
 function folk(x,y,coat,hat){
  const colors={k:'#46261b',h:hat,s:'#ffcb88',w:'#fff4ce',c:coat,b:'#814a27'}
  const pixels=['   kkkkk  ','  khhhhhk ',' khhhhhhhk',' khbbbbbbk',' kbssksksk','  ksssssk ','  kcwcck  ',' kwccccwk ',' ksccccsk ','  kbbbbk  ','  kcccck  ','  kk  kk  ']
- ctx.fillStyle='#32230e66';ctx.beginPath();ctx.ellipse(x,y,11,4,0,0,7);ctx.fill()
+ ctx.fillStyle='#3a271565';ctx.fillRect(x-5,y-2,11,3)
  pixels.forEach((row,j)=>[...row].forEach((a,i)=>{if(colors[a]){ctx.fillStyle=colors[a];ctx.fillRect(x+(i-5)*2,y+(j-12)*2,2,2)}}))
 }
 function sprite({t,x,y,w}){
+ if(t===9){ctx.drawImage(wheat,x-w/2,y-w*.5,w,w*.5);return}
  let [sx,sy,sw,sh]=rects[t],h=w*sh/sw
- ctx.fillStyle='#28371361';ctx.beginPath();ctx.ellipse(x,y-6,w*.5,w*.14,0,0,7);ctx.fill()
+ // Project the alpha silhouette along the ground, anchored to the footprint.
+ ctx.save()
+ ctx.translate(x,y)
+ ctx.transform(1,0,-.32,.34,0,0)
+ ctx.drawImage(shade,sx,sy,sw,sh,-w/2,-h,w,h)
+ ctx.restore()
+ // Small contact shadow along the bottom edge.
+ ctx.drawImage(shade,sx,sy+sh*.63,sw,sh*.37,x-w/2+1,y-h*.37+1,w,h*.37)
  ctx.drawImage(atlas,sx,sy,sw,sh,x-w/2,y-h,w,h)
 }
 function draw(){
@@ -137,7 +138,7 @@ function tap(a,b){
   const i=plots.findIndex(([u,v])=>Math.abs(u-x)+2*Math.abs(v-y-14)<65)
   if(i>=0){selected=i;panel();return}
  }
- focus=objects.slice().reverse().find(o=>o.name&&Math.abs(x-o.x)<o.w*.46&&y<o.y&&y>o.y-o.w*.88)
+ focus=objects.slice().reverse().find(o=>o.name&&Math.abs(x-o.x)<o.w*.46&&y<o.y&&y>o.y-o.w*(o.t===9?.48:.88))
  panel()
 }
 const points=new Map()
@@ -174,18 +175,15 @@ function center(){
 }
 $('#home').onclick=center
 onresize=resize
-atlas.onload=()=>{
- ground();objects.sort((a,b)=>a.y-b.y);resize();ready=true;center()
-}
-atlas.onerror=()=>{$('h1').textContent='Не удалось загрузить карту. Обнови страницу.'}
+const wheat=new Image(),shade=document.createElement('canvas')
 atlas.src='village.png'
-// Handle touch directly so the first control tap after a pinch is not discarded.
-$('nav').addEventListener('pointerdown',e=>{
- if(e.pointerType==='touch'&&e.target.matches('button')){
-  e.preventDefault()
-  e.target.onclick()
- }
-})
-$('nav').addEventListener('click',e=>{
- if(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)e.stopPropagation()
-},true)
+wheat.src='wheat.png'
+Promise.all([atlas.decode(),wheat.decode()]).then(()=>{
+ shade.width=atlas.width;shade.height=atlas.height
+ const mask=shade.getContext('2d')
+ mask.drawImage(atlas,0,0)
+ mask.globalCompositeOperation='source-in'
+ mask.fillStyle='#2835174a'
+ mask.fillRect(0,0,shade.width,shade.height)
+ ground();objects.sort((a,b)=>a.y-b.y);resize();ready=true;center()
+}).catch(()=>{$('h1').textContent='Не удалось загрузить карту. Обнови страницу.'})
