@@ -43,7 +43,7 @@ function button(label,fn,style='',parent=$('article')){
  b.onclick=fn;parent.append(b);return b
 }
 function mainMenu(){
- view('', '<small>Летопись старосты · 0.0.2a</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.2b</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+g.village,()=>resume(g),'primary')
  button('Новая игра',()=>creator(),g?'':'primary')
@@ -63,10 +63,9 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.2a</small><p>Первый приём · день 1</p><p>Выбери участок для дома и реши судьбу прошения Марты. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.2b</small><p>Первый приём · день 1</p><p>Выбери участок для дома и реши судьбу прошения Марты. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Мартой',()=>{
-  view('', '<canvas width="144" height="96" role="img" aria-label="Марта в хижине старосты"></canvas><div class="paper"><h2>Первый приём</h2><p>Марта просит землю у старого колодца.</p></div>','court')
-  drawAudience($('.petition canvas'))
+  view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Марта в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Марта просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
  })
  button('Назад',mainMenu)
@@ -178,8 +177,7 @@ function court(){
  visiting=false
  const other=proposal!==2
  const request=owned===2?'У колодца уже стоит твой дом. Мы с мужем согласны на любой свободный участок.':other?'Мы с мужем согласны на предложенное место. Можно выкупить его под дом?':'Можно выкупить участок у колодца? Мы с мужем хотим построить дом рядом с моей матерью.'
- view('','<canvas width="144" height="96" role="img" aria-label="Марта передаёт прошение через стол"></canvas><div class="paper"><small>Приём старосты · № 1</small><h2>Марта</h2><p></p><div class="line"></div></div>','court')
- drawAudience($(".petition canvas"))
+ view('','<img src="marta.png?v=002b" width="1536" height="1024" alt="Марта передаёт прошение через стол"><div class="paper"><small>Приём старосты · № 1</small><h2>Марта</h2><p></p><div class="line"></div></div>','court')
  const paper=$('.paper')
  $('.paper p').textContent=current.name+", "+request[0].toLowerCase()+request.slice(1)
  $('.line').textContent=streets[proposal]+' · 5 монет'
