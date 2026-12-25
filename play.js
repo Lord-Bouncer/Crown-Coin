@@ -43,7 +43,7 @@ function button(label,fn,style='',parent=$('article')){
  b.onclick=fn;parent.append(b);return b
 }
 function mainMenu(){
- view('', '<small>Летопись старосты · 0.0.2b</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.2c</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+g.village,()=>resume(g),'primary')
  button('Новая игра',()=>creator(),g?'':'primary')
@@ -63,7 +63,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.2b</small><p>Первый приём · день 1</p><p>Выбери участок для дома и реши судьбу прошения Марты. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.2c</small><p>Первый приём · день 1</p><p>Выбери участок для дома и реши судьбу прошения Марты. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Мартой',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Марта в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Марта просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -154,7 +154,7 @@ const original=objects.slice()
 function resume(g){if(g.legacy)creator(g);else activate(g)}
 function activate(g){
  games=games.filter(item=>item!==g);games.unshift(g);current=g;portraitOnMap=portrait(g)
- owned=g.home;selected=-1;visiting=false;proposal=owned===2?0:2
+ owned=g.home;selected=-1;visiting=false;proposal=[0,1,2].includes(g.draft)&&g.draft!==owned?g.draft:owned===2?0:2
  screenBox.hidden=true
  $('aside b').textContent=g.village+' · День 1'
  updateTown();center();persist()
@@ -162,6 +162,7 @@ function activate(g){
 function updateTown(){
  objects.length=0;objects.push(...original)
  if(owned>=0)install()
+ refreshInbox()
  const sold=current.marta>=0
  if(sold)add(1,...plots[current.marta],84,'Дом Марты',streets[current.marta]+' · Куплен участок за 5 монет. У семьи осталось 7.')
  objects.sort((a,b)=>a.y-b.y)
@@ -185,7 +186,7 @@ function court(){
  button('Посмотреть или сменить участок',inspectPlots,'',paper)
  button('Подписать прошение',()=>decision(true),'primary',paper)
  const row=document.createElement('div');row.className='row';paper.append(row)
- button('Отложить',()=>{screenBox.hidden=true;center()},'',row)
+ button('Отложить',inbox,'',row)
  button('Отказать',()=>decision(false),'',row)
 }
 function decision(yes){
@@ -204,8 +205,43 @@ function decision(yes){
 }
 function audiencePanel(){
  if(visiting)return [streets[proposal],'Выбери свободный участок для Марты. Твой дом уже занят.','К прошению']
- if(current.marta===-1)return ['Первый приём','Марта ждёт у двери с прошением о земле.','Принять Марту']
+ if(current.marta===-1)return ["Дом построен","Открой «Прошения», чтобы принять жителей.",""]
  return current.marta===-2?['В продаже отказано','Земля осталась у общины. Казна без изменений.','']:
  ['Дом Марты построен',streets[current.marta]+' · Казна получила 5 монет. У семьи осталось 7.','']
 }
 mainMenu()
+
+// Derive the queue from the saved events so older parties need no conversion.
+function petitions(){
+ const list=[]
+ if(current.home>=0)list.push({
+  title:'Марта · Земля под дом',
+  pending:current.marta===-1,
+  result:current.marta===-2?'Отказано · без оплаты':'Подписано · '+streets[current.marta]+' · +5 монет',
+  open:court
+ })
+ return list
+}
+function refreshInbox(){
+ const count=petitions().filter(p=>p.pending).length
+ const badge=$('#requests strong')
+ badge.textContent=count;badge.classList.toggle('empty',!count)
+}
+function inbox(){
+ const list=petitions()
+ view('Прошения','<small>Ожидают решения</small>')
+ const pending=list.filter(p=>p.pending)
+ for(const p of pending)button(p.title,p.open,'primary')
+ const message=document.createElement('p')
+ message.textContent=pending.length?'Отложенные просьбы остаются здесь.':owned<0?'Построй дом, чтобы начать приём.':'Новых прошений нет.'
+ $('article').append(message)
+ const archive=list.filter(p=>!p.pending)
+ if(archive.length){
+  const heading=document.createElement('small');heading.textContent='Архив решений';$('article').append(heading)
+  for(const p of archive){
+   const item=document.createElement('p');item.textContent=p.title+' · '+p.result;$('article').append(item)
+  }
+ }
+ button('К деревне',()=>{screenBox.hidden=true;panel()},'plain')
+}
+$('#requests').onclick=inbox

@@ -32,3 +32,6 @@ aside b{max-width:100%;overflow-wrap:anywhere}
 :root{--font:17px}
 main button,#action,main p,section p{font-size:var(--font)}
 button.seal::before{content:'⚜';display:inline-grid;place-items:center;vertical-align:middle;margin-right:8px;width:32px;height:32px;border-radius:50%;font:24px Georgia;color:#ffe488;background:#a52414;border:3px ridge #ee6746;box-shadow:0 2px 3px #461313}
+#requests{pointer-events:auto;position:absolute;top:calc(100% + 10px);left:0;padding:0 10px;font-size:16px}
+#requests strong{display:inline-block;border-radius:20px;min-width:24px;padding:3px;background:#962e20;border:1px solid #eeae58}
+#requests strong.empty{background:#523629}

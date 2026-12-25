@@ -163,7 +163,7 @@ function tap(a,b){
  focus=null
  if(owned<0||visiting){
   const i=plots.findIndex(([u,v])=>Math.abs(u-x)+2*Math.abs(v-y-14)<65)
-  if(visiting){if(i>=0&&i!==owned)proposal=i;panel();return}
+  if(visiting){if(i>=0&&i!==owned){proposal=i;current.draft=i;persist()};panel();return}
   if(i>=0){selected=i;panel();return}
  }
  focus=objects.slice().reverse().find(o=>o.name&&Math.abs(x-o.x)<o.w*.46&&y<o.y&&y>o.y-o.w*(o.t===9?.48:.88))
