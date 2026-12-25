@@ -4,8 +4,8 @@ const defaults={name:'Кайрен',surname:'Вейл',village:'Тихий Бр�
 const choices={sex:['Мужской','Женский'],style:['Короткая','Косы','Длинная'],hair:['Каштан','Лён','Медь','Ворон'],coat:['Бирюза','Бордо','Индиго','Охра'],skin:['Светлый','Загорелый','Смуглый']}
 const hairColors=['#964c29','#edb955','#d45522','#413044'],cloth=['#14867c','#ad3045','#5069a7','#c17a22']
 let portraitOnMap, games=[],current=null,visiting=false,proposal=2,noticeTimer,storageBroken=false
-function note(text){
- const n=$('output');n.hidden=false;n.textContent=text
+function note(text,calendarNotice=false){
+ const n=$('output');n.classList.toggle('calendarNotice',calendarNotice);n.hidden=false;n.textContent=text
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.hidden=true,4200)
 }
 function clean(s){return typeof s==='string'&&s.trim()&&s.length<=24&&!/[<>\x00-\x1f]/.test(s)}
@@ -64,7 +64,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.6</small><p>Приём старосты</p><p>Справа сверху вниз — прошения, жители, состояние, управление и меню. Восстанови мост для обмена зерна на руду. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.6</small><p>Дома и промыслы</p><p>Справа сверху вниз — прошения, жители, состояние, управление и меню. Восстанови мост для обмена зерна на руду. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -95,7 +95,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.2.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.6.');file.value=''}
  }
  button('Загрузить из файла',()=>file.click())
  button('Назад',mainMenu,'plain')
@@ -161,6 +161,7 @@ function activate(g){
  $('aside b').textContent=g.village
  const firstVillage=!g.town
  current.town??=createVillage(g.marta>=0)
+ initHomes(current.town)
  current.town.events=current.town.events.map(e=>e.replace("· Марта ·","· Эйлин ·").replace("Семья Лесниковых","Семья Торнвуд"))
  beginTime(firstVillage)
  updateTown();center();persist()
@@ -171,7 +172,14 @@ function updateTown(){
  refreshInbox()
  const sold=current.marta>=0
  if(sold)add(1,...plots[current.marta],84,'Дом Эйлин',streets[current.marta]+' · Куплен участок за 5 монет.')
- houses.forEach((o,j)=>{o.facade=[0,1,1,0,2][j]+3*(town().homes?.[j]??[0,1,0,1,0][j])})
+ houses.forEach((o,j)=>{
+  // The original cottage stays in the village when the weaver moves out.
+  const active=j===0&&sold?objects.at(-1):o
+  if(active!==o){o.facade=0;o.building=false;o.name='Старый дом Фэрроу'}
+  else if(j===0)o.name='Дом семьи '+families[0]
+  active.facade=facadeFor(j,town().homes[j])
+  active.building=town().buildUntil[j]>0
+ })
  objects.sort((a,b)=>a.y-b.y)
  const treasury=$('#chest').parentElement
  treasury.lastChild.nodeValue=current.town.cash>=10000?Math.floor(current.town.cash/1000)+'т':String(current.town.cash)
@@ -237,6 +245,16 @@ function petitions(){
  }
  if(current.home>=0)list.push({id:13,title:'Vladi Spididi · Новая упряжь',pending:!town().driver,
   result:['','Выдан заём · долг '+town().debt,'Общинная упряжь','Отказано'][town().driver],open:driverRequest})
+ if(current.home>=0)families.forEach((name,j)=>{
+  const v=town(),p=planFor(v,j),id=sponsors[j]
+  if(j===0&&current.marta===-1)return
+  if(p?.pending)list.push({id,title:name+' · '+homeNames[p.level+1],pending:true,open:()=>buildingRequest(j)})
+  if(v.buildUntil[j]||v.retry[j]>v.days||v.homes[j]>initialLevels[j]){
+   const result=v.buildUntil[j]?'Стройка · осталось '+(v.buildUntil[j]-v.days)+' дн.':
+    v.retry[j]>v.days?'Отказ · повтор через '+(v.retry[j]-v.days)+' дн.':homeNames[v.homes[j]]+' готов'
+   list.push({id,title:name+' · Перестройка',pending:false,result})
+  }
+ })
  return list
 }
 function refreshInbox(){

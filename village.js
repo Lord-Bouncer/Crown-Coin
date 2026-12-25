@@ -8,16 +8,17 @@ const villagers=[
  ['Келлан',4,'Рыбак','Тихий'],['Айвис',4,'Пекарь','Щедрая'],['Рондар',4,'Стражник','Бдительный'],['Вэллис',4,'Торговка','Расчётливая']
 ]
 function createVillage(sold){
- return {driver:0,debt:0,cash:500+(sold?5:0),food:252,grain:36,boards:0,ore:0,logs:18,trust:60,
+ const v={driver:0,debt:0,cash:500+(sold?5:0),food:252,grain:36,boards:0,ore:0,logs:18,trust:60,
   wage:20,mill:0,bridge:0,fields:0,order:0,days:0,unfed:0,paid:0,missed:0,
   funds:[sold?7:12,28,21,32,19],people:villagers.map((v,i)=>({
    skill:1+Math.floor(Math.random()*5),rank:45+Math.floor(Math.random()*31),money:v[4]===undefined?5+i%7:0
   })),events:['Стартовая казна 500 · включая помощь короны 492']}
+ initHomes(v);return v
 }
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===5&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===18&&v.people.every(p=>p&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -39,7 +40,9 @@ function workers(v){
 }
 function foodRate(v){return (v.fields===1?16:10)+(workers(v).includes(11)?4:0)}
 function nextDay(v,reserve=false){
+ initHomes(v)
  v.days++
+ housingDay(v)
  const staff=workers(v)
  const total=v.food+foodRate(v)
  v.unfed=Math.max(0,18-total)
@@ -113,3 +116,66 @@ function helpDriver(v,plan){
  if(plan===3)record(v,'Vladi · в помощи отказано')
  return true
 }
+
+// Family workshops sell their own work to passing merchants once per week.
+const trades=['Пошив одежды','Столярные изделия','Глиняная посуда','Кузнечные работы','Рыбный промысел']
+function workshop(v,j){
+ const id=[0,4,7,10,14][j],skill=v.people[id].skill
+ const gross=9+skill*2+(v.bridge===1?4:0)
+ const costs=[4,5,5,6,5][j]
+ return {gross,costs,net:gross-costs}
+}
+const homeNames=['Скромный дом','Добротный дом','Особняк']
+const plans=[{boards:6,labor:10,days:2,reserve:8},{boards:16,labor:32,days:4,reserve:20}]
+const initialLevels=[0,1,0,1,0]
+function initHomes(v){
+ if(v.homes)return
+ v.homes=initialLevels.slice()
+ v.buildUntil=[0,0,0,0,0]
+ v.retry=[0,0,0,0,0]
+}
+function validHomes(v){
+ if(v.homes===undefined)return v.buildUntil===undefined&&v.retry===undefined
+ const five=a=>Array.isArray(a)&&a.length===5&&a.every(naturalNumber)
+ return five(v.homes)&&five(v.buildUntil)&&five(v.retry)&&
+  v.homes.every((n,j)=>n<=2&&(!v.buildUntil[j]||n<2&&v.buildUntil[j]>v.days&&v.buildUntil[j]<=v.days+4))
+}
+function planFor(v,j){
+ const level=v.homes[j],p=plans[level]
+ if(!p)return null
+ const materials=p.boards*3,total=materials+p.labor,goal=total+p.reserve
+ const pending=!v.buildUntil[j]&&v.retry[j]<=v.days&&v.days>=7&&v.funds[j]>=goal
+ return {...p,materials,total,goal,pending,level}
+}
+function permit(v,j,level,yes){
+ const p=planFor(v,j)
+ if(!p?.pending||level!==p.level)return false
+ if(!yes){
+  v.retry[j]=v.days+14
+  record(v,families[j]+' · отказ в перестройке на 14 дней')
+  return true
+ }
+ if(v.boards<p.boards)return false
+ v.funds[j]-=p.total
+ v.cash+=p.materials
+ v.boards-=p.boards
+ give(v,j===1?10:4,p.labor)
+ v.buildUntil[j]=v.days+p.days
+ record(v,families[j]+' · стройка, казна +'+p.materials+', доски −'+p.boards)
+ return true
+}
+function housingDay(v){
+ if(v.days%7===0){
+  const profits=v.funds.map((_,j)=>workshop(v,j).net)
+  v.funds=v.funds.map((sum,j)=>sum+profits[j])
+  record(v,'Семейные промыслы · чистый доход семей +'+profits.reduce((a,b)=>a+b,0))
+ }
+ v.buildUntil.forEach((until,j)=>{
+  if(!until||until>v.days)return
+  v.buildUntil[j]=0
+  v.homes[j]++
+  v.trust=Math.min(100,v.trust+2)
+  record(v,families[j]+' · '+homeNames[v.homes[j]]+' готов, доверие +2')
+ })
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{initHomes,workshop,planFor,permit})

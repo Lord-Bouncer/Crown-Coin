@@ -99,7 +99,7 @@ const homeRects=[[10,12,405,375],[423,11,401,375],[830,12,413,375],
  [10,393,408,393],[420,393,414,384],[836,393,411,395],
  [12,794,397,456],[419,778,400,475],[840,794,413,456]]
 const terrainContext=ctx
-function sprite({t,x,y,w,level=1,facade},maskOnly=false,ctx=terrainContext){
+function sprite({t,x,y,w,level=1,facade,building},maskOnly=false,ctx=terrainContext){
  const custom=facade!==undefined
  const source=custom?dwellings:atlas,shadow=custom?homeShade:shade
  const variants=appearances[t]
@@ -116,6 +116,20 @@ function sprite({t,x,y,w,level=1,facade},maskOnly=false,ctx=terrainContext){
  // Small contact shadow along the bottom edge.
  ctx.drawImage(shadow,sx,sy+sh*.63,sw,sh*.37,x-w/2+1,y-h*.37+1,w,h*.37)
  ctx.drawImage(source,sx,sy,sw,sh,x-w/2,y-h,w,h)
+ if(building){
+  ctx.save();ctx.translate(x+w*.08,y-3)
+  for(const a of [0,13,26]){
+   ctx.fillStyle='#54291b';ctx.fillRect(a,-42,5,42)
+   ctx.fillStyle='#edb256';ctx.fillRect(a+1,-41,2,40)
+  }
+  for(const b of [-35,-17]){
+   ctx.fillStyle='#57291b';ctx.fillRect(-3,b,37,5)
+   ctx.fillStyle='#db853c';ctx.fillRect(-2,b+1,35,2)
+  }
+  ctx.fillStyle='#164738';ctx.fillRect(6,-32,19,15)
+  ctx.fillStyle='#ffe28b';ctx.fillRect(10,-29,11,4);ctx.fillRect(14,-25,3,6)
+  ctx.restore()
+ }
 }
 function draw(){
  if(!ready)return
@@ -192,6 +206,9 @@ function tap(a,b){
  if(focus&&owned>=0){
   if(focus.t===5||focus.t===9){focus=null;warehouse();return}
   if(focus.t===3){focus=null;if(town().mill===1)warehouse();else project('mill');return}
+  if(focus.t===1&&focus.name==='Старый дом Фэрроу'){
+   focus.desc='Семья переехала на новый участок. Старый дом пустует.';panel();return
+  }
   if(focus.t===1&&focus.name!=='Твой дом'){
    const family=original.filter(o=>o.t===1).indexOf(focus)
    focus=null;roster(family<0?0:family);return

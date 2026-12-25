@@ -22,7 +22,7 @@ function tick(away=false,save=false,skipTown=false){
  const report=advance(t,now,away)
  if(!skipTown&&report.days&&current.home>=0){
   for(let i=0;i<report.days;i++)nextDay(current.town,current.marta===-1)
-  updateTown()
+  updateTown();draw()
  }
  clockLabel(t)
  if(away||save||report.days||now-lastWrite>=5000){persist();lastWrite=now}
@@ -31,7 +31,7 @@ function tick(away=false,save=false,skipTown=false){
  if(report.income)text.push('Жалованье от столицы +'+report.income+' мон.')
  if(report.capped&&t.speed)text.push('Учтены первые 24 часа отсутствия.')
  for(const [name,stage] of report.changes)text.push(name+' — '+stage+'.')
- if(text.length)note(text.join(' '))
+ if(text.length)note(text.join(' '),true)
 }
 function beginTime(firstVillage){
  current.clock??=newClock(Date.now())

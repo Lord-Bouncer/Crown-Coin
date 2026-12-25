@@ -122,6 +122,7 @@ function manage(){
   const benefit={fields:'+6 порций в день',mill:'4 доски за смену',bridge:'Торговля · 12 досок'}
   actionRow(worksArt[k],p.title,v[k]===1?'Готово':p.cost+' мон. · '+benefit[k],()=>project(k)).disabled=v[k]===1
  }
+ button('Дома и доходы',estateList)
  button('Амбар и торговля',warehouse,'primary')
  button('К деревне',leaveTown,'plain')
 }
@@ -131,6 +132,7 @@ function visitor(i,thumb=false){
  const el=document.createElement('div')
  el.className=thumb?'cameo':'scene'
  el.setAttribute('role','img');el.setAttribute('aria-label',villagers[i][0])
+ if(i===0&&!thumb){const img=new Image();img.src='marta.png?v=002b';img.alt='Эйлин';return img}
  if(i===0)el.style.backgroundImage='url(marta.png?v=002b)'
  else{
   const slot=seats[i]
@@ -187,7 +189,10 @@ function job(i){
 }
 function roster(family=-1){
  boxMenu('Население','18 жителей · 5 семей')
- button('К деревне',leaveTown,'primary')
+ if(family<0){
+  button('Дома и доходы',estateList,'primary')
+  button('К деревне',leaveTown,'plain')
+ }else homeSummary(family)
  families.forEach((f,j)=>{
   if(family!==-1&&j!==family)return
   lineText(f+" · "+town().funds[j]+" мон.","band")
@@ -240,4 +245,75 @@ function driverRequest(){
  const row=lineText('','row',paper)
  button('Отложить',inbox,'',row)
  button('Отказать',()=>resolve(3),'',row)
+}
+
+// Representatives at the hearing. The carpenter speaks for the fisherfolk.
+const sponsors=[0,3,6,13,4]
+function facadeFor(j,level){
+ return 3*level+[[0,2,1,0,2],[0,1,1,0,2],[0,2,1,0,2]][level][j]
+}
+function model(j,level){
+ const el=document.createElement('canvas')
+ el.width=el.height=144
+ el.className='stamp'
+ const rect=homeRects[facadeFor(j,level)],h=Math.min(144,144*rect[3]/rect[2]),w=h*rect[2]/rect[3]
+ el.getContext('2d').drawImage(dwellings,...rect,(144-w)/2,144-h,w,h)
+ return el
+}
+function progressLabel(j){
+ const v=town(),p=planFor(v,j)
+ if(v.buildUntil[j])return 'Стройка · ещё '+(v.buildUntil[j]-v.days)+' дн.'
+ if(!p)return 'Особняк · высший уровень'
+ if(v.retry[j]>v.days)return 'Повтор через '+(v.retry[j]-v.days)+' дн.'
+ if(!j&&current.marta===-1)return 'Сначала реши вопрос с землёй'
+ if(p.pending&&owned>=0)return 'На приёме · нужно досок '+p.boards
+ return homeNames[p.level]+' · '+v.funds[j]+' / '+p.goal+' мон.'
+}
+function estateList(){
+ boxMenu('Дома и доходы','5 семей · '+town().boards+' досок',1)
+ lineText('Семьи копят на улучшение дома. Монеты за доски поступят в казну.','hint')
+ families.forEach((name,j)=>{
+  const b=actionRow(1,name,progressLabel(j),()=>roster(j))
+  b.firstChild.replaceWith(model(j,town().homes[j]))
+ })
+ button('К управлению',manage)
+ button('К деревне',leaveTown,'plain')
+}
+function homeSummary(j){
+ const v=town(),p=planFor(v,j),work=workshop(v,j)
+ $('.mast h2').textContent=families[j]
+ $('.mast small').textContent=homeNames[v.homes[j]]
+ $('.mast .stamp').replaceWith(model(j,v.homes[j]))
+ lineText(trades[j]+' · за неделю','band')
+ tiles(['Заказы','+'+work.gross,'purse'],['Издержки','−'+work.costs])
+ lineText('От промысла в семью +'+work.net+' мон. Сбор до 2 мон. Зарплаты идут отдельно.','hint')
+ if(p&&!v.buildUntil[j]){
+  gauge('На '+homeNames[p.level+1].toLowerCase(),Math.min(v.funds[j],p.goal),p.goal)
+  lineText('Цена '+p.total+' мон. и ещё '+p.reserve+' останется у семьи.','hint')
+ }
+ if(p?.pending&&owned>=0&&(j!==0||current.marta!==-1))button('На приём · '+p.boards+' досок',()=>buildingRequest(j),'primary')
+ else lineText(progressLabel(j),'good')
+ button('Дома и доходы',estateList)
+}
+function buildingRequest(j){
+ const v=town(),p=planFor(v,j)
+ if(!p?.pending||(!j&&current.marta===-1))return inbox()
+ const id=sponsors[j],remaining=v.boards-p.boards
+ const paper=receive(id,homeNames[p.level+1]+' · '+p.days+' дн. · доверие +2',
+  (j===4?'Семья Мерроу просит меня перестроить дом.':'Мы из семьи '+families[j]+'. Хотим перестроить дом.')+' Продашь нам '+p.boards+' досок?',()=>buildingRequest(j))
+ const pair=lineText('','models',paper)
+ pair.append(model(j,p.level),'➜',model(j,p.level+1))
+ lineText('Семья заплатит '+p.total+' мон. Из них '+p.materials+' в казну и '+p.labor+' мастеру.','balance',paper)
+ lineText(remaining<0?'Не хватает досок · '+(-remaining):'Доски · '+v.boards+' → '+remaining+(v.bridge!==1&&remaining<12?' · на мост нужно 12':''),remaining<0||v.bridge!==1&&remaining<12?'warn':'good',paper)
+ function decide(yes){
+  if(!permit(v,j,p.level,yes)){note('Условия стройки изменились.');inbox();return}
+  updateTown();persist()
+  if(!yes)return inbox()
+  leaveTown();[X,Y]=residentHome([0,3,6,10,14][j]);Y-=30;z=1.65;draw()
+ }
+ if(remaining<0)button('К лесопилке',()=>v.mill===1?manage():project('mill'),'',paper)
+ else button('Разрешить стройку',()=>decide(true),'seal',paper)
+ const row=lineText('','row',paper)
+ button('Отложить',inbox,'',row)
+ button('Отказ на 14 дн.',()=>decide(false),'',row)
 }

@@ -103,3 +103,6 @@ summary{cursor:pointer;padding:7px 0;color:#663713;border-block:1px solid #b98b5
 .paper button.bio{background:#efd198;color:#613014;font:bold 14px system-ui;border:1px solid #976434;box-shadow:none;margin:0;padding:4px}
 .terms{padding:7px 0;margin-top:6px;border-block:1px solid #a47746}
 @media(max-width:350px){.tile .stamp{width:23px;height:23px}.book article{padding-inline:9px}.tile{padding:6px 4px}.caseFile{font-size:15px}}
+.models{display:flex;align-items:center;justify-content:center;gap:12px;color:#8e5027;font-size:22px;margin:6px auto}
+.models canvas{width:64px;height:64px}
+main:not([hidden])+output.calendarNotice{display:none}

@@ -25,7 +25,7 @@ function along(route,distance){
  const p=route.pieces.find(p=>p.end>=s)||route.pieces.at(-1)
  return {x:p.x+p.dx*(s-p.start),y:p.y+p.dy*(s-p.start),dx:p.dx*dir,dy:p.dy*dir}
 }
-if(typeof module!=='undefined')module.exports={junctions,roadLines,trail,along}
+
 const itineraries=[
  'LlakiCjmdgG','LNRE','Cikac','VUMAfGgdbrR','RrbmdgGS','LlakcfG',
  'AfcakiCNR','WLlacfG','akiCjmd','LNCjmbrR',
@@ -39,4 +39,4 @@ function position(i,t,repaired){
  const p=along(route,t*speed/1000+walks[i].length*((i*.618+.16)%1))
  return {...p,i,x:p.x+(i%3-1)*4,y:p.y+(i%2?2:-2)}
 }
-if(typeof module!=='undefined')Object.assign(module.exports,{itineraries,position})
+if(typeof module!=='undefined')module.exports={junctions,roadLines,trail,along,itineraries,position}

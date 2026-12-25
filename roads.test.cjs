@@ -11,4 +11,12 @@ for(let i=0;i<18;i++){
   prev=p
  }
 }
+for(const id of [13,16]){
+ let beyond=false
+ for(let t=0;t<200000;t+=150){
+  const p=position(id,t,true)
+  if(p.y>290-p.x*.25+65){assert(Math.abs(p.x)<10);beyond=true}
+ }
+ assert(beyond)
+}
 console.log('Roads OK')
