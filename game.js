@@ -13,6 +13,16 @@ function stroke(points,w,c){
  g.strokeStyle=c;g.lineWidth=w;g.stroke()
 }
 function river(x){return 290-x*.25+25*Math.sin(x/90)}
+const mill={x:-210,y:267,w:111}
+function millRace(width,color){
+ // Outlet coordinates relative to the bottom centre of the sawmill sprite.
+ const x=mill.x+mill.w*.29,y=mill.y-mill.w*.13
+ const stream=[[x,y-9],[x,y+3],[x+5,y+14],[x+18,y+28],[x+24,y+43]]
+ g.save()
+ g.lineCap='round'
+ stroke(stream,width,color)
+ g.restore()
+}
 function ground(){
  dot(-800,-800,1600,1600,'#95bb4a')
  for(let i=0;i<1900;i++)dot(rnd()*1600-800,rnd()*1600-800,20+rnd()*72,10+rnd()*28,rnd()<.5?'#5e932221':'#ffe14227')
@@ -31,10 +41,17 @@ function ground(){
   dot(x,x*.5-5+rnd()*24-12,5,2,'#b3895366');dot(-x,x*.5-5+rnd()*24-12,6,2,'#fff4be88')
  }
  let line=Array.from({length:401},(_,i)=>[4*i-800,river(4*i-800)])
- for(const [w,c] of [[127,'#6b8d31'],[115,'#977449'],[100,'#d2b279'],[94,'#d7fada'],[88,'#41c7c0'],[76,'#1597af'],[54,'#126e96']])stroke(line,w,c)
+ for(const [w,c] of [[127,'#6b8d31'],[115,'#977449'],[100,'#d2b279'],[94,'#d7fada'],[88,'#41c7c0'],[76,'#1597af'],[54,'#126e96']]){
+  stroke(line,w,c)
+  if(w>54)millRace(({127:27,115:24,100:20,94:17,88:15,76:10})[w],c)
+ }
  for(let i=0;i<2000;i++){
   const x=rnd()*1600-800
   dot(x,river(x)+rnd()*86-43,3+rnd()*14,1+rnd()*2,'#a1faff66')
+ }
+ // Whitewater beneath the wheel trails off into the river.
+ for(const [dx,dy,w] of [[-5,0,9],[-3,2,7],[5,1,2],[-4,4,3],[1,5,5],[0,8,4],[5,10,2],[2,13,5],[9,17,4],[12,21,6],[9,24,3],[17,25,6],[19,30,4]]){
+  dot(mill.x+32+dx,mill.y-14+dy,w,1,dy<7?'#d4fcff':'#8de4ef')
  }
  for(let y=222;y<364;y+=7)if(y<276||y>305){
   dot(-26,y,52,8,'#643921');dot(-25+rnd()*3,y,48,5,'#c08044');dot(-24,y,46,1,'#ffdb93')
@@ -43,15 +60,22 @@ function ground(){
 
 }
 const objects=[]
-function add(t,x,y,w,name,desc){objects.push({t,x,y,w,name,desc})}
+// Keep the building type and footprint stable when the artwork changes.
+const appearances = {
+  1: [1, 2], // Cottage: thatch, then fired clay tiles.
+  0: [0], 3: [3], 4: [4], 5: [5], 9: [9]
+}
+function add(t,x,y,w,name,desc,level=1){
+ objects.push({t,x,y,w,name,desc,level})
+}
 add(0,0,-94,149,'Общинный дом','Здесь жители выбрали тебя старостой.')
 add(4,0,113,54,'Старый колодец','Отсюда пять семей берут воду.')
 add(9,-120,183,146,'Пшеничное поле','Здесь растёт хлеб для деревни.')
 add(9,120,183,146,'Пшеничное поле','Здесь растёт хлеб для деревни.')
-add(3,-210,276,111,'Лесопилка','Колесо остановилось. Деревне нужен лес для ремонта моста.')
+add(3,mill.x,mill.y,mill.w,'Лесопилка','Колесо остановилось. Деревне нужен лес для ремонта моста.')
 add(5,207,-20,96,'Амбар','Продовольствия хватит на 14 дней.')
 add(8,201,-231,80,'Рунный камень','В бороздках камня мерцает голубой свет.')
-;[[-160,-124],[143,-108],[-208,-6],[-139,94],[139,94]].forEach(([x,y],i)=>add(1+i%2,x,y,93,'Дом семьи '+['Мельников','Лесников','Гончаров','Кузнецов','Рыбаковых'][i],'Частное владение · участок занят'))
+;[[-160,-124],[143,-108],[-208,-6],[-139,94],[139,94]].forEach(([x,y],i)=>add(1,x,y,93,'Дом семьи '+['Мельников','Лесников','Гончаров','Кузнецов','Рыбаковых'][i],'Частное владение · участок занят',1+i%2))
 for(const [x,y,t] of [[-98,-181,6],[82,-193,7],[155,-201,6],[-222,147,6],[219,141,6],[-50,233,7],[196,235,7]])add(t,x,y,84)
 for(let y=-690;y<730;y+=46)for(let x=-700;x<740;x+=57){
  let a=x+rnd()*52,b=y+rnd()*39
@@ -76,9 +100,11 @@ function folk(x,y,coat,hat){
  ctx.fillStyle='#3a271565';ctx.fillRect(x-5,y-2,11,3)
  pixels.forEach((row,j)=>[...row].forEach((a,i)=>{if(colors[a]){ctx.fillStyle=colors[a];ctx.fillRect(x+(i-5)*2,y+(j-12)*2,2,2)}}))
 }
-function sprite({t,x,y,w}){
+function sprite({t,x,y,w,level=1}){
+ const variants=appearances[t]
+ const art=variants ? variants[Math.min(level,variants.length)-1] : t
  if(t===9){ctx.drawImage(wheat,x-w/2,y-w*.5,w,w*.5);return}
- let [sx,sy,sw,sh]=rects[t],h=w*sh/sw
+ let [sx,sy,sw,sh]=rects[art],h=w*sh/sw
  // Project the alpha silhouette along the ground, anchored to the footprint.
  ctx.save()
  ctx.translate(x,y)
