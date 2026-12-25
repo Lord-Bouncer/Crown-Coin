@@ -18,7 +18,7 @@ label{display:block;text-align:left;font:14px system-ui;color:#ffe1ab;margin:8px
 input,select{width:100%;min-height:43px;padding:7px;background:#ffeac1;color:#402014;border:1px solid #af7431;border-radius:6px;user-select:text;font:16px system-ui;margin-top:3px}
 .avatar{image-rendering:pixelated;width:86px;height:86px;background:radial-gradient(#5f9680,#163f38);border:2px solid #ebc077;border-radius:14px}
 .petition{padding:0 0 15px;overflow:hidden;background:linear-gradient(100deg,#ebbf82,#ffe9bf 44%,#f0cb8f);color:#4a2515}
-.petition img{height:auto;width:100%;display:block;border-bottom:4px double #855529;margin-bottom:12px}
+.petition canvas{image-rendering:pixelated;height:auto;width:100%;display:block;border-bottom:4px double #855529;margin-bottom:12px}
 .petition p,.petition small{color:#63381f}
 .petition p{font:18px/1.26 Georgia}
 .petition button{color:#fff3cb}
