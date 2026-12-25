@@ -3,11 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#38261c">
-<title>Тихий Брод · 0.0.6</title>
+<title>Тихий Брод · 0.0.6b</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#34491f;color:#fff2c4;font:16px Georgia,serif;overscroll-behavior:none}
-body>canvas{display:block;width:100%;height:100dvh;touch-action:none}
+body{overflow:hidden}body>canvas{position:fixed;will-change:transform;display:block;width:100%;height:100dvh;touch-action:none}
 header,section,button{background:linear-gradient(#593720,#301e19);border:2px solid #dba652;box-shadow:0 2px 0 #442411,0 4px 9px #24140066,inset 0 0 0 2px #321e17;border-radius:12px}
 .hud,section{position:fixed;left:50%;transform:translateX(-50%);width:min(94%,420px);text-align:center}
 .hud{top:max(9px,env(safe-area-inset-top));display:grid;gap:9px;pointer-events:none}
@@ -29,7 +29,7 @@ nav button{font-size:26px}
 #save{font:12px system-ui;color:#fff3be}
 #save:not(:empty){padding-top:7px}
 </style>
-<link rel="stylesheet" href="play.css?v=006">
+<link rel="stylesheet" href="play.css?v=006b">
 <canvas aria-label="Карта деревни"></canvas>
 <canvas id="walkers" aria-hidden="true"></canvas>
 <div class="hud">
@@ -47,4 +47,4 @@ nav button{font-size:26px}
 <button id="manage" aria-label="Управление"><svg viewBox="0 0 32 32"><path fill="#ecc076" d="M2 12 16 3l14 9v2H2zm3 3h5v10H5zm9 0h4v10h-4zm8 0h5v10h-5zM2 26h28v3H2z"/><path fill="#763518" d="M14 8h4v3h-4z"/></svg></button><button id="menu" aria-label="Меню">☰</button><button id="plus" aria-label="Приблизить">+</button><button id="home" aria-label="К дому">⌂</button><button id="minus" aria-label="Отдалить">−</button></nav></div>
 <section aria-live="polite"><h1>Загружаем деревню…</h1><p></p><button id="action" hidden></button><div id="save"></div></section>
 <main id="screen"></main><output hidden></output>
-<script src="village.js?v=006"></script><script src="roads.js?v=006"></script><script src="game.js?v=006"></script><script src="calendar.js?v=006"></script><script src="play.js?v=006"></script><script src="time-ui.js?v=006"></script><script src="town-ui.js?v=006"></script><script src="walk.js?v=006"></script></html>
+<script src="village.js?v=006b"></script><script src="roads.js?v=006b"></script><script src="game.js?v=006b"></script><script src="calendar.js?v=006b"></script><script src="play.js?v=006b"></script><script src="time-ui.js?v=006b"></script><script src="town-ui.js?v=006b"></script><script src="walk.js?v=006b"></script></html>

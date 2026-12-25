@@ -74,10 +74,17 @@ function figure([hair,coat,kind],dir,step){
 }
 const walkFrames=looks.map(style=>[0,1,2].map(dir=>[0,1,2,3].map(step=>figure(style,dir,step))))
 let visiblePeople=[]
-function drawWalkers(){
+function drawWalkers(reset=false){
+ // Both canvases move together. Animate in the cached camera coordinates.
+ const X=baseX,Y=baseY,z=baseZoom,W=innerWidth+2*pad,H=innerHeight+2*pad
  if(!ready||!current||!current.clock)return
- if(layer.width!==canvas.width||layer.height!==canvas.height){layer.width=canvas.width;layer.height=canvas.height}
- brush.resetTransform();brush.clearRect(0,0,layer.width,layer.height)
+
+ brush.resetTransform()
+ if(reset)brush.clearRect(0,0,layer.width,layer.height)
+ else for(const p of visiblePeople){
+  const unit=z*dpr
+  brush.clearRect((W/2+(p.x-X)*z)*dpr-12*unit-2,(H/2+(p.y-Y)*z)*dpr-31*unit-2,24*unit+4,34*unit+4)
+ }
  brush.imageSmoothingEnabled=false
  const t=current.clock.elapsed+(document.hidden?0:Math.min(500,Math.max(0,Date.now()-current.clock.at))*current.clock.speed)
  const night=t%DAY<DAY/4||t%DAY>DAY*.86

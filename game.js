@@ -87,10 +87,38 @@ let owned=-1,selected=-1,focus=null,ready=false
 function install(){add(1,...plots[owned],84,'Твой дом','Первая хижина старосты · год основания деревни')}
 
 let W,H,dpr,z=1,X=0,Y=-24
+const cameraLayers=[canvas,$('#walkers')]
+let pad,baseX,baseY,baseZoom,frame,settleTimer
+function constrain(){
+ z=clamp(z,Math.max(.5,W/1600,H/1600),Math.max(3,W/1600,H/1600))
+ X=clamp(X,W/(2*z)-800,800-W/(2*z));Y=clamp(Y,H/(2*z)-800,800-H/(2*z))
+}
+// Reuse the expanded scene until a viewport edge reaches its border.
+function shiftCamera(){
+ frame=0
+ if(!ready||!baseZoom)return
+ const ratio=z/baseZoom,dx=Math.round((baseX-X)*z*dpr)/dpr,dy=Math.round((baseY-Y)*z*dpr)/dpr
+ if(Math.abs(dx)+W/2>(W/2+pad)*ratio-1||Math.abs(dy)+H/2>(H/2+pad)*ratio-1||ratio>1.45){
+  draw();return
+ }
+ const transform='translate3d('+dx+'px,'+dy+'px,0) scale('+ratio+')'
+ for(const layer of cameraLayers)layer.style.transform=transform
+}
+function scheduleCamera(){
+ constrain()
+ if(!frame)frame=requestAnimationFrame(shiftCamera)
+ clearTimeout(settleTimer)
+ if(z!==baseZoom)settleTimer=setTimeout(()=>{if(z!==baseZoom)draw()},120)
+}
 const clamp=(a,b,c)=>Math.max(b,Math.min(a,c))
 function resize(){
- W=innerWidth;H=canvas.clientHeight;dpr=devicePixelRatio
- canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)
+ W=innerWidth;H=innerHeight;dpr=devicePixelRatio
+ pad=Math.round(Math.min(112,320/dpr))
+ for(const layer of cameraLayers){
+  layer.style.inset=-pad+'px auto auto '+(-pad)+'px'
+  layer.style.width=W+2*pad+'px';layer.style.height=H+2*pad+'px'
+  layer.width=Math.round((W+2*pad)*dpr);layer.height=Math.round((H+2*pad)*dpr)
+ }
  draw()
 }
 const dwellings=new Image(),homeShade=document.createElement('canvas')
@@ -98,6 +126,19 @@ dwellings.src='houses.png'
 const homeRects=[[10,12,405,375],[423,11,401,375],[830,12,413,375],
  [10,393,408,393],[420,393,414,384],[836,393,411,395],
  [12,794,397,456],[419,778,400,475],[840,794,413,456]]
+// Bake repeated trees and both shadows once at three scales.
+const forest=new Map()
+function prepareForest(){
+ for(const t of [6,7])for(const w of [128,256,448]){
+  const tile=document.createElement('canvas')
+  tile.width=Math.ceil(1.42*w);tile.height=Math.ceil(1.25*w)
+  const pen=tile.getContext('2d')
+  pen.imageSmoothingQuality='high'
+  pen.scale(w/100,w/100)
+  sprite({t,x:50,y:123,w:100},false,pen)
+  forest.set(t*1000+w,tile)
+ }
+}
 const terrainContext=ctx
 function sprite({t,x,y,w,level=1,facade,building},maskOnly=false,ctx=terrainContext){
  const custom=facade!==undefined
@@ -134,11 +175,15 @@ function sprite({t,x,y,w,level=1,facade,building},maskOnly=false,ctx=terrainCont
 function draw(){
  if(!ready)return
 
- z=clamp(z,Math.max(.5,W/1600,H/1600),Math.max(3,W/1600,H/1600))
- X=clamp(X,W/(2*z)-800,800-W/(2*z));Y=clamp(Y,H/(2*z)-800,800-H/(2*z))
- if(window.drawWalkers)drawWalkers()
+ constrain()
+ if(frame)cancelAnimationFrame(frame)
+ frame=0
+ baseX=X;baseY=Y;baseZoom=z
+ for(const layer of cameraLayers)layer.style.transform='translate3d(0,0,0)'
+ ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height)
+ if(window.drawWalkers)drawWalkers(true)
  const s=z*dpr
- ctx.setTransform(s,0,0,s,Math.round((W/2-X*z)*dpr),Math.round((H/2-Y*z)*dpr))
+ ctx.setTransform(s,0,0,s,Math.round((W/2+pad-X*z)*dpr),Math.round((H/2+pad-Y*z)*dpr))
  ctx.imageSmoothingEnabled=false
  ctx.drawImage(floor,-800,-800)
  if(current?.town?.bridge===1){
@@ -163,10 +208,18 @@ function draw(){
   ctx.strokeStyle='#956016';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#ffed84';ctx.lineWidth=3;ctx.stroke()
   ctx.fillStyle='#fff9ce';ctx.font='bold 25px Georgia';ctx.textAlign='center';ctx.fillText(visiting&&i===proposal?'✓':'+',x,y-6)
  })
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low'
  for(const o of objects){
-  if(Math.abs(o.x-X)>W/2/z+o.w||Math.abs(o.y-Y)>H/2/z+o.w*1.5)continue
-  sprite(o)
+  if(Math.abs(o.x-X)>(W/2+pad)/z+o.w||Math.abs(o.y-Y)>(H/2+pad)/z+o.w*1.5)continue
+  if(o.t===6||o.t===7){
+   const size=o.w*s,px=size<=148?128:size<=292?256:448
+   const tile=forest.get(o.t*1000+px)
+   ctx.imageSmoothingQuality='low'
+   ctx.drawImage(tile,o.x-o.w*.5,o.y-o.w*1.23,o.w*tile.width/px,o.w*tile.height/px)
+  }else{
+   ctx.imageSmoothingQuality='high'
+   sprite(o)
+  }
  }
  if(current){ctx.imageSmoothingEnabled=false;ctx.fillStyle="#44221a";ctx.fillRect(-24,-53,3,4);ctx.fillRect(-19,-53,3,4);ctx.drawImage(portraitOnMap,-29,-70,18,18);ctx.imageSmoothingEnabled=true}
  if(selected>=0&&owned<0){ctx.globalAlpha=.77;sprite({t:1,x:plots[selected][0],y:plots[selected][1],w:84});ctx.globalAlpha=1}
@@ -225,14 +278,17 @@ function gesture(){
 }
 function move([a,b,d],[u,v,l]){
  const next=clamp(z*l/d,Math.max(.5,W/1600,H/1600),Math.max(3,W/1600,H/1600))
- X+=a/z-u/next;Y+=b/z-v/next;z=next;draw()
+ X+=a/z-u/next;Y+=b/z-v/next;z=next;scheduleCamera()
 }
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e);start=points.size===1?e:null
 }
 canvas.onpointermove=e=>{
  if(!points.has(e.pointerId))return
- if(start&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>7)start=null
+ if(start){
+  if(Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<=7)return
+  start=null
+ }
  const before=gesture();points.set(e.pointerId,e);move(before,gesture())
 }
 canvas.onpointerup=e=>{
@@ -263,5 +319,5 @@ Promise.all([atlas.decode(),wheat.decode(),dwellings.decode()]).then(()=>{
  mask.fillStyle='#2835174a'
  mask.fillRect(0,0,silhouette.width,silhouette.height)
  }
- ground();objects.sort((a,b)=>a.y-b.y);resize();ready=true;center()
+ prepareForest();ground();objects.sort((a,b)=>a.y-b.y);resize();ready=true;center()
 }).catch(()=>{$('h1').textContent='Не удалось загрузить карту. Обнови страницу.'})
