@@ -93,12 +93,6 @@ function resize(){
  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)
  draw()
 }
-function folk(x,y,coat,hat){
- const colors={k:'#46261b',h:hat,s:'#ffcb88',w:'#fff4ce',c:coat,b:'#814a27'}
- const pixels=['   kkkkk  ','  khhhhhk ',' khhhhhhhk',' khbbbbbbk',' kbssksksk','  ksssssk ','  kcwcck  ',' kwccccwk ',' ksccccsk ','  kbbbbk  ','  kcccck  ','  kk  kk  ']
- ctx.fillStyle='#3a271565';ctx.fillRect(x-5,y-2,11,3)
- pixels.forEach((row,j)=>[...row].forEach((a,i)=>{if(colors[a]){ctx.fillStyle=colors[a];ctx.fillRect(x+(i-5)*2,y+(j-12)*2,2,2)}}))
-}
 function sprite({t,x,y,w,level=1}){
  const variants=appearances[t]
  const art=variants ? variants[Math.min(level,variants.length)-1] : t
@@ -116,12 +110,28 @@ function sprite({t,x,y,w,level=1}){
 }
 function draw(){
  if(!ready)return
+ if(window.drawWalkers)drawWalkers()
  z=clamp(z,Math.max(.5,W/1600,H/1600),Math.max(3,W/1600,H/1600))
  X=clamp(X,W/(2*z)-800,800-W/(2*z));Y=clamp(Y,H/(2*z)-800,800-H/(2*z))
  const s=z*dpr
  ctx.setTransform(s,0,0,s,Math.round((W/2-X*z)*dpr),Math.round((H/2-Y*z)*dpr))
  ctx.imageSmoothingEnabled=false
  ctx.drawImage(floor,-800,-800)
+ if(current?.town?.bridge===1){
+  for(let y=222;y<364;y+=7){
+   ctx.fillStyle='#653822';ctx.fillRect(-25,y,50,7)
+   ctx.fillStyle='#bc753d';ctx.fillRect(-25,y,50,6)
+   ctx.fillStyle='#ffcb74';ctx.fillRect(-25,y,50,1)
+  }
+  for(const x of [-25,21]){
+   ctx.fillStyle='#602e1a';ctx.fillRect(x,214,5,148)
+   ctx.fillStyle='#ffc176';ctx.fillRect(x,214,2,148)
+   for(let y=213;y<362;y+=24){
+    ctx.fillStyle='#562816';ctx.fillRect(x-1,y,7,9)
+    ctx.fillStyle='#df9943';ctx.fillRect(x,y,5,4)
+   }
+  }
+ }
  if(owned<0||visiting)plots.forEach(([x,y],i)=>{
   if(i===owned)return
   ctx.beginPath();for(const [a,b] of [[-59,0],[0,-30],[59,0],[0,30]])ctx.lineTo(x+a,y+b-14)
@@ -135,13 +145,10 @@ function draw(){
   sprite(o)
  }
  if(current){ctx.imageSmoothingEnabled=false;ctx.fillStyle="#44221a";ctx.fillRect(-24,-53,3,4);ctx.fillRect(-19,-53,3,4);ctx.drawImage(portraitOnMap,-29,-70,18,18);ctx.imageSmoothingEnabled=true}
- folk(-33,100,'#ae3024','#da3d2c')
- folk(29,129,'#389089','#edb13c')
- folk(1,202,'#5174a8','#89502d')
- folk(122,-64,'#428d56','#f3be52')
  if(selected>=0&&owned<0){ctx.globalAlpha=.77;sprite({t:1,x:plots[selected][0],y:plots[selected][1],w:84});ctx.globalAlpha=1}
 }
 function panel(){
+ $('section').hidden=owned>=0&&!focus&&!visiting
  const btn=$('#action')
  const [title,desc,action]=focus?[focus.name,focus.desc,'К деревне']:owned>=0?
  audiencePanel():
@@ -166,7 +173,21 @@ function tap(a,b){
   if(visiting){if(i>=0&&i!==owned){proposal=i;current.draft=i;persist()};panel();return}
   if(i>=0){selected=i;panel();return}
  }
+ if(owned>=0&&!visiting){
+  const who=personAt(x,y)
+  if(who>=0){resident(who);return}
+  if(Math.abs(x)<27&&y>=220&&y<366){if(town().bridge===1)warehouse();else project('bridge');return}
+ }
  focus=objects.slice().reverse().find(o=>o.name&&Math.abs(x-o.x)<o.w*.46&&y<o.y&&y>o.y-o.w*(o.t===9?.48:.88))
+ if(focus&&owned>=0){
+  if(focus.t===5||focus.t===9){focus=null;warehouse();return}
+  if(focus.t===3){focus=null;if(town().mill===1)warehouse();else project('mill');return}
+  if(focus.t===1&&focus.name!=='Твой дом'){
+   const family=original.filter(o=>o.t===1).indexOf(focus)
+   focus=null;roster(family<0?0:family);return
+  }
+  if(focus.t===0){focus=null;manage();return}
+ }
  panel()
 }
 const points=new Map()

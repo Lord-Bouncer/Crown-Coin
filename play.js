@@ -10,7 +10,7 @@ function note(text){
 }
 function clean(s){return typeof s==='string'&&s.trim()&&s.length<=24&&!/[<>\x00-\x1f]/.test(s)}
 function valid(g){
- return g?.version===2&&validClock(g.clock)&&['name','surname','village'].every(k=>clean(g[k]))&&
+ return g?.version===2&&validClock(g.clock)&&validVillage(g.town)&&['name','surname','village'].every(k=>clean(g[k]))&&
  Object.keys(choices).every(k=>Number.isInteger(g[k])&&choices[k][g[k]])&&
  [-1,0,1,2].includes(g.home)&&[-2,-1,0,1,2].includes(g.marta)&&
  (g.marta===-1||g.home>=0&&g.marta!==g.home)
@@ -44,7 +44,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.3a</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.4</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+g.village,()=>resume(g),'primary')
  button('Новая игра',()=>creator(),g?'':'primary')
@@ -64,7 +64,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.3a</small><p>Календарь и жалованье</p><p>Выбери участок для дома и реши судьбу прошения Марты. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.4</small><p>Жители и хозяйство</p><p>Справа сверху вниз — прошения, жители, состояние, управление и меню. Восстанови мост для обмена зерна на руду. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Мартой',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Марта в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Марта просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -90,7 +90,7 @@ function library(){
  file.onchange=async()=>{
   try{
    const f=file.files[0];if(!f)return
-   if(f.size>16384)throw Error()
+   if(f.size>65536)throw Error()
    const g=JSON.parse(await f.text())
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
@@ -159,7 +159,9 @@ function activate(g){
  owned=g.home;selected=-1;visiting=false;proposal=[0,1,2].includes(g.draft)&&g.draft!==owned?g.draft:owned===2?0:2
  screenBox.hidden=true
  $('aside b').textContent=g.village
- beginTime()
+ const firstVillage=!g.town
+ current.town??=createVillage(g.marta>=0)
+ beginTime(firstVillage)
  updateTown();center();persist()
 }
 function updateTown(){
@@ -167,11 +169,11 @@ function updateTown(){
  if(owned>=0)install()
  refreshInbox()
  const sold=current.marta>=0
- if(sold)add(1,...plots[current.marta],84,'Дом Марты',streets[current.marta]+' · Куплен участок за 5 монет. У семьи осталось 7.')
+ if(sold)add(1,...plots[current.marta],84,'Дом Марты',streets[current.marta]+' · Куплен участок за 5 монет.')
  objects.sort((a,b)=>a.y-b.y)
  const treasury=$('#chest').parentElement
- treasury.lastChild.nodeValue=sold?'13':'8'
- treasury.setAttribute('aria-label',(sold?'13':'8')+' монет в казне')
+ treasury.lastChild.nodeValue=current.town.cash>=10000?Math.floor(current.town.cash/1000)+'т':String(current.town.cash)
+ treasury.setAttribute('aria-label',current.town.cash+' монет в казне')
 }
 function inspectPlots(){
  visiting=true;screenBox.hidden=true;center()
@@ -185,7 +187,7 @@ function court(){
  const paper=$('.paper')
  $('.paper p').textContent=current.name+", "+request[0].toLowerCase()+request.slice(1)
  $('.line').textContent=streets[proposal]+' · 5 монет'
- $('.line').append(document.createElement('br'),'Семья 12 → 7 · Казна 8 → 13')
+ $('.line').append(document.createElement('br'),'Семья '+town().funds[0]+' → '+(town().funds[0]-5)+' · Казна '+town().cash+' → '+(town().cash+5))
  button('Посмотреть или сменить участок',inspectPlots,'',paper)
  button('Подписать прошение',()=>decision(true),'primary',paper)
  const row=document.createElement('div');row.className='row';paper.append(row)
@@ -200,6 +202,10 @@ function decision(yes){
  $('article').append(line)
  button(yes?'Поставить печать':'Подтвердить отказ',()=>{
   if(current.marta!==-1||owned<0||proposal===owned)return
+  if(yes){
+   if(town().funds[0]<5){note('Недостаточно денег у семьи');return}
+   town().funds[0]-=5;town().cash+=5;record(town(),'Марта · земля +5')
+  }
   current.marta=yes?proposal:-2
   updateTown();persist();screenBox.hidden=true;center()
   if(yes){X=plots[proposal][0];Y=plots[proposal][1]-22;draw()}
@@ -210,7 +216,7 @@ function audiencePanel(){
  if(visiting)return [streets[proposal],'Выбери свободный участок для Марты. Твой дом уже занят.','К прошению']
  if(current.marta===-1)return ["Дом построен","Открой «Прошения», чтобы принять жителей.",""]
  return current.marta===-2?['В продаже отказано','Земля осталась у общины. Казна без изменений.','']:
- ['Дом Марты построен',streets[current.marta]+' · Казна получила 5 монет. У семьи осталось 7.','']
+ ['Дом Марты построен',streets[current.marta]+' · Казна получила 5 монет.','']
 }
 mainMenu()
 
@@ -223,6 +229,12 @@ function petitions(){
   result:current.marta===-2?'Отказано · без оплаты':'Подписано · '+streets[current.marta]+' · +5 монет',
   open:court
  })
+ if(current.home>=0)for(const [k,p] of Object.entries(projects)){
+  const state=current.town[k]
+  list.push({title:villagers[p.id][0]+' · '+p.title,pending:state===0,result:state===1?'Утверждено':'Отказано',open:()=>project(k)})
+ }
+ if(current.home>=0)list.push({title:'Vladi Spididi · Новая упряжь',pending:!town().driver,
+  result:['','Выдан заём · долг '+town().debt,'Общинная упряжь','Отказано'][town().driver],open:driverRequest})
  return list
 }
 function refreshInbox(){

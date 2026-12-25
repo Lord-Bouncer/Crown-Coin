@@ -16,10 +16,14 @@ function clockLabel(t){
  $('#speed').textContent=['Ⅱ','×1','×2'][t.speed]
  $('#speed').setAttribute('aria-label',t.speed?'Поставить на паузу':'Продолжить время')
 }
-function tick(away=false,save=false){
+function tick(away=false,save=false,skipTown=false){
  if(!running)return
  const now=Date.now(),t=current.clock
  const report=advance(t,now,away)
+ if(!skipTown&&report.days&&current.home>=0){
+  for(let i=0;i<report.days;i++)nextDay(current.town,current.marta===-1)
+  updateTown()
+ }
  clockLabel(t)
  if(away||save||report.days||now-lastWrite>=5000){persist();lastWrite=now}
  const text=[]
@@ -29,9 +33,9 @@ function tick(away=false,save=false){
  for(const [name,stage] of report.changes)text.push(name+' — '+stage+'.')
  if(text.length)note(text.join(' '))
 }
-function beginTime(){
+function beginTime(firstVillage){
  current.clock??=newClock(Date.now())
- running=true;tick(true)
+ running=true;tick(true,false,firstVillage)
 }
 function stopTime(){
  tick(false,true);running=false
