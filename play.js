@@ -44,7 +44,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.6b</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.7</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+g.village,()=>resume(g),'primary')
  button('Новая игра',()=>creator(),g?'':'primary')
@@ -64,7 +64,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.6b</small><p>Дома и промыслы</p><p>Справа сверху вниз — прошения, жители, состояние, управление и меню. Восстанови мост для обмена зерна на руду. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.7</small><p>Казна и торговые пути</p><p>В управлении открой «Казну» для налогов и займов. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -95,7 +95,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.6b.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.7.');file.value=''}
  }
  button('Загрузить из файла',()=>file.click())
  button('Назад',mainMenu,'plain')
@@ -162,6 +162,7 @@ function activate(g){
  const firstVillage=!g.town
  current.town??=createVillage(g.marta>=0)
  initHomes(current.town)
+ initFinance(current.town)
  current.town.events=current.town.events.map(e=>e.replace("· Марта ·","· Эйлин ·").replace("Семья Лесниковых","Семья Торнвуд"))
  beginTime(firstVillage)
  updateTown();center();persist()

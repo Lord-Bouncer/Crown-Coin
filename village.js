@@ -13,12 +13,12 @@ function createVillage(sold){
   funds:[sold?7:12,28,21,32,19],people:villagers.map((v,i)=>({
    skill:1+Math.floor(Math.random()*5),rank:45+Math.floor(Math.random()*31),money:v[4]===undefined?5+i%7:0
   })),events:['Стартовая казна 500 · включая помощь короны 492']}
- initHomes(v);return v
+ initHomes(v);initFinance(v);return v
 }
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===5&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===18&&v.people.every(p=>p&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -39,10 +39,12 @@ function workers(v){
  return ids.filter(id=>v.wage>=20||id===6)
 }
 function foodRate(v){return (v.fields===1?16:10)+(workers(v).includes(11)?4:0)}
-function nextDay(v,reserve=false){
+function nextDay(v,reserve=false,crown){
+ const f=initFinance(v)
  initHomes(v)
  v.days++
  housingDay(v)
+ businessDay(v)
  const staff=workers(v)
  const total=v.food+foodRate(v)
  v.unfed=Math.max(0,18-total)
@@ -65,8 +67,9 @@ function nextDay(v,reserve=false){
    if(v.driver===1&&!v.debt&&share)v.people[13].rank=Math.min(100,v.people[13].rank+5)
    record(v,'Vladi · фрахт 8, в казну '+share)
   }
-  const taxes=v.funds.map((n,i)=>Math.min(2,Math.max(0,n-(reserve&&i===0?5:0))))
+  const taxes=v.funds.map((n,i)=>Math.min(f.tax,Math.max(0,n-(reserve&&i===0?5:0))))
   const tax=taxes.reduce((a,b)=>a+b,0)
+  v.trust=Math.min(100,Math.max(0,v.trust+(f.tax===1?1:f.tax===3?-2:0)))
   v.funds=v.funds.map((n,i)=>n-taxes[i]);v.cash+=tax
   const bill=staff.length*v.wage
   if(v.cash>=bill){
@@ -78,6 +81,8 @@ function nextDay(v,reserve=false){
    record(v,'Сбор +'+tax+' · пропущена оплата работ на '+bill)
   }
  }
+ payDebt(v,crown)
+ autoTrade(v)
 }
 const projects={
  fields:{id:6,title:'Расширить посевы',cost:50,desc:'Амбар пустеет. Купим семена у соседей и освоим второй урожай. Каждый день получим ещё 6 порций и 2 мешка зерна.'},
@@ -96,7 +101,7 @@ function transact(v,k){
   v.cash-=72;give(v,4,72);v.boards+=12;record(v,'Семья Торнвуд · +12 досок за 72')
  }else if(k==='food'&&v.cash>=30){
   v.cash-=30;v.food+=54;record(v,'Куплены 54 порции за 30')
- }else if(k==='send'&&v.bridge===1&&!v.order&&v.grain>=12){
+ }else if(k==='send'&&v.bridge===1&&!v.order&&!v.finance.caravan&&v.grain>=12){
   v.grain-=12;v.order=2;record(v,'Караван · отправлено 12 мешков зерна')
  }else if(k==='sell'&&v.ore>=6){
   v.ore-=6;v.cash+=42;record(v,'Продано 6 медной руды короне · +42')
@@ -179,3 +184,164 @@ function housingDay(v){
  })
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{initHomes,workshop,planFor,permit})
+
+// Trade contracts quote whole lots. Cash and cargo in transit are never spendable.
+const lenders=[
+ {name:'Корона',amount:120,fee:10,count:6,payment:22},
+ {name:'Купец Элдор',amount:80,fee:20,count:4,payment:24}
+]
+const goods={
+ food:['Пища',5],grain:['Зерно','fields'],logs:['Брёвна',3],boards:['Доски','boards'],ore:['Медная руда',8],tools:['Инструменты','tools']
+}
+const routes=[
+ {key:'food',qty:54,base:24,buy:true},
+ {key:'grain',qty:12,base:24,buy:true},
+ {key:'boards',qty:12,base:28},
+ {key:'logs',qty:12,base:18,buy:true},
+ {key:'ore',qty:6,base:48,buy:true,east:true},
+ {key:'tools',qty:3,base:60,east:true},
+ {key:'grain',qty:12,base:22,east:true}
+]
+const commissions=[
+ {key:'boards',qty:18,pay:54,name:'Застава на тракте'},
+ {key:'grain',qty:18,pay:48,name:'Зимний запас'},
+ {key:'tools',qty:4,pay:92,name:'Отряд разведчиков'}
+]
+const shops=[
+ {key:'oven',name:'Пекарня',cost:36,id:15,reward:1,recipe:'2 зерна → 8 порций'},
+ {key:'forge',name:'Кузница',cost:54,id:10,reward:2,recipe:'2 руды и 1 бревно → 1 инструмент'}
+]
+function initFinance(v){
+ v.finance??={tax:2,loan:null,misses:0,caravan:null,auto:false,stock:12,tools:0,oven:0,forge:0,
+  contract:-1,relief:0,again:0}
+ return v.finance
+}
+function validFinance(v){
+ const f=v.finance
+ if(f===undefined)return true
+ if(!f||![1,2,3].includes(f.tax)||typeof f.auto!=='boolean'||![0,12,24,48].includes(f.stock)||
+  ![0,1,2].includes(f.oven)||![0,1,2].includes(f.forge)||![f.misses,f.relief,f.again,f.tools].every(naturalNumber)||
+  !(f.contract===-1||naturalNumber(f.contract)&&f.contract<=Math.floor(v.days/14))||f.relief>3)return false
+ const l=f.loan,c=f.caravan
+ if(l!==null&&(!l||![0,1].includes(l.id)||!naturalNumber(l.left)||l.left<1||l.left>lenders[l.id].count||
+  !naturalNumber(l.due)||l.due<=v.days||l.due>v.days+7))return false
+ return c===null||!!(c&&!v.order&&naturalNumber(c.id)&&routes[c.id]&&(!routes[c.id].east||v.bridge===1)&&
+  [1,2].includes(c.days)&&naturalNumber(c.price)&&Math.abs(c.price-routes[c.id].base)<=3)
+}
+function borrow(v,id,crown){
+ const f=v.finance,b=lenders[id]
+ if(f.loan||![0,1].includes(id)||id===0&&(!crown||crown.balance<b.amount))return false
+ if(id===0)crown.balance-=b.amount
+ v.cash+=b.amount
+ f.loan={id,due:v.days+7,left:b.count}
+ record(v,b.name+' · заём +'+b.amount+', к возврату '+b.count*b.payment)
+ return true
+}
+function payDebt(v,crown,early=false){
+ const f=v.finance,l=f.loan
+ if(!l||!early&&l.due>v.days)return false
+ const b=lenders[l.id],n=early?l.left:1,sum=n*b.payment
+ if(v.cash<sum){
+  if(early)return false
+  l.due+=7;f.misses++;v.trust=Math.max(0,v.trust-3)
+  record(v,'Просрочка · повтор через неделю, доверие −3')
+  return false
+ }
+ if(l.id===0&&crown)crown.balance+=sum
+ v.cash-=sum;l.left-=n;l.due+=7
+ if(!l.left)f.loan=null
+ record(v,b.name+' · '+(l.left?'платёж':'долг закрыт')+' −'+sum)
+ return true
+}
+function priceAt(day,id){
+ const base=routes[id].base
+ return base+[-2,1,0,3,-1,2,-3][(Math.floor(day/7)*3+id*2)%7]
+}
+function available(v,key){return key==='tools'?v.finance.tools:v[key]}
+function changeGoods(v,key,delta){
+ if(key==='tools')v.finance.tools+=delta
+ else v[key]+=delta
+}
+function dispatch(v,id,price){
+ const f=v.finance,r=routes[id]
+ if(!naturalNumber(id)||!r||v.order||f.caravan||r.east&&v.bridge!==1||price!==priceAt(v.days,id))return false
+ if(r.buy){
+  if(v.cash<price)return false
+  v.cash-=price
+ }else{
+  if(available(v,r.key)<r.qty)return false
+  changeGoods(v,r.key,-r.qty)
+ }
+ f.caravan={id,price,days:2}
+ record(v,'Караван · '+goods[r.key][0]+' × '+r.qty+(r.buy?' −'+price:' · ждём '+price))
+ return true
+}
+function weeklyCosts(v){
+ const f=v.finance,l=f.loan
+ return workers(v).length*v.wage+(l?lenders[l.id].payment:0)+
+  7*shops.reduce((s,p)=>s+(f[p.key]===1?p.reward:0),0)
+}
+function autoTrade(v){
+ const f=v.finance
+ if(!f.auto||v.order||f.caravan)return
+ if(v.food<72&&foodRate(v)<18&&v.cash>=weeklyCosts(v)+priceAt(v.days,0)){
+  dispatch(v,0,priceAt(v.days,0));return
+ }
+ if(v.boards>=12+f.stock)dispatch(v,2,priceAt(v.days,2))
+}
+function businessDay(v){
+ const f=v.finance,c=f.caravan
+ if(c&&--c.days===0){
+  const r=routes[c.id]
+  if(r.buy)changeGoods(v,r.key,r.qty)
+  else v.cash+=c.price
+  record(v,'Прибытие · '+goods[r.key][0]+(r.buy?' +'+r.qty:' · казна +'+c.price))
+  f.caravan=null
+ }
+ if(f.relief&&--f.relief===0){
+  v.cash+=60;record(v,'Дорожные работы · +60')
+ }
+ for(const p of shops){
+  if(reasonIdle(v,p))continue
+  if(p.key==='oven'){v.grain-=2;v.food+=8}
+  else {v.ore-=2;v.logs--;f.tools++}
+  v.cash-=p.reward;give(v,p.id,p.reward)
+ }
+}
+function reasonIdle(v,p){
+ if(v.finance[p.key]!==1)return 'Остановлена'
+ if(v.cash<p.reward)return 'Нет денег на смену'
+ if(p.key==='oven')return v.grain<2?'Нужно зерно':v.food>=108?'Запас полон':''
+ return v.ore<2?'Нужна руда':!v.logs?'Нужны брёвна':''
+}
+function toggleShop(v,id){
+ const p=shops[id],f=v.finance
+ if(!p)return false
+ if(!f[p.key]){
+  if(v.cash<p.cost)return false
+  v.cash-=p.cost;give(v,4,p.cost)
+  record(v,p.name+' · оборудование −'+p.cost)
+ }
+ f[p.key]=f[p.key]===1?2:1
+ return true
+}
+function fulfill(v,period){
+ const f=v.finance,c=commissions[period%3]
+ if(period!==Math.floor(v.days/14)||f.contract===period||available(v,c.key)<c.qty)return false
+ changeGoods(v,c.key,-c.qty)
+ f.contract=period;v.cash+=c.pay;v.trust=Math.min(100,v.trust+2)
+ record(v,c.name+' · заказ +'+c.pay+', доверие +2')
+ return true
+}
+function aid(v){
+ const f=v.finance
+ if(v.cash>30||f.again>v.days||f.relief)return false
+ f.relief=3;f.again=v.days+14;record(v,'Приняты дорожные работы · 3 дня')
+ return true
+}
+function projection(v,reserve){
+ const copy=JSON.parse(JSON.stringify(v)),before=copy.finance.misses
+ for(let i=0;i<7;i++)nextDay(copy,reserve)
+ return {cash:copy.cash,miss:copy.missed>v.missed||copy.finance.misses>before,food:copy.food}
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{initFinance,borrow,payDebt,priceAt,dispatch,autoTrade,toggleShop,fulfill,aid,projection,weeklyCosts})

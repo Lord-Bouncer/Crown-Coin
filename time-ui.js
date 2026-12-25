@@ -21,7 +21,7 @@ function tick(away=false,save=false,skipTown=false){
  const now=Date.now(),t=current.clock
  const report=advance(t,now,away)
  if(!skipTown&&report.days&&current.home>=0){
-  for(let i=0;i<report.days;i++)nextDay(current.town,current.marta===-1)
+  for(let i=0;i<report.days;i++)nextDay(current.town,current.marta===-1,current.clock.crown)
   updateTown();draw()
  }
  clockLabel(t)
