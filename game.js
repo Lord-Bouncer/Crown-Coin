@@ -84,9 +84,8 @@ for(let y=-690;y<730;y+=46)for(let x=-700;x<740;x+=57){
 }
 const plots=[[-82,9],[82,9],[0,53]]
 let owned=-1,selected=-1,focus=null,ready=false
-try{let v=localStorage.getItem(key);if(['0','1','2'].includes(v))owned=+v}catch{}
 function install(){add(1,...plots[owned],84,'Твой дом','Первая хижина старосты · год основания деревни')}
-if(owned>=0)install()
+
 let W,H,dpr,z=1,X=0,Y=-24
 const clamp=(a,b,c)=>Math.max(b,Math.min(a,c))
 function resize(){
@@ -123,18 +122,19 @@ function draw(){
  ctx.setTransform(s,0,0,s,Math.round((W/2-X*z)*dpr),Math.round((H/2-Y*z)*dpr))
  ctx.imageSmoothingEnabled=false
  ctx.drawImage(floor,-800,-800)
- if(owned<0)plots.forEach(([x,y],i)=>{
+ if(owned<0||visiting)plots.forEach(([x,y],i)=>{
+  if(i===owned)return
   ctx.beginPath();for(const [a,b] of [[-59,0],[0,-30],[59,0],[0,30]])ctx.lineTo(x+a,y+b-14)
-  ctx.closePath();ctx.fillStyle=i===selected?'#fff6a988':'#e1fb6359';ctx.fill()
+  ctx.closePath();ctx.fillStyle=i===(visiting?proposal:selected)?'#fff6a9dc':'#e1fb6359';ctx.fill()
   ctx.strokeStyle='#956016';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#ffed84';ctx.lineWidth=3;ctx.stroke()
-  ctx.fillStyle='#fff9ce';ctx.font='bold 25px Georgia';ctx.textAlign='center';ctx.fillText('+',x,y-6)
+  ctx.fillStyle='#fff9ce';ctx.font='bold 25px Georgia';ctx.textAlign='center';ctx.fillText(visiting&&i===proposal?'✓':'+',x,y-6)
  })
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
  for(const o of objects){
   if(Math.abs(o.x-X)>W/2/z+o.w||Math.abs(o.y-Y)>H/2/z+o.w*1.5)continue
   sprite(o)
  }
- folk(-20,-49,'#197778','#743715')
+ if(current){ctx.imageSmoothingEnabled=false;ctx.fillStyle="#44221a";ctx.fillRect(-24,-53,3,4);ctx.fillRect(-19,-53,3,4);ctx.drawImage(portraitOnMap,-29,-70,18,18);ctx.imageSmoothingEnabled=true}
  folk(-33,100,'#ae3024','#da3d2c')
  folk(29,129,'#389089','#edb13c')
  folk(1,202,'#5174a8','#89502d')
@@ -144,7 +144,7 @@ function draw(){
 function panel(){
  const btn=$('#action')
  const [title,desc,action]=focus?[focus.name,focus.desc,'К деревне']:owned>=0?
- ['Дом построен','Касайся зданий, чтобы узнать о них больше.','']:
+ audiencePanel():
  selected<0?['Где построить дом?','Коснись одного из трёх золотых участков.','']:
  [['На западной улице','На восточной улице','У колодца'][selected],'Можно выбрать другой участок до постройки.','Построить бесплатно']
  $('h1').textContent=title;$('p').textContent=desc;btn.hidden=!action;btn.textContent=action
@@ -152,16 +152,18 @@ function panel(){
 }
 $('#action').onclick=()=>{
  if(focus){focus=null;panel();return}
- if(selected<0||owned>=0)return
- owned=selected;install();objects.sort((a,b)=>a.y-b.y)
- try{localStorage.setItem(key,String(owned));$('#save').textContent='Сохранено на этом устройстве'}catch{$('#save').textContent='Браузер заблокировал сохранение'}
+ if(owned>=0){court();return}
+ if(selected<0)return
+ owned=selected;current.home=owned;proposal=owned===2?0:2
+ updateTown();persist()
  panel()
 }
 function tap(a,b){
  const x=X+(a-W/2)/z,y=Y+(b-H/2)/z
  focus=null
- if(owned<0){
+ if(owned<0||visiting){
   const i=plots.findIndex(([u,v])=>Math.abs(u-x)+2*Math.abs(v-y-14)<65)
+  if(visiting){if(i>=0&&i!==owned)proposal=i;panel();return}
   if(i>=0){selected=i;panel();return}
  }
  focus=objects.slice().reverse().find(o=>o.name&&Math.abs(x-o.x)<o.w*.46&&y<o.y&&y>o.y-o.w*(o.t===9?.48:.88))
@@ -196,7 +198,7 @@ $('#minus').onclick=()=>{z/=1.28;draw()}
 function center(){
  z=Math.min(W/370,H/670,1.6)
  X=0;Y=-27
- if(owned>=0){X=plots[owned][0];Y=plots[owned][1]-22}
+ if(owned>=0&&!visiting){X=plots[owned][0];Y=plots[owned][1]-22}
  focus=null;panel()
 }
 $('#home').onclick=center

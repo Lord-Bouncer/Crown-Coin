@@ -1,0 +1,34 @@
+[hidden]{display:none!important}
+body:has(main:not([hidden])) :is(section,.hud){visibility:hidden}
+main{position:fixed;inset:0;background:#211810da;overflow:auto;display:flex;padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+main.cover{background:linear-gradient(transparent 27%,#21160888 55%,#180f09 94%),url(cover.png) center 30% / auto 142% no-repeat,#283a23}
+article{width:min(100%,414px);margin:auto;text-align:center;padding:19px 16px;background:linear-gradient(#54311e,#291812);border:2px solid #e6af58;box-shadow:0 0 0 3px #311b0d,inset 0 0 0 3px #321a11,0 8px 26px #160900aa;border-radius:13px;overflow-wrap:anywhere}
+.cover article{margin:auto auto 0;background:linear-gradient(#401f13f5,#251510);max-width:350px}
+main button{width:100%;margin-top:8px;font-size:17px;padding:8px;min-height:44px;height:auto}
+main button.primary{background:linear-gradient(#297459,#0b4139)}
+main button:disabled{opacity:.55}
+main button.plain{background:none;border:none;box-shadow:none;margin:0;color:#ffdd97;font:15px system-ui}
+main button.seal{background:linear-gradient(#b23821,#7f1816)}
+h2{font-size:clamp(25px,7vw,32px);margin:3px 0 8px}
+small{font: bold 11px system-ui;letter-spacing:1.6px;color:#edbc72;text-transform:uppercase}
+main p{font-size:15px;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1;min-width:0}
+label{display:block;text-align:left;font:14px system-ui;color:#ffe1ab;margin:8px 0}
+input,select{width:100%;min-height:43px;padding:7px;background:#ffeac1;color:#402014;border:1px solid #af7431;border-radius:6px;user-select:text;font:16px system-ui;margin-top:3px}
+.avatar{image-rendering:pixelated;width:86px;height:86px;background:radial-gradient(#5f9680,#163f38);border:2px solid #ebc077;border-radius:14px}
+.petition{padding:0 0 15px;overflow:hidden;background:linear-gradient(100deg,#ebbf82,#ffe9bf 44%,#f0cb8f);color:#4a2515}
+.petition img{height:auto;width:100%;display:block;border-bottom:4px double #855529;margin-bottom:12px}
+.petition p,.petition small{color:#63381f}
+.petition p{font:18px/1.26 Georgia}
+.petition button{color:#fff3cb}
+.paper{padding:0 13px}
+.line{padding:9px 0;border-block:1px solid #a47746;font:bold 15px/1.4 system-ui;margin-top:6px}
+.slot{border-top:1px solid #936136;padding:10px 0}
+output{position:fixed;top:8%;left:5%;width:90%;background:#542015;padding:14px;text-align:center;border:1px solid gold}
+aside b{max-width:100%;overflow-wrap:anywhere}
+@media(min-aspect-ratio:3/4){main.cover{background-size:cover,100% auto;background-position:center,center 25%}}
+@media(max-height:600px){nav{grid-template-columns:repeat(2,1fr)}section{padding:4px}section p{margin:2px}header{padding:2px}aside{display:none}}
+:root{--font:17px}
+main button,#action,main p,section p{font-size:var(--font)}
+button.seal::before{content:'⚜';display:inline-grid;place-items:center;vertical-align:middle;margin-right:8px;width:32px;height:32px;border-radius:50%;font:24px Georgia;color:#ffe488;background:#a52414;border:3px ridge #ee6746;box-shadow:0 2px 3px #461313}

@@ -1,0 +1,208 @@
+const screenBox=$('#screen'),storeKey='ford.chronicles.v2'
+const streets=['Западная улица','Восточная улица','У колодца']
+const defaults={name:'Мирон',surname:'Яров',village:'Тихий Брод',sex:0,style:0,hair:0,coat:0,skin:0}
+const choices={sex:['Мужской','Женский'],style:['Короткая','Косы','Длинная'],hair:['Каштан','Лён','Медь','Ворон'],coat:['Бирюза','Бордо','Индиго','Охра'],skin:['Светлый','Загорелый','Смуглый']}
+const hairColors=['#964c29','#edb955','#d45522','#413044'],cloth=['#14867c','#ad3045','#5069a7','#c17a22']
+let portraitOnMap, games=[],current=null,visiting=false,proposal=2,noticeTimer,storageBroken=false
+function note(text){
+ const n=$('output');n.hidden=false;n.textContent=text
+ clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.hidden=true,4200)
+}
+function clean(s){return typeof s==='string'&&s.trim()&&s.length<=24&&!/[<>\x00-\x1f]/.test(s)}
+function valid(g){
+ return g?.version===2&&['name','surname','village'].every(k=>clean(g[k]))&&
+ Object.keys(choices).every(k=>Number.isInteger(g[k])&&choices[k][g[k]])&&
+ [-1,0,1,2].includes(g.home)&&[-2,-1,0,1,2].includes(g.marta)&&
+ (g.marta===-1||g.home>=0&&g.marta!==g.home)
+}
+function persist(){
+ try{
+  if(storageBroken)throw Error()
+  localStorage.setItem(storeKey,JSON.stringify(games))
+  $('#save').textContent=''
+ }catch{note('Нет доступа к хранилищу. Экспортируй партию в файл.');$('#save').textContent='Только в памяти · сохрани в файл'}
+}
+try{
+ const raw=localStorage.getItem(storeKey),old=localStorage.getItem(key)
+ if(raw!==null){
+  const list=JSON.parse(raw)
+  if(!Array.isArray(list)||!list.every(valid))throw Error()
+  games=list
+ }else if(['0','1','2'].includes(old)){
+  games=[{...defaults,version:2,home:+old,marta:-1,legacy:true}]
+  persist()
+ }
+}catch{storageBroken=true;note('Не удалось прочитать сохранения. Исходные данные оставлены без изменений.')}
+function view(title,html,style=''){
+ screenBox.className=style
+ screenBox.innerHTML='<article'+(style==='court'?' class="petition"':'')+'>'+(title?'<h2>'+title+'</h2>':'')+html+'</article>'
+ screenBox.hidden=false;screenBox.scrollTop=0
+}
+function button(label,fn,style='',parent=$('article')){
+ const b=document.createElement('button');b.textContent=label;b.className=style
+ b.onclick=fn;parent.append(b);return b
+}
+function mainMenu(){
+ view('', '<small>Летопись старосты · 0.0.2</small><h2>Crown &amp; Coin</h2>','cover')
+ const g=games[0]
+ if(g)button('Продолжить · '+g.village,()=>resume(g),'primary')
+ button('Новая игра',()=>creator(),g?'':'primary')
+ button('Сохранения',library)
+ button('Настройки',settings)
+ button('О версии',about,'plain')
+}
+$('#menu').onclick=mainMenu
+function settings(){
+ view('Настройки','<p>Размер текста в окнах и на кнопках</p>')
+ for(const [label,size] of [['Обычный','17px'],['Крупный','20px']])button(label,()=>{
+  document.documentElement.style.setProperty('--font',size)
+  try{localStorage.setItem('ford.font',size)}catch{}
+  settings()
+ },getComputedStyle(document.documentElement).getPropertyValue('--font').trim()===size?'primary':'')
+ button('Назад',mainMenu,'plain')
+}
+try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
+function about(){
+ view('Crown &amp; Coin','<small>Версия 0.0.2</small><p>Первый приём · день 1</p><p>Выбери участок для дома и реши судьбу прошения Марты. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ button('Назад',mainMenu)
+}
+function library(){
+ view('Сохранения','<p>Новые партии и загруженные файлы сохраняются отдельно.</p>')
+ for(const g of games){
+  const div=document.createElement('div');div.className='slot'
+  div.textContent=g.village+' · '+(g.legacy?'Из версии 0.0.1':g.name+' '+g.surname)+' · '+stage(g)
+  $('article').append(div)
+  const row=document.createElement('div');row.className='row';div.append(row)
+  button('Открыть',()=>resume(g),'primary',row)
+  button('В файл',()=>{
+   const url=URL.createObjectURL(new Blob([JSON.stringify(g)],{type:'application/json'}))
+   const a=document.createElement('a');a.href=url;a.download='Crown-Coin-'+Date.now()+'.json';a.click()
+   setTimeout(()=>URL.revokeObjectURL(url),60000)
+  },'',row)
+ }
+ const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true
+ $('article').append(file)
+ file.onchange=async()=>{
+  try{
+   const f=file.files[0];if(!f)return
+   if(f.size>16384)throw Error()
+   const g=JSON.parse(await f.text())
+   if(!valid(g))throw Error()
+   games.unshift(g);library();persist()
+  }catch{note('Этот файл не подходит для версии 0.0.2.');file.value=''}
+ }
+ button('Загрузить из файла',()=>file.click())
+ button('Назад',mainMenu,'plain')
+}
+function stage(g){return g.home<0?'Прибытие':g.marta===-1?'Приём':g.marta===-2?'Отказ':'Дом Марты'}
+function portrait(g){
+ const a=document.createElement('canvas');a.width=a.height=24
+ const c=a.getContext('2d')
+ function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+ const dark='#321d24',hair=hairColors[g.hair],skin=['#ffd3a0','#d99260','#965437'][g.skin]
+ box(6,3,12,14,dark);box(5,5,14,9,dark);box(8,2,8,2,dark)
+ box(6,5,12,8,hair);box(7,4,10,5,hair);box(9,3,6,2,hair)
+ box(7,9,10,6,skin);box(8,14,8,2,skin)
+ box(8,8,3,2,hair);box(10,8,3,1,hair);box(7,5,5,1,'#ffffff50')
+ for(const x of [9,14]){
+  box(x,10,1,3,dark);box(x,10,1,1,'white')
+  if(g.sex)box(x-1,10,3,1,dark)
+ }
+ box(11,14,2,1,g.sex?'#a02e37':'#763b2c')
+ box(5,18,14,6,dark);box(3,20,18,4,dark);box(4,21,16,3,cloth[g.coat]);box(6,19,12,5,cloth[g.coat])
+ box(9,17,6,2,'#fff0c1');box(11,19,2,2,'#ffb631')
+ if(g.style)for(const x of [5,17]){
+  box(x-1,12,4,10,dark);box(x,12,2,9,hair)
+  if(g.style===1)for(let y=14;y<22;y+=3)box(x,y,2,1,y===20?'#ffda51':dark)
+ }
+ a.className='avatar';return a
+}
+function creator(old){
+ const g={...(old||defaults)}
+ view(old?'Твой староста':'Новая история','<div id="preview"></div><form><div class="row"><label>Имя<input name="name"></label><label>Фамилия<input name="surname"></label></div><label>Деревня<input name="village"></label></form>')
+ const form=$('form')
+ for(const input of form.querySelectorAll('input')){
+  input.required=true;input.maxLength=24;input.value=g[input.name]
+ }
+ const fields=Object.keys(choices)
+ for(let i=0;i<fields.length;i+=2){
+  const row=document.createElement('div');row.className='row';form.append(row)
+  for(const k of fields.slice(i,i+2)){
+   const label=document.createElement('label')
+   label.textContent=['Пол','Причёска','Цвет волос','Одежда','Тон кожи'][fields.indexOf(k)]
+   const sel=document.createElement('select')
+   choices[k].forEach(v=>sel.add(new Option(v,v)));sel.selectedIndex=g[k]
+   sel.onchange=()=>{g[k]=sel.selectedIndex;$('#preview').replaceChildren(portrait(g))}
+   label.append(sel);row.append(label)
+  }
+ }
+ $('#preview').append(portrait(g))
+ form.onsubmit=e=>{
+  e.preventDefault()
+  for(const [k,v] of new FormData(form)){if(!clean(v))return note('Заполни все имена без угловых скобок.');g[k]=v.trim()}
+  if(old)games.splice(games.indexOf(old),1)
+  activate({...g,legacy:false,version:2,home:old?.home??-1,marta:old?.marta??-1})
+ }
+ button(old?'Вернуться в деревню':'Стать старостой',()=>form.requestSubmit(),'primary')
+ button('Назад',mainMenu,'plain')
+}
+const original=objects.slice()
+const visitArt=new Image();visitArt.src="marta.png"
+function resume(g){if(g.legacy)creator(g);else activate(g)}
+function activate(g){
+ games=games.filter(item=>item!==g);games.unshift(g);current=g;portraitOnMap=portrait(g)
+ owned=g.home;selected=-1;visiting=false;proposal=owned===2?0:2
+ screenBox.hidden=true
+ $('aside b').textContent=g.village+' · День 1'
+ updateTown();center();persist()
+}
+function updateTown(){
+ objects.length=0;objects.push(...original)
+ if(owned>=0)install()
+ const sold=current.marta>=0
+ if(sold)add(1,...plots[current.marta],84,'Дом Марты',streets[current.marta]+' · Куплен участок за 5 монет. У семьи осталось 7.')
+ objects.sort((a,b)=>a.y-b.y)
+ const treasury=$('#chest').parentElement
+ treasury.lastChild.nodeValue=sold?'13':'8'
+ treasury.setAttribute('aria-label',(sold?'13':'8')+' монет в казне')
+}
+function inspectPlots(){
+ visiting=true;screenBox.hidden=true;center()
+ X=0;Y=0;draw()
+}
+function court(){
+ visiting=false
+ const other=proposal!==2
+ const request=owned===2?'У колодца уже стоит твой дом. Мы с мужем согласны на любой свободный участок.':other?'Мы с мужем согласны на предложенное место. Можно выкупить его под дом?':'Можно выкупить участок у колодца? Мы с мужем хотим построить дом рядом с моей матерью.'
+ view('','<img width="1536" height="1024" src="marta.png" alt="Марта передаёт прошение через стол"><div class="paper"><small>Приём старосты · № 1</small><h2>Марта</h2><p></p><div class="line"></div></div>','court')
+ const paper=$('.paper')
+ $('.paper p').textContent=current.name+", "+request[0].toLowerCase()+request.slice(1)
+ $('.line').textContent=streets[proposal]+' · 5 монет'
+ $('.line').append(document.createElement('br'),'Семья 12 → 7 · Казна 8 → 13')
+ button('Посмотреть или сменить участок',inspectPlots,'',paper)
+ button('Подписать прошение',()=>decision(true),'primary',paper)
+ const row=document.createElement('div');row.className='row';paper.append(row)
+ button('Отложить',()=>{screenBox.hidden=true;center()},'',row)
+ button('Отказать',()=>decision(false),'',row)
+}
+function decision(yes){
+ view(yes?'Грамота на землю':'Отказ в продаже','<small>Решение старосты</small><p></p>')
+ $('article').prepend(portrait(current))
+ $('article p').textContent=current.name+' '+current.surname+' · '+current.village
+ const line=document.createElement('p');line.textContent=yes?streets[proposal]+'. Семья Марты покупает землю у общины за 5 монет и строит дом.':'Марта останется в прежнем доме. Деньги и участок останутся у владельцев.'
+ $('article').append(line)
+ button(yes?'Поставить печать':'Подтвердить отказ',()=>{
+  if(current.marta!==-1||owned<0||proposal===owned)return
+  current.marta=yes?proposal:-2
+  updateTown();persist();screenBox.hidden=true;center()
+  if(yes){X=plots[proposal][0];Y=plots[proposal][1]-22;draw()}
+ },'seal')
+ button('Вернуться к прошению',court,'plain')
+}
+function audiencePanel(){
+ if(visiting)return [streets[proposal],'Выбери свободный участок для Марты. Твой дом уже занят.','К прошению']
+ if(current.marta===-1)return ['Первый приём','Марта ждёт у двери с прошением о земле.','Принять Марту']
+ return current.marta===-2?['В продаже отказано','Земля осталась у общины. Казна без изменений.','']:
+ ['Дом Марты построен',streets[current.marta]+' · Казна получила 5 монет. У семьи осталось 7.','']
+}
+mainMenu()
