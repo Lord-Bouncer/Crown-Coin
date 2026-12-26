@@ -30,7 +30,7 @@ const itineraries=[
  'LlakiCjmdgG','LNRE','Cikac','VUMAfGgdbrR','RrbmdgGS','LlakcfG',
  'AfcakiCNR','WLlacfG','akiCjmd','LNCjmbrR',
  'AfckiCN','RrbdgBF','WLNRrbdgG','LlacfGS',
- 'HAfGgd','FBgdmjC','HAfGS','ERrbdgGfcak'
+ 'HAfGgd','FBgdmjC','HAfGS','ERrbdgGfcak','WLN','WLlacfG','WLNR','WLlakiC','WLlacfGS'
 ]
 const walks=itineraries.map(trail)
 const crossings=itineraries.map((path,i)=>[13,16].includes(i)?trail(path+'T'):walks[i])

@@ -75,7 +75,7 @@ function kingMenu(){
 }
 function familyMenu(){
  const d=daysDone(current.clock)
- view('Взросление','<small>Семьи деревни</small><p>Трое младших жителей из 18. После совершеннолетия возраст перестаёт меняться.</p>')
+ view('Взросление','<small>Семьи деревни</small><p>Трое младших жителей деревни. После совершеннолетия возраст перестаёт меняться.</p>')
  census(d).forEach(([name,stage],i)=>{
   const age=Math.min(18*YEAR,children[i][1]+d)
   const next=[2,12,18].find(n=>n*YEAR>age)

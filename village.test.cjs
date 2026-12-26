@@ -31,8 +31,9 @@ for(const plan of [1,2,3]){
  for(let i=0;i<15;i++){
   nextDay(v,true)
   if(v.days%7===0){
-   earnings+=v.accounts.reduce((sum,a)=>sum+a.last.profit,0)
-   firstFamily+=v.accounts[0].last.profit-6-2-v.accounts[0].last.invest
+   earnings-=v.people.reduce((sum,p)=>sum+p.spent,0)
+   earnings+=v.accounts.reduce((sum,a)=>sum+a.last.profit-a.last.upkeep-a.last.extras,0)
+   firstFamily+=v.accounts[0].last.profit-6-2-v.accounts[0].last.invest-v.accounts[0].last.upkeep-v.accounts[0].last.extras
   }
  }
  assert.equal(wealth(),before+(plan===3?0:24)+earnings)
@@ -50,7 +51,7 @@ assert(v.unfed>0&&v.cash>=0&&v.food===0)
 assert(!validVillage({...v,cash:-1}))
 console.log('Village OK')
 const {initHomes,permit,planFor}=require('./village')
-const h=createVillage(false)
+const h=createVillage(false);h.people[7].skill=5
 delete h.homes;delete h.buildUntil;delete h.retry
 assert(validVillage(h));initHomes(h)
 for(let i=0;i<7;i++)nextDay(h,true)

@@ -93,11 +93,12 @@ function stats(){
  const v=town()
  boxMenu('Состояние',current.village+' · День '+(daysDone(current.clock)+1))
  $('article').refresh=stats
- tiles(['Жители',18,'people'],['Дома',5+(owned>=0?1:0)+(current.marta>=0?1:0),1],['Казна',v.cash,'chest'],['В штате',workers(v).length,3])
+ tiles(['Жители',population(v),'people'],['Дома',households(v)+(owned>=0?1:0)+(current.marta>=0?1:0),1],['Казна',v.cash,'chest'],['В штате',workers(v).length,3])
  const estimate=projection(v,current.marta===-1)
  if(estimate.miss||v.cash<=30||v.finance.relief)actionRow('purse',estimate.miss?'Риск невыплаты':'Малая казна','Проверить бюджет',treasuryView)
  gauge('Доверие жителей',v.trust)
  healthLink()
+ growthLink()
  familyLink()
  foodSummary(v)
  actionRow(3,'Лесопилка',v.mill!==1?'Остановлена':patient(v,3)?'Больничный':duty(v,3)==='rest'?'Выходной':workers(v).includes(3)?'Работает':'Нужна ставка от 20',()=>v.mill===1?manage():project('mill'))
@@ -122,7 +123,7 @@ function rationCount(n){
  return n+' '+unit
 }
 function foodDays(amount){
- const days=Math.floor(amount/villagers.length)
+ const days=Math.floor(amount/population(town()))
  if(!amount)return 'Запас исчерпан'
  if(!days)return 'Меньше суток'
  const suffix=days%10===1&&days%100!==11?'день':[2,3,4].includes(days%10)&&![12,13,14].includes(days%100)?'дня':'дней'
@@ -133,13 +134,13 @@ function foodSummary(v){
  const top=lineText('','craftHead',card)
  top.append(stamp('meal'))
  const title=lineText(foodDays(v.food),'craftTitle',top)
- const rest=v.food%villagers.length
- if(v.food>villagers.length&&rest)lineText('И ещё '+rationCount(rest),'caption',title)
+ const rest=v.food%population(town())
+ if(v.food>population(town())&&rest)lineText('И ещё '+rationCount(rest),'caption',title)
  lineText('Всего '+rationCount(v.food),'caption',title)
  lineText('Без новых поставок и выпуска','caption',title)
  const forecast=JSON.parse(JSON.stringify(v))
  nextDay(forecast,current.marta===-1)
- const net=forecast.food-v.food,eaten=villagers.length-forecast.unfed
+ const net=forecast.food-v.food,eaten=population(v)-forecast.unfed
  const split=lineText('','daily',card)
  for(const [text,num] of [['Поступит','+'+(net+eaten)],['Съедят','−'+eaten],['Итог за день',(net>0?'+':'')+net]]){
   const cell=lineText(text,'',split)
@@ -155,8 +156,8 @@ function warehouse(){
  financeTabs(0)
  $('article').refresh=warehouse
  foodSummary(v)
- button('Купить еду на 3 дня · 30 мон.',()=>execute('food',warehouse),'primary').disabled=v.cash<30
- lineText('18 жителей × 3 дня · сразу в амбар','caption localBuy')
+ button('Купить еду на 3 дня · '+mealCost(v)+' мон.',()=>execute('food',warehouse),'primary').disabled=v.cash<mealCost(v)
+ lineText(population(v)+' чел. × 3 дня · '+rationCount(population(v)*3),'caption localBuy')
  lineText('Сырьё и товары','band')
  tiles(['Зерно',v.grain,'sack'],['Брёвна',v.logs,3],['Доски',v.boards,'boards'],['Руда',v.ore,8],['Инструменты',v.finance.tools,'tools'])
  $('.tiles').lastElementChild.classList.add('wideTile')
@@ -296,23 +297,23 @@ function project(k){
 }
 function face(i){
  if(i===0||i===9||i in seats)return visitor(i,true)
- return portrait({...defaults,sex:+[2,4,6,8,9,11,15,17].includes(i),style:(i*5)%3,hair:i%4,skin:(i+1)%3,coat:(i*3)%4})
+ return portrait({...defaults,sex:+[2,4,6,8,9,11,15,17,18,21].includes(i),style:(i*5)%3,hair:i%4,skin:(i+1)%3,coat:(i*3)%4})
 }
 function job(i){
  const child=villagers[i][4]
  return child===undefined?villagers[i][2]:census(daysDone(current.clock))[child][1]
 }
 function roster(family=-1){
- boxMenu('Население','18 жителей · 5 семей')
+ boxMenu('Население','Жителей · '+population(town())+' · Семей · '+households(town()))
  if(family<0){
   button('Дома и доходы',estateList,'primary')
   button("Семейные бюджеты",budgets)
   button('К деревне',leaveTown,'plain')
  }else homeSummary(family)
- families.forEach((f,j)=>{
+ families.slice(0,households(town())).forEach((f,j)=>{
   if(family!==-1&&j!==family)return
   lineText(f+" · "+town().funds[j]+" мон.","band")
-  villagers.forEach(([name,id],i)=>{
+  villagers.slice(0,population(town())).forEach(([name,id],i)=>{
    if(id!==j)return
    const b=button(name+' · '+(patient(town(),i)?'Больничный':job(i)),()=>resident(i,()=>roster(j)),'entry')
    b.prepend(face(i))
@@ -329,6 +330,7 @@ function resident(i,back=()=>roster()){
  const ill=patient(v,i)
  if(ill)actionRow('medicine',ailments[ill.type],'До выздоровления '+ill.left+' дн.',healthView)
  if(i===9)healthLink()
+ if(i===18||i===20)lineText((i===18?'Сады · +3 рациона':'Лес · +1 бревно')+' в день без болезни','good')
  gauge("Навык",p.skill,5)
  if(i===13){
   lineText(['Нет упряжи','Долг общине · '+v.debt,'Арендует упряжь общины','В помощи отказано'][v.driver])
@@ -336,6 +338,7 @@ function resident(i,back=()=>roster()){
  }
  gauge("Репутация",p.rank)
  tiles(["Лично",p.money,"purse"],["Семья",v.funds[f],"chest"])
+ if(p.spent)lineText('Личные покупки за прошлую неделю · −'+p.spent+' мон. Житель оставляет 12 монет и тратит шестую часть остатка.','hint')
  if(crew.includes(i)&&workers(v).includes(i)){
   $('article').refresh=()=>resident(i,back)
   lineText('Неделя · день '+(v.days%7+1)+' из 7','band')
@@ -373,9 +376,9 @@ function driverRequest(){
 }
 
 // Representatives at the hearing. The carpenter speaks for the fisherfolk.
-const sponsors=[0,3,6,13,4]
+const sponsors=[0,3,6,13,4,6,3]
 function facadeFor(j,level){
- return 3*level+[[0,2,1,0,2],[0,1,1,0,2],[0,2,1,0,2]][level][j]
+ return 3*level+[[0,2,1,0,2],[0,1,1,0,2],[0,2,1,0,2]][level][j%5]
 }
 function model(j,level){
  const el=document.createElement('canvas')
@@ -395,10 +398,10 @@ function progressLabel(j){
  return homeNames[p.level]+' · '+v.funds[j]+' / '+p.goal+' мон.'
 }
 function estateList(){
- boxMenu('Дома и доходы','5 семей · '+town().boards+' досок',1)
+ boxMenu('Дома и доходы','Семей · '+households(town())+' · '+town().boards+' досок',1)
  button("Семейные бюджеты",budgets,"primary")
  lineText('Семьи копят на улучшение дома. Монеты за доски поступят в казну.','hint')
- families.forEach((name,j)=>{
+ families.slice(0,households(town())).forEach((name,j)=>{
   const b=actionRow(1,name,progressLabel(j),()=>roster(j))
   b.firstChild.replaceWith(model(j,town().homes[j]))
  })
@@ -427,7 +430,7 @@ function buildingRequest(j){
  if(!p?.pending||(!j&&current.marta===-1))return inbox()
  const id=sponsors[j],remaining=v.boards-p.boards
  const paper=receive(id,homeNames[p.level+1]+' · '+p.days+' дн. · доверие +2',
-  (j===4?'Семья Мерроу просит меня перестроить дом.':'Мы из семьи '+families[j]+'. Хотим перестроить дом.')+' Продашь нам '+p.boards+' досок?',()=>buildingRequest(j))
+  (j>=4?'Семья '+families[j]+' просит помочь с перестройкой дома.':'Мы из семьи '+families[j]+'. Хотим перестроить дом.')+' Продашь нам '+p.boards+' досок?',()=>buildingRequest(j))
  const pair=lineText('','models',paper)
  pair.append(model(j,p.level),'➜',model(j,p.level+1))
  lineText('Семья заплатит '+p.total+' мон. Из них '+p.materials+' в казну и '+p.labor+' мастеру.','balance',paper)
@@ -436,7 +439,7 @@ function buildingRequest(j){
   if(!permit(v,j,p.level,yes)){note('Условия стройки изменились.');inbox();return}
   updateTown();persist()
   if(!yes)return inbox()
-  leaveTown();[X,Y]=residentHome([0,3,6,10,14][j]);Y-=30;z=1.65;draw()
+  leaveTown();[X,Y]=residentHome(owners[j]);Y-=30;z=1.65;draw()
  }
  if(remaining<0)button('К лесопилке',()=>v.mill===1?manage():project('mill'),'',paper)
  else button('Разрешить стройку',()=>decide(true),'seal',paper)

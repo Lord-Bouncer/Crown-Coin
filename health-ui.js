@@ -23,7 +23,7 @@ function healerRequest(){
 }
 function healthView(){
  const v=town(),h=v.health,free=h.level-occupied(h)
- boxMenu('Здоровье','Здоровы · '+(villagers.length-h.patients.length)+' из '+villagers.length,h.level===2?'hospital':'clinic')
+ boxMenu('Здоровье','Здоровы · '+(population(v)-h.patients.length)+' из '+population(v),h.level===2?'hospital':'clinic')
  $('article').refresh=healthView
  if(owned<0){lineText('Сначала построй свой дом.','hint');footer();return}
  if(!h.level)actionRow('clinic','Открыть лечебницу','48 мон. · 6 досок',healerRequest)

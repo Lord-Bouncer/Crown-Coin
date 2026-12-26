@@ -3,6 +3,7 @@ const layer=$('#walkers'),brush=layer.getContext('2d')
 const houses=original.filter(o=>o.t===1)
 function residentHome(i){
  if(i<3&&current.marta>=0)return plots[current.marta]
+ if(i>=18)return northLots[town().growth.lots[villagers[i][1]-5]]
  const house=houses[villagers[i][1]]
  return [house.x,house.y]
 }
@@ -13,7 +14,9 @@ const looks=[
  ['#e2983f','#b83c28','straw'],['#542e22','#275568','beard'],['#563225','#7b4a9b','braid'],
  ['#83482b','#517732','scarf'],['#442d33','#86402b','beard'],['#a95524','#307872','bun'],
  ['#677387','#863237','helm'],['#ed5814','#3e60a1','tuft'],['#874328','#235958','cap'],
- ['#c37933','#b25444','braid'],['#637487','#295484','helm'],['#4d2e25','#85427d','bun']
+ ['#c37933','#b25444','braid'],['#637487','#295484','helm'],['#4d2e25','#85427d','bun'],
+ ['#cb7836','#476d47','braid'],['#532d22','#c8872a','straw'],['#433026','#295348','beard'],
+ ['#9a5529','#9b3755','bun'],['#f5bb64','#4d5598','cap']
 ]
 function tint(hex,n){
  return 'rgb('+hex.slice(1).match(/../g).map(k=>Math.round(parseInt(k,16)*n)).join(',')+')'
@@ -89,8 +92,8 @@ function drawWalkers(reset=false){
  const t=current.clock.elapsed+(document.hidden?0:Math.min(500,Math.max(0,Date.now()-current.clock.at))*current.clock.speed)
  const night=t%DAY<DAY/4||t%DAY>DAY*.86
  visiblePeople=[]
- for(let n=0;n<18;n++){
-  const i=(n+13)%18
+ for(let n=0;n<population(town());n++){
+  const i=(n+13)%population(town())
   if(patient(town(),i))continue
   if(i===2&&job(i)==='младенец')continue
   if(night&&![12,16,15,0,14,13].includes(i))continue

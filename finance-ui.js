@@ -89,7 +89,7 @@ function marketView(east=false){
  routes.forEach((r,id)=>{
   if(!!r.east!==east)return
   const [name,art]=goods[r.key],price=priceAt(v.days,id)
-  const b=actionRow(art,id===0?'Пища на 3 дня':name+' × '+r.qty,(r.buy?'Купить · −':'Продать · +')+price+' мон.',()=>tradeView(id))
+  const b=actionRow(art,id===0?'Пища · 54 рациона':name+' × '+r.qty,(r.buy?'Купить · −':'Продать · +')+price+' мон.',()=>tradeView(id))
   const n=lineText(id===0?foodDays(v.food):available(v,r.key),'stock',b)
   n.setAttribute('aria-label','В амбаре '+n.textContent)
  })
@@ -98,8 +98,8 @@ function marketView(east=false){
 }
 function tradeView(id){
  const v=town(),f=v.finance,r=routes[id],price=priceAt(v.days,id),[name,art]=goods[r.key],n=available(v,r.key)
- boxMenu(id===0?'Пища на 3 дня':name+' × '+r.qty,r.east?'Каменный Лог':'Листвейл',art)
- if(id===0)lineText('18 жителей × 3 дня = 54 суточных рациона.','hint')
+ boxMenu(id===0?'Пища · 54 рациона':name+' × '+r.qty,r.east?'Каменный Лог':'Листвейл',art)
+ if(id===0)lineText('Жителей · '+population(v)+' · полных дней питания · '+Math.floor(54/population(v)),'hint')
  lineText(['Первая необходимость','Поддержание хозяйства','Развитие'][id===0?0:[4,5].includes(id)?2:1],'band')
  tiles(['Цена короны',r.base,'purse'],['Цена партии',price,'chest'])
  lineText('Указ столицы · от '+(r.base-3)+' до '+(r.base+3)+' мон. за партию. Цена фиксируется при отправке.','hint')
@@ -120,7 +120,7 @@ function autoView(){
  const v=town(),f=v.finance
  boxMenu('Автоторговля','Один караван · два дня','bridge')
  lineText('1 · Сначала еда','band')
- lineText('Если запасы убывают и осталось меньше чем на 4 дня, купим еду на 3 дня. На зарплаты, цеха и долг оставим '+weeklyCosts(v)+' мон.','hint')
+ lineText('Если запасы убывают и осталось меньше чем на 4 дня, купим 54 рациона. На зарплаты, цеха и долг оставим '+weeklyCosts(v)+' мон.','hint')
  lineText('2 · Затем продажа 12 досок','band')
  lineText('Сколько досок оставить для строек?','hint')
  const row=lineText('','row')
@@ -148,7 +148,7 @@ function commissionView(){
 function workshopState(v,id){
  const p=shops[id],f=v.finance,oven=id===0
  if(patient(v,p.id))return ['Больничный','Мастер восстанавливается.','К лекарю',healthView]
- if(oven&&v.food>=108)return ['Еды достаточно','Печём, когда еды меньше чем на 6 дней. Сейчас запас на '+Math.floor(v.food/18)+' дн.']
+ if(oven&&v.food>=population(v)*6)return ['Еды достаточно','Печём, когда еды меньше чем на 6 дней. Сейчас запас на '+Math.floor(v.food/population(v))+' дн.']
  const need=oven&&v.grain<2?1:!oven&&v.ore<2?4:!oven&&!v.logs?3:null
  if(need!==null){
   const label={1:'зерно',3:'брёвна',4:'руду'}[need]

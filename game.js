@@ -69,7 +69,7 @@ function add(t,x,y,w,name,desc,level=1){
  objects.push({t,x,y,w,name,desc,level})
 }
 add(0,0,-94,149,'Общинный дом','Здесь жители выбрали тебя старостой.')
-add(4,0,113,54,'Старый колодец','Отсюда пять семей берут воду.')
+add(4,0,113,54,'Старый колодец','Отсюда семьи берут воду.')
 add(9,-120,183,146,'Пшеничное поле','Здесь растёт хлеб для деревни.')
 add(9,120,183,146,'Пшеничное поле','Здесь растёт хлеб для деревни.')
 add(3,mill.x,mill.y,mill.w,'Лесопилка','Колесо остановилось. Деревне нужен лес для ремонта моста.')
@@ -208,6 +208,7 @@ function draw(){
    }
   }
  }
+ if(current?.town?.growth&&owned>=0&&!visiting)paintLots()
  if(owned<0||visiting)plots.forEach(([x,y],i)=>{
   if(i===owned)return
   ctx.beginPath();for(const [a,b] of [[-59,0],[0,-30],[59,0],[0,30]])ctx.lineTo(x+a,y+b-14)
@@ -258,6 +259,7 @@ function tap(a,b){
   if(i>=0){selected=i;panel();return}
  }
  if(owned>=0&&!visiting){
+  if(tapLot(x,y))return
   const who=personAt(x,y)
   if(who>=0){resident(who);return}
   if(Math.abs(x)<27&&y>=220&&y<366){if(town().bridge===1)warehouse();else project('bridge');return}
@@ -271,7 +273,7 @@ function tap(a,b){
    focus.desc='Семья переехала на новый участок. Старый дом пустует.';panel();return
   }
   if(focus.t===1&&focus.name!=='Твой дом'){
-   const family=original.filter(o=>o.t===1).indexOf(focus)
+   const family=focus.family??original.filter(o=>o.t===1).indexOf(focus)
    focus=null;roster(family<0?0:family);return
   }
   if(focus.t===0){focus=null;manage();return}
@@ -288,6 +290,8 @@ function move([a,b,d],[u,v,l]){
  const next=clamp(z*l/d,Math.max(.5,W/1600,H/1600),Math.max(3,W/1600,H/1600))
  X+=a/z-u/next;Y+=b/z-v/next;z=next;scheduleCamera()
 }
+// A map touch can open an overlay on pointerup. Suppress the synthetic click underneath the finger.
+canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e);start=points.size===1?e:null
 }

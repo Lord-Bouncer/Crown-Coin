@@ -15,7 +15,7 @@ function budgets(){
  boxMenu('Семьи','До расчёта · '+(7-v.days%7)+' дн.',1)
  $('article').refresh=budgets
  lineText('Общий кошелёк · итог прошлой недели','hint')
- families.forEach((name,j)=>{
+ families.slice(0,households(v)).forEach((name,j)=>{
   const l=v.accounts[j].last
   const b=actionRow(1,name+' · '+v.funds[j]+' мон.',familyStatus(j)+(l?'  ·  '+signedAmount(l.end-l.start)+' за неделю':''),()=>familyBook(j))
   b.firstChild.replaceWith(model(j,v.homes[j]))
@@ -42,16 +42,21 @@ function familyBook(j){
  if(l){
   entry('Прошлая неделя',l.end-l.start)
   entry('Промысел',l.profit)
-  const other=l.end-l.start-l.profit-l.sales+l.food+l.tax+l.paid+l.goods+l.invest
+  const other=(l.upkeep??0)+(l.extras??0)+l.end-l.start-l.profit-l.sales+l.food+l.tax+l.paid+l.goods+l.invest
   if(other)entry('Зарплаты и прочее',other)
   if(l.sales)entry('Продажи соседям',l.sales)
   entry('Еда · '+l.meals+' рац.',-l.food)
   entry('Сбор',-l.tax)
+  if(l.upkeep)entry('Содержание дома',-l.upkeep)
+  if(l.extras)entry('Покупки у купцов',-l.extras)
   if(l.goods)entry('Бытовые покупки',-l.goods)
   if(l.invest)entry('Оборудование',-l.invest)
   if(l.paid)entry('Возврат займа',-l.paid)
   if(l.bill>l.food)lineText('Не хватило на еду · доверие −1','warn',ledger)
  }else lineText('Первый отчёт появится после расчёта.','hint',ledger)
+ const info=document.createElement('details')
+ info.innerHTML='<summary>Как семья тратит деньги</summary>На дом уходит до '+[1,3,6][v.homes[j]]+' мон. в неделю. Сначала семья откладывает на две недели питания. Из остатка сверх 60 монет тратит восьмую часть на привозные товары, если нет долга. Ремонтные материалы и товары оплачиваются внешним купцам.'
+ $('article').append(info)
  const w=workshop(v,j)
  actionRow('tools',trades[j]+' · ур. '+(a.level+1),villagers[owners[j]][0]+' · прибыль '+w.net+' в неделю',()=>resident(owners[j],()=>familyBook(j)))
  const cost=improvements[a.level]
@@ -73,7 +78,7 @@ function familyCase(j){
  const v=town(),reserved=current.marta===-1
  if(!needsHelp(v,j,reserved))return inbox()
  const id=sponsors[j],l=v.accounts[j].last
- const speech=l.bill>l.food?'Мы не смогли расплатиться за еду. Поможешь нам пережить эту неделю?':'После расчёта осталось совсем мало денег. Можем попросить пособие или взять в долг?'
+ const speech=j>=5?'Семье '+families[j]+' нужна помощь. Хватит ли денег в казне на пособие или заём?':l.bill>l.food?'Мы не смогли расплатиться за еду. Поможешь нам пережить эту неделю?':'После расчёта осталось совсем мало денег. Можем попросить пособие или взять в долг?'
  const paper=receive(id,families[j]+' · в семье '+v.funds[j]+' мон.',speech,()=>familyCase(j))
  $('article').refresh=()=>familyCase(j)
  lineText('За неделю '+signedAmount(l.end-l.start)+' мон. · еда '+2*familySize[j],'balance',paper)
