@@ -19,10 +19,10 @@ function attachLots(){
   o.building=j<5||v.buildUntil[j]>0
  })
 }
-function paintLots(){
- northLots.forEach(([x,y],i)=>{
+function paintLots(lots=northLots){
+ lots.forEach(([x,y],i)=>{
   const g=town().growth
-  if(g.lots.includes(i)||g.site===i)return
+  if(lots===northLots?(g.lots.includes(i)||g.site===i):town().land.parcels[i].mode)return
   ctx.save();ctx.translate(x,y-21)
   ctx.beginPath();ctx.moveTo(-44,0);ctx.lineTo(0,-22);ctx.lineTo(44,0);ctx.lineTo(0,22);ctx.closePath()
   ctx.fillStyle='#49663288';ctx.fill()

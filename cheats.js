@@ -40,8 +40,8 @@ function testPanel(){
   }
  }),'',row)
  lineText('Еда, зарплаты и события учитываются даже на паузе.','hint')
- const count=v.buildUntil.filter(Boolean).length+Number(v.growth.site>=0)
- actionRow(1,'Завершить стройки',count?'Домов в работе · '+count:'Нет одобренных строек',()=>runCheat('Завершены стройки',a=>{finishHomes(a,true);if(a.growth.site>=0){a.growth.until=a.days;arrivalDay(a)}})).disabled=!count
+ const count=v.buildUntil.filter(Boolean).length+Number(v.growth.site>=0)+v.land.parcels.filter(p=>p.until).length
+ actionRow(1,'Завершить стройки',count?'Строек · '+count:'Нет одобренных строек',()=>runCheat('Завершены стройки',a=>{a.land.parcels.forEach(p=>p.until=0);finishHomes(a,true);if(a.growth.site>=0){a.growth.until=a.days;arrivalDay(a)}})).disabled=!count
  lineText('Пополнить запасы','band')
  for(const [icon,label,amount,key,target] of [
   ['purse','Казна',1000,'cash'],['purse','Кошелёк',100,'wallet','clock'],

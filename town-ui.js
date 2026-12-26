@@ -99,6 +99,7 @@ function stats(){
  gauge('Доверие жителей',v.trust)
  healthLink()
  growthLink()
+ landLink()
  familyLink()
  foodSummary(v)
  actionRow(3,'Лесопилка',v.mill!==1?'Остановлена':patient(v,3)?'Больничный':duty(v,3)==='rest'?'Выходной':workers(v).includes(3)?'Работает':'Нужна ставка от 20',()=>v.mill===1?manage():project('mill'))
@@ -227,6 +228,7 @@ function manage(candidate){
  lineText('Через '+(7-v.days%7)+' дн. выплата '+payroll(v).bill+' мон. График меняется в начале недели. Цеха оплачиваются отдельно.','hint',info)
  if(v.work.pending)button('Отменить смену ставки',()=>{setRate(v,v.wage);persist();manage()},'',info)
  healthLink()
+ landLink()
  lineText('Работы в деревне','band')
  if(owned<0)lineText('Сначала построй свой дом.')
  else for(const [k,p] of Object.entries(projects)){

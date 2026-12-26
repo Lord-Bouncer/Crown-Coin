@@ -15,12 +15,12 @@ function createVillage(sold){
   funds:[sold?7:12,28,21,32,19],people:villagers.slice(0,18).map((v,i)=>({
    skill:1+Math.floor(Math.random()*5),rank:45+Math.floor(Math.random()*31),money:v[4]===undefined?5+i%7:0
   })),events:['Стартовая казна 500 · включая помощь короны 492']}
- initHomes(v);initFinance(v);initWork(v);initHealth(v);initAccounts(v);initGrowth(v);return v
+ initHomes(v);initFinance(v);initWork(v);initHealth(v);initAccounts(v);initGrowth(v);initLand(v);return v
 }
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validGrowth(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validLand(v)&&validGrowth(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===households(v)&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===population(v)&&v.people.every(p=>p&&naturalNumber(p.spent??0)&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -147,6 +147,7 @@ function nextDay(v,reserve=false,crown){
    record(v,'Сбор +'+tax+' · пропущена оплата работ на '+bill)
   }
   closeAccounts(v,reserve,taxes)
+  settleShops(v)
   if(v.work.pending){
    v.wage=v.work.pending;v.work.pending=null
    record(v,'Смена графика · ставка '+v.wage)
@@ -155,6 +156,7 @@ function nextDay(v,reserve=false,crown){
  payDebt(v,crown)
  healthDay(v)
  arrivalDay(v)
+ landDay(v)
  autoTrade(v)
  return output
 }
@@ -525,7 +527,7 @@ function validAccounts(v){
  return Array.isArray(v.accounts)&&v.accounts.length===households(v)&&v.accounts.every((a,j)=>a&&
   ['start','rations','shares','level','debt','again','result'].every(k=>naturalNumber(a[k]))&&
   a.rations<=familySize[j]*7&&a.shares<=a.level&&a.level<=2&&a.debt<=27&&a.result<=3&&
-  (a.last===null||a.last&&naturalNumber(a.last.upkeep??0)&&naturalNumber(a.last.extras??0)&&['start','end','meals','food','bill','tax','paid','goods','sales','invest','profit'].every(k=>naturalNumber(a.last[k]))))
+  (a.last===null||a.last&&naturalNumber(a.last.local??0)&&naturalNumber(a.last.shop??0)&&naturalNumber(a.last.upkeep??0)&&naturalNumber(a.last.extras??0)&&['start','end','meals','food','bill','tax','paid','goods','sales','invest','profit'].every(k=>naturalNumber(a.last[k]))))
 }
 function serveMeals(v){
  const a=initAccounts(v)
@@ -538,7 +540,7 @@ function spendable(v,j,reserve){
 function foodAccounts(v,reserve){
  v.accounts.forEach((a,j)=>{
   const bill=Math.floor(a.rations*2/7),food=Math.min(bill,spendable(v,j,reserve))
-  a.last={start:a.start,end:0,meals:a.rations,food,bill,tax:0,paid:0,goods:0,sales:0,invest:0,profit:workshop(v,j).net}
+  a.last={local:0,shop:0,start:a.start,end:0,meals:a.rations,food,bill,tax:0,paid:0,goods:0,sales:0,invest:0,profit:workshop(v,j).net}
   v.funds[j]-=food
   // Prepared meals are paid to the miller, baker and grocer personally.
   for(let k=0;k<food;k++)v.people[[1,15,17][(j+k+v.days)%3]].money++
@@ -658,3 +660,111 @@ function arrivalDay(v){
  record(v,p.name+' · заселение, жителей '+population(v))
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{initGrowth,admit,admissionOpen,population,mealCost,households})
+
+// Commercial plots on the eastern road. Families finance the building and float.
+const ventures=[
+ {name:'Мебельная лавка',lot:'У камня',family:1,owner:4,price:24,rent:2,boards:6,days:3},
+ {name:'Травная лавка',lot:'У сосен',family:2,owner:9,price:36,rent:3,boards:8,days:4}
+]
+function initLand(v){
+ return v.land??={open:false,parcels:ventures.map(()=>({mode:0,until:0,again:0,float:0,closed:false,last:null}))}
+}
+function validLand(v){
+ const land=v.land
+ if(land===undefined)return true
+ return !!land&&typeof land.open==='boolean'&&Array.isArray(land.parcels)&&land.parcels.length===2&&
+ land.parcels.every((p,i)=>p&&[0,1,2].includes(p.mode)&&typeof p.closed==='boolean'&&
+ naturalNumber(p.float)&&p.float<=16&&(!p.mode||p.closed===(p.float===0))&&naturalNumber(p.again)&&naturalNumber(p.until)&&
+ (!p.mode?!p.until&&!p.closed&&!p.float&&!p.last:land.open&&(!p.until||(!p.closed&&p.until>v.days&&p.until<=v.days+ventures[i].days)))&&
+ (p.last===null||p.last&&['local','foreign','rent','cost','profit'].every(k=>naturalNumber(p.last[k]))))
+}
+function landBill(i,mode){
+ const q=ventures[i]
+ return 16+3*q.boards+(mode===2?q.price:0)
+}
+function canApply(v,i){
+ const q=ventures[i],p=v.land.parcels[i]
+ return v.land.open&&!p.mode&&p.again<=v.days&&!v.accounts[q.family].debt&&
+ v.funds[q.family]>=landBill(i,1)+familySize[q.family]*4
+}
+function landDeal(v,i,action){
+ const land=initLand(v)
+ if(action==='survey'){
+  if(land.open||v.days<7||v.cash<20||v.boards<4)return false
+  v.cash-=20;v.boards-=4;land.open=true
+  record(v,'Восточный тракт · межевание −20 мон., −4 доски')
+  return true
+ }
+ const q=ventures[i],p=land.parcels[i]
+ if(!q)return false
+ const j=q.family
+ if(action==='decline'&&p.closed&&p.again<=v.days){
+  p.again=v.days+14;record(v,q.name+' · отказ в помощи на 14 дней');return true
+ }
+ if(action==='rescue'||action==='restart'){
+  if(!p.closed||p.again>v.days)return false
+  const cost=16-p.float
+  if(action==='rescue'){
+   if(v.cash<cost)return false
+   v.cash-=cost
+  }else{
+   if(v.funds[j]<cost+familySize[j]*4||v.accounts[j].debt)return false
+   v.funds[j]-=cost
+  }
+  p.closed=false;p.float=16
+  record(v,q.name+' · открыта, −'+cost+(action==='rescue'?' из казны':' у семьи'))
+  return true
+ }
+ if(action==='buyout'){
+  if(p.mode!==1||p.until||p.closed||v.accounts[j].debt||v.funds[j]<q.price+familySize[j]*4)return false
+  p.mode=2;v.funds[j]-=q.price;v.cash+=q.price
+  record(v,q.name+' · выкуп земли +'+q.price)
+  return true
+ }
+ if(!canApply(v,i))return false
+ if(action==='reject'){p.again=v.days+14;record(v,q.name+' · отказ на 14 дней');return true}
+ const mode=action==='lease'?1:action==='sell'?2:0
+ const bill=landBill(i,mode)
+ if(!mode||v.boards<q.boards||v.funds[j]<bill+familySize[j]*4)return false
+ v.boards-=q.boards;v.funds[j]-=bill;v.cash+=bill-16
+ p.mode=mode;p.until=v.days+q.days;p.float=16;p.again=0
+ record(v,q.name+(mode===1?' · аренда':' · продажа')+' · в казну +'+(bill-16))
+ return true
+}
+function landDay(v){
+ const land=initLand(v)
+ if(!land.open)return
+ land.parcels.forEach((p,i)=>{
+  if(p.until&&p.until<=v.days){p.until=0;record(v,ventures[i].name+' · стройка завершена')}
+ })
+}
+function settleShops(v){
+ if(!v.land?.open)return
+ // Allocate existing purchases once. Alternate priority each week.
+ const budgets=v.accounts.map(a=>a.last.extras)
+ for(const i of [0,1].map(k=>(v.days/7+k)%2)){
+  const q=ventures[i],p=v.land.parcels[i],j=q.family
+  if(!p.mode||p.until||p.closed)continue
+  const ill=patient(v,q.owner)
+  let local=0
+  if(!ill)budgets.forEach((n,buyer)=>{
+   if(j===buyer)return
+   const amount=Math.min(n,2)
+   budgets[buyer]-=amount;local+=amount
+   v.accounts[buyer].last.local+=amount
+  })
+  const foreign=!ill&&v.bridge===1?3:0
+  const gross=p.float+local+foreign
+  const cost=Math.min(2,gross)
+  const rent=p.mode===1?Math.min(q.rent,gross-cost):0
+  const balance=gross-cost-rent
+  const profit=Math.max(0,balance-16)
+  p.float=balance-profit;p.closed=p.float===0
+  p.last={local,foreign,cost,rent,profit}
+  v.cash+=rent;v.funds[j]+=profit
+  v.accounts[j].last.shop=profit
+  v.accounts[j].last.end+=profit;v.accounts[j].start+=profit
+  if(p.closed)record(v,q.name+' · закончились оборотные средства')
+ }
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{initLand,landDeal,canApply,landBill,ventures})

@@ -42,22 +42,26 @@ function familyBook(j){
  if(l){
   entry('Прошлая неделя',l.end-l.start)
   entry('Промысел',l.profit)
-  const other=(l.upkeep??0)+(l.extras??0)+l.end-l.start-l.profit-l.sales+l.food+l.tax+l.paid+l.goods+l.invest
+  const other=-(l.shop??0)+(l.upkeep??0)+(l.extras??0)+l.end-l.start-l.profit-l.sales+l.food+l.tax+l.paid+l.goods+l.invest
   if(other)entry('Зарплаты и прочее',other)
   if(l.sales)entry('Продажи соседям',l.sales)
   entry('Еда · '+l.meals+' рац.',-l.food)
   entry('Сбор',-l.tax)
   if(l.upkeep)entry('Содержание дома',-l.upkeep)
-  if(l.extras)entry('Покупки у купцов',-l.extras)
+  if(l.shop)entry('Доход лавки',l.shop)
+  if(l.local)entry('В местных лавках',-l.local)
+  if(l.extras>(l.local??0))entry('У купцов',-(l.extras-(l.local??0)))
   if(l.goods)entry('Бытовые покупки',-l.goods)
   if(l.invest)entry('Оборудование',-l.invest)
   if(l.paid)entry('Возврат займа',-l.paid)
   if(l.bill>l.food)lineText('Не хватило на еду · доверие −1','warn',ledger)
  }else lineText('Первый отчёт появится после расчёта.','hint',ledger)
  const info=document.createElement('details')
- info.innerHTML='<summary>Как семья тратит деньги</summary>На дом уходит до '+[1,3,6][v.homes[j]]+' мон. в неделю. Сначала семья откладывает на две недели питания. Из остатка сверх 60 монет тратит восьмую часть на привозные товары, если нет долга. Ремонтные материалы и товары оплачиваются внешним купцам.'
+ info.innerHTML='<summary>Как семья тратит деньги</summary>На дом уходит до '+[1,3,6][v.homes[j]]+' мон. в неделю. Сначала семья откладывает на две недели питания. Из остатка сверх 60 монет тратит восьмую часть на товары, если нет долга. Часть покупок идёт в местные лавки. Остаток и ремонт оплачиваются внешним купцам.'
  $('article').append(info)
  const w=workshop(v,j)
+ const parcel=ventures.findIndex(q=>q.family===j)
+ if(parcel>=0&&v.land.open)storeLink(parcel)
  actionRow('tools',trades[j]+' · ур. '+(a.level+1),villagers[owners[j]][0]+' · прибыль '+w.net+' в неделю',()=>resident(owners[j],()=>familyBook(j)))
  const cost=improvements[a.level]
  if(a.shares)lineText('Долей общины · '+a.shares+'  ·  в казну '+w.dividend+' мон. за неделю','good')

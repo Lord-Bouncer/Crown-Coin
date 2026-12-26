@@ -208,7 +208,7 @@ function draw(){
    }
   }
  }
- if(current?.town?.growth&&owned>=0&&!visiting)paintLots()
+ if(current?.town?.growth&&owned>=0&&!visiting){paintLots();paintStores()}
  if(owned<0||visiting)plots.forEach(([x,y],i)=>{
   if(i===owned)return
   ctx.beginPath();for(const [a,b] of [[-59,0],[0,-30],[59,0],[0,30]])ctx.lineTo(x+a,y+b-14)
@@ -227,6 +227,7 @@ function draw(){
   }else{
    ctx.imageSmoothingQuality='high'
    sprite(o)
+   if(o.store!==undefined&&!o.building)awning(o)
   }
  }
  if(current){ctx.imageSmoothingEnabled=false;ctx.fillStyle="#44221a";ctx.fillRect(-24,-53,3,4);ctx.fillRect(-19,-53,3,4);ctx.drawImage(portraitOnMap,-29,-70,18,18);ctx.imageSmoothingEnabled=true}
@@ -259,7 +260,7 @@ function tap(a,b){
   if(i>=0){selected=i;panel();return}
  }
  if(owned>=0&&!visiting){
-  if(tapLot(x,y))return
+  if(tapStore(x,y)||tapLot(x,y))return
   const who=personAt(x,y)
   if(who>=0){resident(who);return}
   if(Math.abs(x)<27&&y>=220&&y<366){if(town().bridge===1)warehouse();else project('bridge');return}

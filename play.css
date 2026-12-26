@@ -173,3 +173,7 @@ main:not([hidden])+output.calendarNotice{display:none}
 .houseLedger .band:first-child{border-bottom:1px solid #bc8849;color:#155149;padding:9px 0}
 .houseLedger b{font-variant-numeric:tabular-nums}
 .paper .hint{color:#62381e}
+body:has(section[hidden]) output.calendarNotice{
+ top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:12px;width:min(420px,calc(100% - 84px));
+ padding:9px 12px;border:1px solid #e3b46b;border-radius:10px;background:#163931f5;font:600 14px/1.35 system-ui
+}
