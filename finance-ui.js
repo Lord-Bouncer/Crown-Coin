@@ -26,7 +26,7 @@ function treasuryView(){
  if(estimate.miss)lineText('В ближайшие 7 дней не хватит денег на выплату.','warn')
  if(v.mill===1&&!f.auto&&estimate.cash<v.cash)actionRow(3,'Продажа излишков','Настроить запас досок',autoView)
  const details=document.createElement('details')
- details.innerHTML='<summary>Что входит в прогноз</summary>При текущих решениях учтены земельный сбор, фрахт, торговля, мастерские, зарплаты, помощь и долг. При нехватке средств платёж пропускается.</details>'
+ details.innerHTML='<summary>Что входит в прогноз</summary>При текущих решениях учтены возврат семейных займов, земельный сбор, фрахт, торговля, мастерские, зарплаты, помощь и долг. При нехватке средств платёж пропускается.</details>'
  $('article').append(details)
  if(v.cash<=30||f.relief){
   if(f.relief)lineText('Дорожные работы · +60 через '+f.relief+' дн.','good')

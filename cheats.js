@@ -53,6 +53,7 @@ function testPanel(){
   const title=label+' +'+amount
   actionRow(icon,title,'Сейчас · '+source(v,t)[key],()=>runCheat(title,(a,c)=>source(a,c)[key]+=amount))
  }
+ actionRow(1,'Нужда в Мерроу',v.accounts[4].last?'4 мон. и сброс займа':'Сначала пропусти неделю',()=>runCheat('Мерроу · 4 мон.',a=>{a.funds[4]=4;a.accounts[4].debt=0;a.accounts[4].again=0;a.accounts[4].result=0})).disabled=!v.accounts[4].last
  actionRow(1,'Семьям по 100 мон.','Для проверки прошений',()=>runCheat('По 100 мон. семьям',a=>a.funds=a.funds.map(x=>x+100)))
  actionRow('medicine','Лекарства и травы','До 12 каждого вида',()=>runCheat('Аптека пополнена',a=>{a.health.medicine=a.health.herbs=12}))
  actionRow('clinic','Вылечить жителей','Болеют · '+v.health.patients.length,()=>runCheat('Жители вылечены',a=>{

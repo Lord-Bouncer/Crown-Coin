@@ -98,6 +98,7 @@ function stats(){
  if(estimate.miss||v.cash<=30||v.finance.relief)actionRow('purse',estimate.miss?'Риск невыплаты':'Малая казна','Проверить бюджет',treasuryView)
  gauge('Доверие жителей',v.trust)
  healthLink()
+ familyLink()
  foodSummary(v)
  actionRow(3,'Лесопилка',v.mill!==1?'Остановлена':patient(v,3)?'Больничный':duty(v,3)==='rest'?'Выходной':workers(v).includes(3)?'Работает':'Нужна ставка от 20',()=>v.mill===1?manage():project('mill'))
  actionRow('bridge','Мост',v.bridge===1?'Открыт · торговать':'Разрушен · нужен ремонт',()=>v.bridge===1?warehouse():project('bridge'))
@@ -305,6 +306,7 @@ function roster(family=-1){
  boxMenu('Население','18 жителей · 5 семей')
  if(family<0){
   button('Дома и доходы',estateList,'primary')
+  button("Семейные бюджеты",budgets)
   button('К деревне',leaveTown,'plain')
  }else homeSummary(family)
  families.forEach((f,j)=>{
@@ -394,6 +396,7 @@ function progressLabel(j){
 }
 function estateList(){
  boxMenu('Дома и доходы','5 семей · '+town().boards+' досок',1)
+ button("Семейные бюджеты",budgets,"primary")
  lineText('Семьи копят на улучшение дома. Монеты за доски поступят в казну.','hint')
  families.forEach((name,j)=>{
   const b=actionRow(1,name,progressLabel(j),()=>roster(j))
@@ -407,8 +410,9 @@ function homeSummary(j){
  $('.mast h2').textContent=families[j]
  $('.mast small').textContent=homeNames[v.homes[j]]
  $('.mast .stamp').replaceWith(model(j,v.homes[j]))
+ button("Бюджет семьи",()=>familyBook(j))
  lineText(trades[j]+' · за неделю','band')
- tiles(['Заказы','+'+work.gross,'purse'],['Издержки','−'+work.costs])
+ tiles(['Заказы','+'+work.gross,'purse'],['Затраты','−'+(work.costs+work.dividend)])
  lineText('От промысла в семью +'+work.net+' мон. Сбор до '+v.finance.tax+' мон. Зарплаты идут отдельно.','hint')
  if(p&&!v.buildUntil[j]){
   gauge('На '+homeNames[p.level+1].toLowerCase(),Math.min(v.funds[j],p.goal),p.goal)

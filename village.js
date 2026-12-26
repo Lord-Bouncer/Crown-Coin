@@ -13,12 +13,12 @@ function createVillage(sold){
   funds:[sold?7:12,28,21,32,19],people:villagers.map((v,i)=>({
    skill:1+Math.floor(Math.random()*5),rank:45+Math.floor(Math.random()*31),money:v[4]===undefined?5+i%7:0
   })),events:['Стартовая казна 500 · включая помощь короны 492']}
- initHomes(v);initFinance(v);initWork(v);initHealth(v);return v
+ initHomes(v);initFinance(v);initWork(v);initHealth(v);initAccounts(v);return v
 }
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===5&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===18&&v.people.every(p=>p&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -107,6 +107,7 @@ function nextDay(v,reserve=false,crown){
  const output=production(v,(v.days-1)%7+1)
  const total=v.food+output.food
  v.unfed=Math.max(0,18-total)
+ serveMeals(v)
  v.food=Math.max(0,total-18)
  if(v.unfed){
   v.trust=Math.max(0,v.trust-3)
@@ -125,6 +126,7 @@ function nextDay(v,reserve=false,crown){
    if(v.driver===1&&!v.debt&&share)v.people[13].rank=Math.min(100,v.people[13].rank+5)
    record(v,'Vladi · фрахт 8, в казну '+share)
   }
+  foodAccounts(v,reserve)
   const taxes=v.funds.map((n,i)=>Math.min(f.tax,Math.max(0,n-(reserve&&i===0?5:0))))
   const tax=taxes.reduce((a,b)=>a+b,0)
   v.trust=Math.min(100,Math.max(0,v.trust+(f.tax===1?1:f.tax===3?-2:0)))
@@ -140,6 +142,7 @@ function nextDay(v,reserve=false,crown){
    v.missed++;v.trust=Math.max(0,v.trust-5)
    record(v,'Сбор +'+tax+' · пропущена оплата работ на '+bill)
   }
+  closeAccounts(v,reserve,taxes)
   if(v.work.pending){
    v.wage=v.work.pending;v.work.pending=null
    record(v,'Смена графика · ставка '+v.wage)
@@ -191,10 +194,11 @@ function helpDriver(v,plan){
 // Family workshops sell their own work to passing merchants once per week.
 const trades=['Пошив одежды','Столярные изделия','Глиняная посуда','Кузнечные работы','Рыбный промысел']
 function workshop(v,j){
- const id=[0,4,7,10,14][j],skill=v.people[id].skill
- const gross=9+skill*2+(v.bridge===1?4:0)-(patient(v,id)?4:0)
+ const id=owners[j],skill=v.people[id].skill
+ const gross=9+2*(v.accounts?.[j].level??0)+skill*2+(v.bridge===1?4:0)-(patient(v,id)?4:0)
  const costs=[4,5,5,6,5][j]
- return {gross,costs,net:gross-costs}
+ const dividend=patient(v,id)?0:(v.accounts?.[j].shares??0)
+ return {gross,costs,dividend,net:gross-costs-dividend}
 }
 const homeNames=['Скромный дом','Добротный дом','Особняк']
 const plans=[{boards:6,labor:10,days:2,reserve:8},{boards:16,labor:32,days:4,reserve:20}]
@@ -237,7 +241,11 @@ function permit(v,j,level,yes){
 }
 function housingDay(v){
  if(v.days%7===0){
-  const profits=v.funds.map((_,j)=>workshop(v,j).net)
+  const shops=v.funds.map((_,j)=>workshop(v,j))
+  const profits=shops.map(s=>s.net)
+  const income=shops.reduce((sum,s)=>sum+s.dividend,0)
+  v.cash+=income
+  if(income)record(v,'Доли в промыслах · в казну +'+income)
   v.funds=v.funds.map((sum,j)=>sum+profits[j])
   record(v,'Семейные промыслы · чистый доход семей +'+profits.reduce((a,b)=>a+b,0))
  }
@@ -497,3 +505,94 @@ function healthDay(v){
  }
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{initHealth,healthDay,clinicAction,patient,occupied})
+
+// Family accounts. A ration is taken from the granary once, at the daily meal.
+const familySize=families.map((_,j)=>villagers.filter(p=>p[1]===j).length)
+const owners=[0,4,7,10,14]
+const improvements=[36,60]
+function initAccounts(v){
+ return v.accounts??=families.map((_,j)=>({
+  start:v.funds[j],rations:0,shares:0,level:0,debt:0,again:0,result:0,last:null
+ }))
+}
+function validAccounts(v){
+ if(v.accounts===undefined)return true
+ return Array.isArray(v.accounts)&&v.accounts.length===5&&v.accounts.every((a,j)=>a&&
+  ['start','rations','shares','level','debt','again','result'].every(k=>naturalNumber(a[k]))&&
+  a.rations<=familySize[j]*7&&a.shares<=a.level&&a.level<=2&&a.debt<=27&&a.result<=3&&
+  (a.last===null||a.last&&['start','end','meals','food','bill','tax','paid','goods','sales','invest','profit'].every(k=>naturalNumber(a.last[k]))))
+}
+function serveMeals(v){
+ const a=initAccounts(v)
+ // Change who is served first in a shortage.
+ for(let i=0;i<18-v.unfed;i++)a[villagers[(v.days*5+i)%18][1]].rations++
+}
+function spendable(v,j,reserve){
+ return Math.max(0,v.funds[j]-(reserve&&j===0?5:0))
+}
+function foodAccounts(v,reserve){
+ v.accounts.forEach((a,j)=>{
+  const bill=Math.floor(a.rations*2/7),food=Math.min(bill,spendable(v,j,reserve))
+  a.last={start:a.start,end:0,meals:a.rations,food,bill,tax:0,paid:0,goods:0,sales:0,invest:0,profit:workshop(v,j).net}
+  v.funds[j]-=food
+  // Prepared meals are paid to the miller, baker and grocer personally.
+  for(let k=0;k<food;k++)v.people[[1,15,17][(j+k+v.days)%3]].money++
+  a.rations=0
+ })
+}
+function closeAccounts(v,reserve,taxes){
+ const accounts=v.accounts
+ accounts.forEach((a,j)=>{
+  const l=a.last
+  l.tax=taxes[j]
+  l.paid=Math.min(3,a.debt,spendable(v,j,reserve))
+  v.funds[j]-=l.paid;a.debt-=l.paid;v.cash+=l.paid
+  if(l.paid)record(v,families[j]+' · возврат займа +'+l.paid+', долг '+a.debt)
+  if(l.food<l.bill){
+   v.trust=Math.max(0,v.trust-1)
+   record(v,families[j]+' · не хватает на еду, доверие −1')
+  }
+  // Clothing and household wares rotate between local suppliers.
+  if(v.days%28===0&&spendable(v,j,reserve)>=20&&!a.debt){
+   const seller=(j+1+(v.days/28-1)%4)%5
+   l.goods=6;v.funds[j]-=6;accounts[seller].last.sales+=6
+  }
+ })
+ accounts.forEach((a,j)=>{
+  const l=a.last
+  v.funds[j]+=l.sales
+  const cost=improvements[a.level]
+  const keep=planFor(v,j)?.goal??20
+  if(cost&&!a.debt&&spendable(v,j,reserve)>=cost+keep){
+   l.invest=cost;v.funds[j]-=cost
+   v.people[j===1?10:4].money+=cost
+   a.level++
+   record(v,families[j]+' · улучшили промысел до уровня '+(a.level+1))
+  }
+  a.start=l.end=v.funds[j]
+ })
+}
+function needsHelp(v,j,reserve){
+ const a=v.accounts[j]
+ return !!a.last&&!a.debt&&v.days>=a.again&&(spendable(v,j,reserve)<12||a.last.food<a.last.bill)
+}
+function supportFamily(v,j,choice,reserve){
+ const a=v.accounts[j],cost=[0,12,24,0][choice]
+ if(![1,2,3].includes(choice)||!needsHelp(v,j,reserve)||v.cash<cost)return false
+ v.cash-=cost;v.funds[j]+=cost
+ a.result=choice;a.again=v.days+28
+ if(choice===2)a.debt=27
+ record(v,families[j]+' · '+['','пособие −12','заём −24','отказ в помощи'][choice])
+ return true
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{initAccounts,needsHelp,supportFamily,familySize})
+
+function investFamily(v,j,level){
+ const a=v.accounts[j],cost=improvements[level]
+ if(!a||a.level!==level||!cost||v.cash<cost)return false
+ v.cash-=cost;v.people[j===1?10:4].money+=cost
+ a.level++;a.shares++
+ record(v,families[j]+' · вложение в промысел −'+cost+', долей '+a.shares)
+ return true
+}
+if(typeof module!=='undefined')module.exports.investFamily=investFamily

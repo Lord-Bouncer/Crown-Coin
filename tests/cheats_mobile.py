@@ -26,6 +26,7 @@ with sync_playwright() as pw:
   t.evaluate('testPanel()')
   tap('Завершить')
   assert t.evaluate('town().homes[1]===2&&town().days===7')
+  tap('Нужда в Мерроу');assert t.evaluate('town().funds[4]===4&&petitions().some(p=>p.pending&&p.title.includes("Мерроу · Помощь"))')
   tap('+30');t.get_by_text('+1',exact=True).tap();tap('К деревне')
   assert t.evaluate('JSON.stringify(games[1])')==before
   t.reload();tap('Читы')

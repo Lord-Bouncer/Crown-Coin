@@ -27,11 +27,17 @@ for(const plan of [1,2,3]){
  assert(transact(v,'sell'));assert(!transact(v,'sell'))
  const wealth=()=>v.cash+v.people.reduce((s,p)=>s+p.money,0)+v.funds.reduce((s,f)=>s+f,0)
  const before=wealth()
- for(let i=0;i<15;i++)nextDay(v,true)
- const profits=v.funds.reduce((s,_,j)=>s+workshop(v,j).net,0)
- assert.equal(wealth(),before+(plan===3?0:24)+3*profits-4) // Келлан пропустил заказы первой недели.
+ let earnings=0,firstFamily=12
+ for(let i=0;i<15;i++){
+  nextDay(v,true)
+  if(v.days%7===0){
+   earnings+=v.accounts.reduce((sum,a)=>sum+a.last.profit,0)
+   firstFamily+=v.accounts[0].last.profit-6-2-v.accounts[0].last.invest
+  }
+ }
+ assert.equal(wealth(),before+(plan===3?0:24)+earnings)
  assert.equal(v.debt,0)
- assert.equal(v.funds[0],6+3*workshop(v,0).net)
+ assert.equal(v.funds[0],firstFamily)
  assert(validVillage(JSON.parse(JSON.stringify(v))))
 }
 const v=createVillage(true)

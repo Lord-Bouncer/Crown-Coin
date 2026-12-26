@@ -168,3 +168,8 @@ main:not([hidden])+output.calendarNotice{display:none}
 #stats.ill:after{content:'+';background:#ab3825;color:#fff4d2;position:absolute;right:-5px;top:-6px;border-radius:50%;border:1px solid #ffc668;width:19px;height:19px;font:700 17px/18px system-ui}
 .sickCard{margin:6px 0 10px}
 .sickCard .primary{margin-top:4px}
+.houseLedger{background:#ffefc3;border:1px solid #bf9053;border-radius:9px;padding:0 12px 6px;margin:10px 0}
+.houseLedger .band{margin:0;padding:5px 0;gap:6px;overflow-wrap:anywhere}
+.houseLedger .band:first-child{border-bottom:1px solid #bc8849;color:#155149;padding:9px 0}
+.houseLedger b{font-variant-numeric:tabular-nums}
+.paper .hint{color:#62381e}
