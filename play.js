@@ -44,7 +44,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.12</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.12.1</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
  if(g?.home>=0&&!g.legacy)button('Читы для тестов',()=>openTests(g))
@@ -65,7 +65,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.12</small><p>Канцелярия</p><p>Открой «Канцелярия → Земли → Земли и владения». Через семь дней можно разметить землю под лавки. В семейных бюджетах видны расходы на дом и покупки. Каждую неделю семьи оплачивают еду, раз в четыре недели покупают товары у соседей. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.12.1</small><p>Канцелярия</p><p>Открой «Канцелярия → Земли → Земли и владения». Через семь дней можно разметить землю под лавки. В семейных бюджетах видны расходы на дом и покупки. Каждую неделю семьи оплачивают еду, раз в четыре недели покупают товары у соседей. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -96,7 +96,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.12.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.12.1.');file.value=''}
  }
  button('Загрузить из файла',()=>file.click())
  button('Назад',mainMenu,'plain')
@@ -249,10 +249,10 @@ function petitions(){
  })
  if(current.home>=0)for(const [k,p] of Object.entries(projects)){
   const state=current.town[k]
-  list.push({id:p.id,title:villagers[p.id][0]+' · '+p.title,pending:state===0,result:state===1?'Утверждено':'Отказано',open:()=>project(k)})
+  list.push({id:p.id,title:villagers[p.id][0]+' · '+p.title,pending:state===0,result:state===1?({fields:'Посевы расширены',mill:'Лесопилка запущена',bridge:'Мост восстановлен'})[k]:'Отказано',open:()=>project(k)})
  }
  if(current.home>=0)list.push({id:13,title:'Vladi Spididi · Новая упряжь',pending:!town().driver,
-  result:['','Выдан заём · долг '+town().debt,'Общинная упряжь','Отказано'][town().driver],open:driverRequest})
+  result:['',town().debt?'Осталось вернуть · '+town().debt+' мон.':'Заём погашен','Общинная упряжь','Отказано'][town().driver],open:driverRequest})
  if(current.home>=0)families.slice(0,households(town())).forEach((name,j)=>{
   const v=town(),p=planFor(v,j),id=sponsors[j]
   if(j===0&&current.marta===-1)return
@@ -277,6 +277,8 @@ function refreshInbox(){
  const badge=$('#requests strong')
  badge.textContent=count;badge.classList.toggle('empty',!count)
 }
+let archiveOpen=false
+try{archiveOpen=localStorage.getItem('ford.archiveOpen')==='1'}catch{}
 function inbox(){
  const list=petitions(),pending=list.filter(p=>p.pending),archive=list.filter(p=>!p.pending)
  boxMenu('Прошения','На приёме · '+pending.length,0)
@@ -286,7 +288,20 @@ function inbox(){
  }
  if(!pending.length)lineText(owned<0?'Построй дом, чтобы начать приём.':'Все прошения рассмотрены.','hint')
  if(archive.length){
-  lineText('Архив решений','band')
+  const toggle=button('Архив решений · '+archive.length,()=>{
+   archiveOpen=!archiveOpen
+   syncArchive()
+   try{localStorage.setItem('ford.archiveOpen',archiveOpen?'1':'0')}catch{}
+   if(!archiveOpen)toggle.scrollIntoView({block:'nearest'})
+  },'archiveToggle')
+  const entries=lineText('','decisions')
+  entries.id='decisions'
+  toggle.setAttribute('aria-controls',entries.id)
+  function syncArchive(){
+   entries.hidden=!archiveOpen
+   toggle.setAttribute('aria-expanded',String(archiveOpen))
+  }
+  syncArchive()
   for(const p of archive){
    const el=button(p.title,()=>{
     view('','<div class="paper"><small>Архив решений</small><h2></h2><p></p></div>','court')
@@ -298,9 +313,9 @@ function inbox(){
     $('.paper h2').textContent=p.title
     $('.paper p').textContent=p.result
     button('К прошениям',inbox,'primary',$('.paper'))
-   },'caseFile closed')
+   },'caseFile closed',entries)
    el.prepend(face(p.id))
-   el.append(document.createElement('br'),p.result)
+   lineText(p.result,'outcome',el)
   }
  }
  button('К деревне',leaveTown,'plain')

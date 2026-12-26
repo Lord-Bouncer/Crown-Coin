@@ -8,7 +8,7 @@ function artwork(sheet,x,y,w,h,kind='art'){
   backgroundSize:(100*sw/w)+'% '+(100*sh/h)+'%',backgroundPosition:(100*x/(sw-w))+'% '+(100*y/(sh-h))+'%'})
  return el
 }
-function shortCount(n){return n<1000?String(n):n<1e6?Math.floor(n/1000)+'т':Math.floor(n/1e6)+'м'}
+function shortCount(n){return n<100000?String(n):n<1e6?Math.floor(n/1000)+'к':Math.floor(n/1e6)+'М'}
 function updateMapBar(){
  for(const id of ['#funds','#food','#roster'])$(id).disabled=owned<0
  $('#food').lastChild.nodeValue=shortCount(town().food)
@@ -132,14 +132,18 @@ function economy(){
  }
  button('Журнал операций',ledger,'primary')
 }
+function dockIcon(i){
+ const rect=[[43,1541,178,115],[272,1534,151,124],[466,1534,179,122],[680,1521,190,139]][i]
+ return artwork('office',...rect)
+}
 $('#manage').onclick=office
 $('#funds').onclick=economy
 $('#food').onclick=warehouse
 $('#hero').onclick=heroView
-$('#food i').replaceWith(artwork('village',191,7,48,46))
+$('#food i').replaceWith(artwork('village',184,10,57,45))
 $('#requests i').replaceWith(artwork('village',789,301,82,89))
-$('#manage i').replaceWith(artwork('office',65,1573,160,91))
+$('#manage i').replaceWith(dockIcon(0))
 ;[['Главная',office],['Казна',economy],['Жители',()=>roster()],['Карта',leaveTown]].forEach(([label,open],i)=>{
  const b=button(label,open,'',$('#dock'))
- b.prepend(artwork('office',41+i*222,1573,155,90))
+ b.prepend(dockIcon(i))
 })
