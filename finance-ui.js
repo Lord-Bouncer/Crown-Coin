@@ -89,16 +89,17 @@ function marketView(east=false){
  routes.forEach((r,id)=>{
   if(!!r.east!==east)return
   const [name,art]=goods[r.key],price=priceAt(v.days,id)
-  const b=actionRow(art,name+' × '+r.qty,(r.buy?'Купить · −':'Продать · +')+price+' мон.',()=>tradeView(id))
-  const n=lineText(available(v,r.key),'stock',b)
+  const b=actionRow(art,id===0?'Пища на 3 дня':name+' × '+r.qty,(r.buy?'Купить · −':'Продать · +')+price+' мон.',()=>tradeView(id))
+  const n=lineText(id===0?foodDays(v.food):available(v,r.key),'stock',b)
   n.setAttribute('aria-label','В амбаре '+n.textContent)
  })
- lineText('Справа остаток в амбаре. Цены сменятся через '+(7-v.days%7)+' дн.','hint')
+ lineText('Справа запас в амбаре. Цены сменятся через '+(7-v.days%7)+' дн.','hint')
  footer()
 }
 function tradeView(id){
  const v=town(),f=v.finance,r=routes[id],price=priceAt(v.days,id),[name,art]=goods[r.key],n=available(v,r.key)
- boxMenu(name+' × '+r.qty,r.east?'Каменный Лог':'Листвейл',art)
+ boxMenu(id===0?'Пища на 3 дня':name+' × '+r.qty,r.east?'Каменный Лог':'Листвейл',art)
+ if(id===0)lineText('18 жителей × 3 дня = 54 суточных рациона.','hint')
  lineText(['Первая необходимость','Поддержание хозяйства','Развитие'][id===0?0:[4,5].includes(id)?2:1],'band')
  tiles(['Цена короны',r.base,'purse'],['Цена партии',price,'chest'])
  lineText('Указ столицы · от '+(r.base-3)+' до '+(r.base+3)+' мон. за партию. Цена фиксируется при отправке.','hint')
@@ -119,7 +120,7 @@ function autoView(){
  const v=town(),f=v.finance
  boxMenu('Автоторговля','Один караван · два дня','bridge')
  lineText('1 · Сначала еда','band')
- lineText('При дефиците и запасе ниже 72 порций купим 54. На зарплаты, цеха и долг оставим '+weeklyCosts(v)+' мон.','hint')
+ lineText('Если запасы убывают и осталось меньше чем на 4 дня, купим еду на 3 дня. На зарплаты, цеха и долг оставим '+weeklyCosts(v)+' мон.','hint')
  lineText('2 · Затем продажа 12 досок','band')
  lineText('Сколько досок оставить для строек?','hint')
  const row=lineText('','row')
@@ -144,21 +145,61 @@ function commissionView(){
  button('На рынок',marketView)
  footer()
 }
-function shopsView(){
- const v=town(),f=v.finance
- financeHead('Мастерские',3,4)
- for(const [id,p] of shops.entries()){
-  const state=f[p.key],reason=reasonIdle(v,p)
-  const card=lineText('','work factory')
-  card.append(stamp(id?8:5))
-  const col=lineText(p.name,'',card)
-  lineText(p.recipe,'detail',col)
-  lineText(villagers[p.id][0]+' · '+p.reward+' мон. за смену','detail',col)
-  lineText(id?'Руда '+v.ore+' · брёвна '+v.logs+' · инструменты '+f.tools:'Зерно '+v.grain+' · еда '+v.food,'band')
-  lineText(id?'Руду привозят из Каменного Лога.':'Печём при запасе меньше 108 порций.', 'hint')
-  if(state)lineText(reason||'Работает · смена каждый день',reason?'warn':'good')
-  button(state===1?'Остановить':state?'Запустить':'Открыть · '+p.cost+' мон.',()=>commitDeal(()=>toggleShop(v,id),shopsView),state===1?'':'primary').disabled=!state&&v.cash<p.cost
+function workshopState(v,id){
+ const p=shops[id],f=v.finance,oven=id===0
+ if(oven&&v.food>=108)return ['Еды достаточно','Печём, когда еды меньше чем на 6 дней. Сейчас запас на '+Math.floor(v.food/18)+' дн.']
+ const need=oven&&v.grain<2?1:!oven&&v.ore<2?4:!oven&&!v.logs?3:null
+ if(need!==null){
+  const label={1:'зерно',3:'брёвна',4:'руду'}[need]
+  if((v.order&&need===4)||f.caravan?.id===need){
+   const days=v.order||f.caravan.days
+   return ['В пути','Поставка через '+days+' дн.']
+  }
+  if(need===4&&v.bridge!==1)return ['Нет руды','Чтобы привезти руду, нужен мост.','К проекту моста',()=>project('bridge')]
+  if(f.caravan||v.order)return ['Не хватает сырья','Караван занят. Вернётся через '+(v.order||f.caravan.days)+' дн.','Проверить поставку',warehouse]
+  return ['Не хватает сырья','', 'Заказать '+label,()=>tradeView(need)]
  }
+ if(v.cash<p.reward)return ['Нет оплаты','Нужно '+p.reward+' мон. на смену.','В казну',treasuryView]
+ return ['Работает','Следующая смена в начале дня.']
+}
+function shopsView(){
+ financeHead('Цеха','forge',4)
+ $('article').refresh=shopsView
+ const v=town()
+ shops.forEach((p,id)=>{
+  const mode=v.finance[p.key],card=lineText('','workshop')
+  const [status,reason,action,open]=workshopState(v,id)
+  const head=lineText('','craftHead',card)
+  head.append(stamp(p.key))
+  const title=lineText(p.name,'craftTitle',head)
+  lineText(mode===0?'Не открыта':mode===2?'На паузе':status,'state '+(mode===1?(status==='Работает'?'working':'waiting'):''),title)
+  const recipe=lineText('','recipe',card)
+  const source=lineText('','ingredients',recipe)
+  for(const [key,qty,label] of id?[['ore',2,'руды'],['logs',1,'бревно']]:[['grain',2,'мешка зерна']]){
+   const ingredient=lineText('','item',source)
+   ingredient.append(stamp(goods[key][1]))
+   const box=lineText(qty+' '+label,'',ingredient)
+   lineText('Есть '+v[key],v[key]<qty?'missing':'caption',box)
+  }
+  lineText('→','arrow',recipe)
+  const output=lineText('','result',recipe)
+  output.append(stamp(id?'tools':'meal'))
+  lineText(id?'1 инструмент':'8 рационов','',output)
+  lineText(id?'На складе '+v.finance.tools:'На 8 человек','caption',output)
+  lineText(villagers[p.id][0]+' · '+p.reward+' мон. за рабочий день','caption',card)
+  if(mode!==2){
+   const text=mode===0&&status==='Работает'?'Можно начать сразу.':reason
+   if(text)lineText(text,'caption',card)
+  }
+  if(mode!==2&&action)button(action,open,'primary',card)
+  if(mode===0&&v.cash<p.cost)lineText('Не хватает '+(p.cost-v.cash)+' мон.','warn',card)
+  const label=mode===0?'Открыть · '+p.cost+' мон.':mode===2?'Возобновить':'На паузу'
+  button(label,()=>{
+   const at=screenBox.scrollTop
+   commitDeal(()=>toggleShop(v,id),shopsView)
+   screenBox.scrollTop=at
+  },mode===1||!mode&&action?'pauseShop':'primary',card).disabled=!mode&&v.cash<p.cost
+ })
  button('Заказ короны',commissionView)
  footer()
 }

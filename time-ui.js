@@ -23,6 +23,10 @@ function tick(away=false,save=false,skipTown=false){
  if(!skipTown&&report.days&&current.home>=0){
   for(let i=0;i<report.days;i++)nextDay(current.town,current.marta===-1,current.clock.crown)
   updateTown();draw()
+  if(!screenBox.hidden&&$("article")?.refresh){
+   const at=screenBox.scrollTop
+   $("article").refresh();screenBox.scrollTop=at
+  }
  }
  clockLabel(t)
  if(away||save||report.days||now-lastWrite>=5000){persist();lastWrite=now}

@@ -127,3 +127,31 @@ main:not([hidden])+output.calendarNotice{display:none}
  .tile>div{min-width:0}
  .tile{font-size:13px}
 }
+.craftArt{display:inline-block;background:url(workshops.png) no-repeat;background-size:200% 200%;flex-shrink:0;aspect-ratio:1}
+.workshop,.provisions{background:#ffefc9;border:1px solid #ac713d;box-shadow:0 2px #c38947;border-radius:9px;padding:8px;margin-top:10px}
+.craftHead,.item,.recipe,.daily{display:flex;align-items:center}
+.craftHead{text-align:left;gap:12px}
+.craftHead .stamp{width:62px;height:62px}
+.craftTitle{font:bold calc(var(--font) + 4px) Georgia}
+.caption,.state,.missing,.daily{font:calc(var(--font) - 4px)/1.32 system-ui;color:#693f21}
+.state{display:table;background:#ecd4a4;border-radius:4px;padding:2px 6px;margin-top:3px;font-weight:650}
+.working{background:#cee5b1;color:#15462d}
+.waiting,.missing{color:#932f16}
+.waiting{background:#ffdaad}
+.recipe,.daily{border-block:1px solid #d5ab70;margin:6px 0;padding:5px 0;background:#f8e0ad80;justify-content:space-between;font:600 calc(var(--font) - 3px)/1.2 system-ui}
+.ingredients{flex:1;text-align:left}
+.item{gap:4px}
+.item .stamp{width:29px;height:29px;flex-shrink:0}
+.result{width:40%}
+.result .stamp{width:32px;height:32px}
+.arrow{font:bold 23px Georgia;color:#975628}
+.daily>div{flex:1}
+.daily>div+div{border-left:1px solid #d5ab70}
+.daily .warn{font:bold 21px Georgia;margin:0}
+.book button.pauseShop{background:none;color:#714724;border:1px solid #ba8f56;box-shadow:none;margin-top:5px}
+.wideTile{grid-column:span 2}
+.wideTile>div{display:flex;align-items:center;justify-content:space-between;flex:1}
+@media(max-width:350px){.craftHead{gap:7px}.craftHead .stamp{width:48px;height:48px}.recipe{font-size:14px}.item .stamp{width:24px;height:24px}.caption{font-size:13px}}
+.localBuy{margin-top:5px}
+.daily{font-size:clamp(12px,3.55vw,15px)}
+.book .stock{max-width:33%}

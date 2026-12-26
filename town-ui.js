@@ -4,6 +4,13 @@ function lineText(str,kind='line',parent=$('article')){
  const el=document.createElement('div');el.className=kind;el.textContent=str;parent.append(el);return el
 }
 function stamp(id){
+ const slot=['oven','forge','meal','sack'].indexOf(id)
+ if(slot>=0){
+  const art=document.createElement('span')
+  art.className='stamp craftArt'
+  art.style.backgroundPosition=(slot%2?'right':'left')+' '+(slot>1?'bottom':'top')
+  return art
+ }
  const c=document.createElement('canvas'),b=c.getContext('2d')
  c.width=c.height=64;c.className='stamp'
  if(id==='tools'||id==='boards'){
@@ -75,17 +82,14 @@ function actionRow(id,label,detail,fn){
  return b
 }
 function stats(){
- const v=town(),net=foodRate(v)-18
+ const v=town()
  boxMenu('Состояние',current.village+' · День '+(daysDone(current.clock)+1))
+ $('article').refresh=stats
  tiles(['Жители',18,'people'],['Дома',5+(owned>=0?1:0)+(current.marta>=0?1:0),1],['Казна',v.cash,'chest'],['В штате',workers(v).length,3])
  const estimate=projection(v,current.marta===-1)
  if(estimate.miss||v.cash<=30||v.finance.relief)actionRow('purse',estimate.miss?'Риск невыплаты':'Малая казна','Проверить бюджет',treasuryView)
  gauge('Доверие жителей',v.trust)
- const food=lineText('','ration')
- food.append(stamp(5))
- const desc=lineText('Еда · '+v.food+' порций','',food)
- lineText('Базовый выпуск '+foodRate(v)+' · нужно 18','detail',desc)
- lineText(v.unfed?'Не хватило порций · '+v.unfed:v.finance.oven===1||v.finance.auto||v.finance.caravan?'Через неделю · '+estimate.food+' порций':net<0?'Запас на '+Math.floor(v.food/-net)+' дн.  (−'+(-net)+' в день)':'Запас растёт на '+net+' в день',net<0?'warn':'good',desc)
+ foodSummary(v)
  actionRow(3,'Лесопилка',v.mill!==1?'Остановлена':workers(v).includes(3)?'Работает':'Нужна ставка от 20',()=>v.mill===1?manage():project('mill'))
  actionRow('bridge','Мост',v.bridge===1?'Открыт · торговать':'Разрушен · нужен ремонт',()=>v.bridge===1?warehouse():project('bridge'))
  button('Амбар и торговля',warehouse,'primary')
@@ -103,17 +107,49 @@ function execute(k,back){
  if(!transact(town(),k)){note('Условия изменились. Проверь запасы и казну.');back();return}
  updateTown();persist();draw();back()
 }
+function rationCount(n){
+ const unit=n%10===1&&n%100!==11?'рацион':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'рациона':'рационов'
+ return n+' '+unit
+}
+function foodDays(amount){
+ const days=Math.floor(amount/villagers.length)
+ if(!amount)return 'Запас исчерпан'
+ if(!days)return 'Меньше суток'
+ const suffix=days%10===1&&days%100!==11?'день':[2,3,4].includes(days%10)&&![12,13,14].includes(days%100)?'дня':'дней'
+ return 'На '+days+' '+suffix
+}
+function foodSummary(v){
+ const card=lineText('','provisions')
+ const top=lineText('','craftHead',card)
+ top.append(stamp('meal'))
+ const title=lineText(foodDays(v.food),'craftTitle',top)
+ const rest=v.food%villagers.length
+ if(v.food>villagers.length&&rest)lineText('И ещё '+rationCount(rest),'caption',title)
+ lineText('Всего '+rationCount(v.food),'caption',title)
+ lineText('Без новых поставок и выпуска','caption',title)
+ const forecast=JSON.parse(JSON.stringify(v))
+ nextDay(forecast,current.marta===-1)
+ const net=forecast.food-v.food,eaten=villagers.length-forecast.unfed
+ const split=lineText('','daily',card)
+ for(const [text,num] of [['Поступит','+'+(net+eaten)],['Съедят','−'+eaten],['Итог за день',(net>0?'+':'')+net]]){
+  const cell=lineText(text,'',split)
+  lineText(num,text==='Итог за день'&&net<0?'warn':'number',cell)
+ }
+ lineText('По 1 рациону на жителя в день','caption',card)
+ if(forecast.unfed)lineText('Завтра не хватит еды для '+forecast.unfed+' жителей.','warn',card)
+ if(v.unfed)lineText('Сегодня без еды · '+v.unfed,'warn',card)
+}
 function warehouse(){
  const v=town()
  boxMenu('Амбар','Казна · '+v.cash+' мон.',5)
  financeTabs(0)
- lineText('Продовольствие','band')
- tiles(['Порции',v.food,5],['Зерно',v.grain,'fields'])
- lineText('Базовый выпуск '+foodRate(v)+', нужно 18 в день. Новые посевы дают зерно для обмена.','hint')
- lineText('Материалы','band')
- tiles(['Брёвна',v.logs,3],['Доски',v.boards,'boards'],['Руда',v.ore,8],['Инструменты',v.finance.tools,'tools'])
- lineText('Местный рынок','band')
- button('Купить 54 порции · 30 мон.',()=>execute('food',warehouse)).disabled=v.cash<30
+ $('article').refresh=warehouse
+ foodSummary(v)
+ button('Купить еду на 3 дня · 30 мон.',()=>execute('food',warehouse),'primary').disabled=v.cash<30
+ lineText('18 жителей × 3 дня · сразу в амбар','caption localBuy')
+ lineText('Сырьё и товары','band')
+ tiles(['Зерно',v.grain,'sack'],['Брёвна',v.logs,3],['Доски',v.boards,'boards'],['Руда',v.ore,8],['Инструменты',v.finance.tools,'tools'])
+ $('.tiles').lastElementChild.classList.add('wideTile')
  if(v.bridge!==1&&v.boards<12)button('Купить 12 досок · 72 мон.',()=>execute('boards',warehouse)).disabled=v.cash<72
  lineText('Обмен · Каменный Лог','band')
  if(v.finance.caravan)shipmentInfo()
@@ -145,7 +181,7 @@ function manage(){
  lineText('Работы в деревне','band')
  if(owned<0)lineText('Сначала построй свой дом.')
  else for(const [k,p] of Object.entries(projects)){
-  const benefit={fields:'+6 порций в день',mill:'4 доски за смену',bridge:'Торговля · 12 досок'}
+  const benefit={fields:'+6 рационов в день',mill:'4 доски за смену',bridge:'Торговля · 12 досок'}
   actionRow(worksArt[k],p.title,v[k]===1?'Готово':p.cost+' мон. · '+benefit[k],()=>project(k)).disabled=v[k]===1
  }
  button('Дома и доходы',estateList)
@@ -190,7 +226,7 @@ function project(k){
   bridge:'Дайте мне доски и деньги на ремонт. Откроем дорогу к рудникам Каменного Лога!'
  }
  const terms={
-  fields:'+6 порций и +2 мешка зерна в день',
+  fields:'+6 рационов и +2 мешка зерна в день',
   mill:'2 бревна → 4 доски за смену. Заготовка 6 брёвен занимает день.'+(v.wage<20?' Подними ставку до 20.':''),
   bridge:'Доски · '+v.boards+' из 12  ·  Зерно в обмен на руду'
  }

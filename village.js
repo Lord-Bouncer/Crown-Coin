@@ -100,7 +100,7 @@ function transact(v,k){
  }else if(k==='boards'&&v.cash>=72&&v.bridge!==1&&v.boards<12){
   v.cash-=72;give(v,4,72);v.boards+=12;record(v,'Семья Торнвуд · +12 досок за 72')
  }else if(k==='food'&&v.cash>=30){
-  v.cash-=30;v.food+=54;record(v,'Куплены 54 порции за 30')
+  v.cash-=30;v.food+=54;record(v,'Еда на 3 дня · −30 мон.')
  }else if(k==='send'&&v.bridge===1&&!v.order&&!v.finance.caravan&&v.grain>=12){
   v.grain-=12;v.order=2;record(v,'Караван · отправлено 12 мешков зерна')
  }else if(k==='sell'&&v.ore>=6){
@@ -191,7 +191,7 @@ const lenders=[
  {name:'Купец Элдор',amount:80,fee:20,count:4,payment:24}
 ]
 const goods={
- food:['Пища',5],grain:['Зерно','fields'],logs:['Брёвна',3],boards:['Доски','boards'],ore:['Медная руда',8],tools:['Инструменты','tools']
+ food:['Пища','meal'],grain:['Зерно','sack'],logs:['Брёвна',3],boards:['Доски','boards'],ore:['Медная руда',8],tools:['Инструменты','tools']
 }
 const routes=[
  {key:'food',qty:54,base:24,buy:true},
