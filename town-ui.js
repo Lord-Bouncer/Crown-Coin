@@ -61,11 +61,13 @@ function stamp(id){
  }
  return c
 }
-function boxMenu(title,caption,id=0){
+function boxMenu(title,caption,id=0,back=office){
  view('','<div class="mast"><div><h2></h2><small></small></div></div>','book')
  const close=button('×',leaveTown,'dismiss',$('.mast'))
  close.setAttribute('aria-label','Закрыть окно')
- $('.mast').prepend(stamp(id));$('.mast h2').textContent=title;$('.mast small').textContent=caption
+ $('.mast').prepend(stamp(id))
+ addBack(back)
+ $('.mast h2').textContent=title;$('.mast small').textContent=caption
 }
 function tiles(...items){
  const grid=lineText('','tiles')
@@ -94,7 +96,7 @@ function stats(){
  boxMenu('Состояние',current.village+' · День '+(daysDone(current.clock)+1))
  $('article').refresh=stats
  tiles(['Жители',population(v),'people'],['Дома',households(v)+(owned>=0?1:0)+(current.marta>=0?1:0),1],['Казна',v.cash,'chest'],['В штате',workers(v).length,3])
- const estimate=projection(v,current.marta===-1)
+ const estimate=nextWeek()
  if(estimate.miss||v.cash<=30||v.finance.relief)actionRow('purse',estimate.miss?'Риск невыплаты':'Малая казна','Проверить бюджет',treasuryView)
  gauge('Доверие жителей',v.trust)
  healthLink()
@@ -106,7 +108,7 @@ function stats(){
  actionRow('bridge','Мост',v.bridge===1?'Открыт · торговать':'Разрушен · нужен ремонт',()=>v.bridge===1?warehouse():project('bridge'))
  button('Амбар и торговля',warehouse,'primary')
  const row=lineText('','row')
- button('Управление',manage,'',row);button('Журнал',ledger,'',row)
+ button('Зарплаты',manage,'',row);button('Журнал',ledger,'',row)
  button('К деревне',leaveTown,'plain')
 }
 function ledger(){
@@ -186,7 +188,7 @@ function manage(candidate){
  const wage=[15,20,25].includes(candidate)?candidate:target
  const preview=wage!==target,policy={...v,wage}
  const now=weekOutput(v,v.wage),plan=wage===v.wage?now:weekOutput(v,wage)
- boxMenu('Управление','Казна · '+v.cash+' мон.', 'chest')
+ boxMenu('Зарплаты','Казна · '+v.cash+' мон.', 'chest',economy)
  $('article').refresh=()=>manage(wage)
  financeTabs(1)
  lineText('Ставка · '+v.wage+' мон. за неделю','band')
@@ -227,15 +229,21 @@ function manage(candidate){
  lineText('× — оплачиваемый выходной. В этот день работник ничего не производит.','hint',info)
  lineText('Через '+(7-v.days%7)+' дн. выплата '+payroll(v).bill+' мон. График меняется в начале недели. Цеха оплачиваются отдельно.','hint',info)
  if(v.work.pending)button('Отменить смену ставки',()=>{setRate(v,v.wage);persist();manage()},'',info)
- healthLink()
+ footer()
+}
+function territories(){
+ const v=town()
+ boxMenu('Земли',current.village,1)
+ $('article').refresh=territories
+ growthLink()
  landLink()
+ button('Дома и доходы',estateList)
  lineText('Работы в деревне','band')
  if(owned<0)lineText('Сначала построй свой дом.')
  else for(const [k,p] of Object.entries(projects)){
   const benefit={fields:'Больше еды и зерно',mill:'Доски для строек',bridge:'Торговля · 12 досок'}
   actionRow(worksArt[k],p.title,v[k]===1?'Готово':p.cost+' мон. · '+benefit[k],()=>project(k)).disabled=v[k]===1
  }
- button('Дома и доходы',estateList)
  button('Амбар и торговля',warehouse,'primary')
  button('К деревне',leaveTown,'plain')
 }
@@ -275,7 +283,7 @@ function receive(i,subject,speech,again){
 }
 function project(k){
  const v=town(),p=projects[k],blocked=k==='bridge'&&v.boards<12
- if(owned<0||v[k]===1){manage();return}
+ if(owned<0||v[k]===1){territories();return}
  const speech={
   fields:'Дайте нам семена для второго посева. И в амбаре будет хлеб, и на обмен останется.',
   mill:'На лесопилке треснула ось. Купите новую, а я возьмусь за работу за 20 монет в неделю.',
@@ -291,7 +299,7 @@ function project(k){
  if(v.cash<p.cost)lineText('Не хватает монет.','warn',paper)
  button('Утвердить · '+p.cost+' мон.',()=>execute(k,stats),'seal',paper).disabled=blocked||v.cash<p.cost
  const row=lineText('','row',paper)
- button(v[k]===0?'Отложить':'К управлению',v[k]===0?inbox:manage,'',row)
+ button(v[k]===0?'Отложить':'К землям',v[k]===0?inbox:territories,'',row)
  if(v[k]===0)button('Отказать (−2 доверия)',()=>{
   if(v[k]!==0)return
   v[k]=2;v.trust=Math.max(0,v.trust-2);record(v,'Отказ · '+p.title);persist();refreshInbox();inbox()
@@ -306,7 +314,8 @@ function job(i){
  return child===undefined?villagers[i][2]:census(daysDone(current.clock))[child][1]
 }
 function roster(family=-1){
- boxMenu('Население','Жителей · '+population(town())+' · Семей · '+households(town()))
+ boxMenu('Население','Жителей · '+population(town())+' · Семей · '+households(town()),0,family<0?office:budgets)
+ $('article').classList.add('population')
  if(family<0){
   button('Дома и доходы',estateList,'primary')
   button("Семейные бюджеты",budgets)
@@ -326,7 +335,7 @@ function roster(family=-1){
 }
 function resident(i,back=()=>roster()){
  const v=town(),p=v.people[i], [name,f,,trait]=villagers[i]
- boxMenu(name,families[f]+' · '+job(i))
+ boxMenu(name,families[f]+' · '+job(i),0,back)
  $(".mast .stamp").replaceWith(face(i))
  lineText(trait,"hint")
  const ill=patient(v,i)
@@ -354,12 +363,7 @@ function resident(i,back=()=>roster()){
  },'primary')
  button('Назад',back,'plain')
 }
-$('#stats').onclick=stats
-$('#manage').onclick=manage
 $('#roster').onclick=()=>roster()
-const rosterIcon=$('#people canvas').cloneNode()
-rosterIcon.getContext('2d').drawImage($('#people canvas'),0,0)
-$('#roster').append(rosterIcon)
 function driverRequest(){
  const v=town()
  if(v.driver){inbox();return}
@@ -400,14 +404,14 @@ function progressLabel(j){
  return homeNames[p.level]+' · '+v.funds[j]+' / '+p.goal+' мон.'
 }
 function estateList(){
- boxMenu('Дома и доходы','Семей · '+households(town())+' · '+town().boards+' досок',1)
+ boxMenu('Дома и доходы','Семей · '+households(town())+' · '+town().boards+' досок',1,territories)
  button("Семейные бюджеты",budgets,"primary")
  lineText('Семьи копят на улучшение дома. Монеты за доски поступят в казну.','hint')
  families.slice(0,households(town())).forEach((name,j)=>{
   const b=actionRow(1,name,progressLabel(j),()=>roster(j))
   b.firstChild.replaceWith(model(j,town().homes[j]))
  })
- button('К управлению',manage)
+ button('К землям',territories)
  button('К деревне',leaveTown,'plain')
 }
 function homeSummary(j){

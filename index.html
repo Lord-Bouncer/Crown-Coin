@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#38261c">
-<title>Тихий Брод · 0.0.8</title>
+<title>Crown &amp; Coin · 0.0.12</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#34491f;color:#fff2c4;font:16px Georgia,serif;overscroll-behavior:none}
@@ -29,22 +29,26 @@ nav button{font-size:26px}
 #save{font:12px system-ui;color:#fff3be}
 #save:not(:empty){padding-top:7px}
 </style>
-<link rel="stylesheet" href="play.css?v=011">
+<link rel="stylesheet" href="play.css?v=012">
+<link rel="stylesheet" href="office.css?v=012">
 <canvas aria-label="Карта деревни"></canvas>
 <canvas id="walkers" aria-hidden="true"></canvas>
 <div class="hud">
 <header>
-<span aria-label="25 личных монет"><i id="purse"></i>25</span>
-<span aria-label="8 монет в казне"><i id="chest"></i>8</span>
-<span aria-label="18 жителей"><i id="people"></i>18</span>
+<button id="funds" aria-label="Казна"><i id="chest"></i>500</button>
+<button id="food" aria-label="Амбар"><i></i>252</button>
+<button id="roster" aria-label="Жители"><i id="people"></i>18</button>
+<button id="calendar" aria-label="Календарь"></button><button id="speed">×1</button>
 </header>
-<aside><b>Тихий Брод</b><button id="calendar">Весна 1 · 00:00</button><button id="speed">×1</button></aside>
+<aside hidden><b></b><span><i id="purse"></i>25</span></aside>
 <script src="hud.js"></script>
-<nav>
-<button id="requests" aria-label="Прошения"><svg viewBox="0 0 32 32"><path fill="#edb65f" d="M5 3h23v8h-4v18H5v-6h3V10H3V5h2z"/><path fill="#fff1ba" d="M7 5h17v18H9V7H7z"/><path fill="#a45725" d="M12 9h9v2h-9zm0 4h7v2h-7zm0 4h5v2h-5z"/><path fill="#c7392b" d="M19 19h8v8h-8z"/><path fill="#ffc352" d="M22 21h2v4h-2z"/></svg><strong>0</strong></button>
-<button id="roster" aria-label="Население"></button>
-<button id="stats" aria-label="Состояние поселения"><svg viewBox="0 0 32 32"><path fill="#76d1a2" d="M4 17h6v10H4z"/><path fill="#ffb448" d="M13 11h6v16h-6z"/><path fill="#fff0a0" d="M22 5h6v22h-6z"/></svg></button>
-<button id="manage" aria-label="Управление"><svg viewBox="0 0 32 32"><path fill="#ecc076" d="M2 12 16 3l14 9v2H2zm3 3h5v10H5zm9 0h4v10h-4zm8 0h5v10h-5zM2 26h28v3H2z"/><path fill="#763518" d="M14 8h4v3h-4z"/></svg></button><button id="menu" aria-label="Меню">☰</button><button id="plus" aria-label="Приблизить">+</button><button id="home" aria-label="К дому">⌂</button><button id="minus" aria-label="Отдалить">−</button></nav></div>
+<nav><button id="requests" aria-label="Прошения"><i></i><strong>0</strong></button></nav>
+</div>
+<div class="mapDock">
+<button id="hero" aria-label="Персонаж"></button>
+<button id="manage"><i></i>Канцелярия</button>
+<button id="menu" aria-label="Меню">☰</button>
+</div>
 <section aria-live="polite"><h1>Загружаем деревню…</h1><p></p><button id="action" hidden></button><div id="save"></div></section>
-<main id="screen"></main><output hidden></output>
-<script src="village.js?v=011"></script><script src="roads.js?v=011"></script><script src="game.js?v=011"></script><script src="calendar.js?v=011"></script><script src="cheats.js?v=011"></script><script src="growth.js?v=011"></script><script src="land.js?v=011"></script><script src="play.js?v=011"></script><script src="time-ui.js?v=011"></script><script src="town-ui.js?v=011"></script><script src="finance-ui.js?v=011"></script><script src="health-ui.js?v=011"></script><script src="families.js?v=011"></script><script src="walk.js?v=011"></script></html>
+<main id="screen"></main><output hidden></output><footer id="dock"></footer>
+<script src="village.js?v=012"></script><script src="roads.js?v=012"></script><script src="game.js?v=012"></script><script src="calendar.js?v=012"></script><script src="cheats.js?v=012"></script><script src="growth.js?v=012"></script><script src="land.js?v=012"></script><script src="play.js?v=012"></script><script src="time-ui.js?v=012"></script><script src="town-ui.js?v=012"></script><script src="finance-ui.js?v=012"></script><script src="health-ui.js?v=012"></script><script src="families.js?v=012"></script><script src="walk.js?v=012"></script><script src="office.js?v=012"></script></html>

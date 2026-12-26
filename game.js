@@ -277,7 +277,7 @@ function tap(a,b){
    const family=focus.family??original.filter(o=>o.t===1).indexOf(focus)
    focus=null;roster(family<0?0:family);return
   }
-  if(focus.t===0){focus=null;manage();return}
+  if(focus.t===0){focus=null;office();return}
  }
  panel()
 }
@@ -310,15 +310,15 @@ canvas.onpointerup=e=>{
 }
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{points.delete(e.pointerId);start=null}
 canvas.onwheel=e=>{e.preventDefault();const p=[e.clientX-W/2,e.clientY-H/2];move([...p,1],[...p,Math.exp(-e.deltaY*.002)])}
-$('#plus').onclick=()=>{z*=1.28;draw()}
-$('#minus').onclick=()=>{z/=1.28;draw()}
+
+
 function center(){
  z=Math.min(W/370,H/670,1.6)
  X=0;Y=-27
  if(owned>=0&&!visiting){X=plots[owned][0];Y=plots[owned][1]-22}
  focus=null;panel()
 }
-$('#home').onclick=center
+
 onresize=resize
 const wheat=new Image(),shade=document.createElement('canvas')
 atlas.src='village.png'

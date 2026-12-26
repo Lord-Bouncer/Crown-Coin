@@ -83,7 +83,7 @@ function storeLink(i){
 }
 function landView(){
  const v=town()
- boxMenu('Владения','Восточный тракт','boards')
+ boxMenu('Владения','Восточный тракт','boards',territories)
  $('article').refresh=landView
  tiles(['Казна',v.cash,'purse'],['Доски',v.boards,'boards'])
  if(!v.land.open){
@@ -110,7 +110,7 @@ function openStore(i){
 }
 function storeView(i){
  const v=town(),p=v.land.parcels[i],q=ventures[i],j=q.family,l=p.last
- boxMenu(q.name,q.lot+' · '+families[j],i?'herbs':'tools')
+ boxMenu(q.name,q.lot+' · '+families[j],i?'herbs':'tools',landView)
  $('article').refresh=()=>storeView(i)
  lineText(storeStatus(i),p.closed?'warn':'band')
  if((p.closed&&p.again<=v.days)||canApply(v,i))button('На приём',()=>storeHearing(i),'primary')

@@ -1,0 +1,92 @@
+:root{--jade:linear-gradient(#125345,#05352c 72%,#072c25);--dock:calc(65px + env(safe-area-inset-bottom))}
+.art{display:block;flex:none;background-repeat:no-repeat}
+.hud{width:min(98%,570px);top:max(4px,env(safe-area-inset-top));gap:0}
+.hud aside,.mapDock,#dock,header #people canvas+canvas{display:none}
+.hud header{pointer-events:auto;grid-template-columns:1fr 1fr .85fr 1.65fr 45px;background:var(--jade);padding:0;border-color:#efbb65}
+.hud header button{height:42px;border:0;border-radius:0;box-shadow:none;background:none;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;padding:0;font:700 clamp(13px,3.8vw,17px) Georgia;font-variant-numeric:tabular-nums}
+.hud header button+button{border-left:1px solid #d5ac6277}
+.hud header canvas,.hud header i.art{height:clamp(17px,5.3vw,24px)}
+#calendar{white-space:pre}
+#calendar:before{content:'';width:16px;height:16px;background:url(village.webp) 58.2% 4.85% / 2700% auto no-repeat}
+#calendar[data-season="1"]:before,#calendar[data-season="2"]:before,#calendar[data-season="3"]:before{background:none;color:#fcdc76;content:'☀';line-height:16px}
+#calendar[data-season="2"]:before{content:'❧';color:#ff994b}
+#calendar[data-season="3"]:before{content:'❄';color:#c6efff}
+.hud nav{top:calc(100% + 24px);right:9px;display:block}
+.hud #requests{background:var(--jade);width:49px;height:50px}
+#requests i{width:37px}
+body:has(main[hidden]) .mapDock{display:flex;position:fixed;bottom:max(10px,env(safe-area-inset-bottom));width:min(94%,410px);left:50%;transform:translateX(-50%);align-items:center;gap:10px}
+.mapDock button,#dock{background:var(--jade);border-color:#f7c065;color:#ffe5a0}
+.mapDock button{height:53px;display:flex;align-items:center;justify-content:center;text-shadow:1px 2px #1a150d}
+#manage{flex:1;gap:5px;font-size:clamp(16px,5.2vw,22px);box-shadow:0 3px #442411,inset 0 0 0 3px #06281d,inset 0 0 0 4px #d4974c}
+#manage i{width:38px}
+#hero,#menu{border-radius:50%;width:53px;padding:0;overflow:hidden;font-size:24px}
+#hero canvas{width:100%;height:100%;border:0;border-radius:0}
+#manage.testMode:before{content:'ТЕСТ';font:700 10px system-ui;position:absolute;top:-9px;color:white;background:#9d3919;padding:1px 6px;border-radius:5px}
+body:has(section:not([hidden])) .mapDock{bottom:auto;top:66px;pointer-events:none}
+body:has(section:not([hidden])) :is(#hero,#manage){display:none}
+#menu{pointer-events:auto}
+body:has(section[hidden]) output.calendarNotice{bottom:calc(80px + env(safe-area-inset-bottom))}
+main.book{padding:5px 5px var(--dock);scroll-padding-bottom:var(--dock)}
+.book article{width:min(100%,464px);margin:0 auto auto;border-radius:11px;box-shadow:0 0 0 2px #42240e}
+.book .mast{background:var(--jade);gap:7px;min-height:54px;padding:6px 9px}
+.book .mast .back,.book .mast .dismiss{flex:0 0 42px;min-width:42px;height:42px;min-height:42px;margin:0;padding:0;border:1px solid #c89145;background:#082f29;box-shadow:inset 0 0 0 2px #05231d;font:30px/1 Georgia;color:#ffda8b;border-radius:7px}
+.book .mast .dismiss{margin-left:auto;font-size:24px}
+.book .mast .stamp{width:44px;height:44px}
+.book .mast h2{font-size:clamp(19px,5.5vw,25px)}
+.book .mast small{font-size:10px}
+.book .mast>div:not(.cameo){flex:1}
+main.book:not([hidden])~#dock{display:flex;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,464px);height:var(--dock);padding:3px 4px calc(4px + env(safe-area-inset-bottom));border:2px solid #c68e44;box-shadow:0 -3px 8px #36190044}
+#dock button{flex:1;min-width:0;border:none;border-radius:6px;color:#ffe8b6;font-size:clamp(13px,4vw,16px);background:none;box-shadow:none;height:100%;padding:0}
+#dock i{width:48px;margin:0 auto 2px}
+main:has(.office)~#dock button:first-child,main:has(.economy,.moneyTabs)~#dock button:nth-child(2),main:has(.population)~#dock button:nth-child(3){background:#18725b;box-shadow:inset 0 0 0 1px #ffcf74}
+.book :is(.office,.economy) .mast{margin-bottom:0;text-align:center}
+:is(.office,.economy) .mast .stamp{display:none}
+.office .mast>div{padding-left:49px}
+.office .mast small{font-size:10px}
+.study,.treasure{position:relative;margin:0 -12px;border-bottom:3px double #b97b36}
+.study i,.treasure i{width:100%}
+.advisorName,.plaque{position:absolute;background:var(--jade);border:2px solid #e8ad55;color:#ffe9b0;box-shadow:0 1px 3px #4e291d;border-radius:8px;font:bold 16px Georgia}
+.advisorName{left:6%;bottom:-10px;padding:3px 13px}
+.advice{padding:17px 0 8px;font:bold var(--font)/1.16 Georgia;text-align:left}
+.advice button{padding:6px 2px;margin-top:8px}
+.book .ribbon{display:flex;align-items:center;gap:10px;font-size:16px;padding:0;background:#f8dfab;color:#613118;border-radius:7px;overflow:hidden}
+.ribbon i{width:56px}
+.departments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px -6px 4px}
+.book .department{position:relative;min-width:0;margin:0;padding:5px 0 7px;color:#422516;background:#fae3b6;border:1px solid #af783b;box-shadow:inset 0 0 0 2px #f7d8a4,inset 0 0 0 3px #d6aa69,0 1px #ad7337;border-radius:7px;font:700 min(4.15vw,var(--font))/1.25 Georgia}
+.department i{width:min(94%,14.8dvh);margin:0 auto 3px;mix-blend-mode:multiply}
+.count{position:absolute;top:2px;right:2px;min-width:24px;color:#fff4bb;border:2px solid #ffc254;border-radius:14px;background:#a72219;font:700 14px/21px Georgia}
+.plaque{right:11%;top:37%;height:55%;width:41%;display:grid;align-content:center;font-size:clamp(13px,3.8vw,18px)}
+.sum{font-size:clamp(17px,5.4vw,25px)}
+.economy .moneyTabs{margin:0 -10px 6px}
+.book .moneyTabs button{font-size:clamp(14px,4vw,17px)}
+.period{text-align:center;font:bold 18px Georgia}
+.outlook{font:bold var(--font) Georgia;padding:4px 3px 6px}
+.flow{display:grid;grid-template-columns:1.3fr 1fr 2fr;gap:7px;text-align:left;align-items:center;margin-top:7px}
+.value{text-align:right;color:#195837}
+.bar{height:13px;border-radius:3px;box-shadow:inset 0 0 0 1px #351609aa;background:linear-gradient(#87ba45,#317121)}
+.flow+.flow .bar{background:linear-gradient(#e8784b,#b3321f)}
+.flow+.flow .value{color:#982f1a}
+.outlook .band{border-top:1px solid #af804c;padding-top:5px;margin:7px 0 0;align-items:center;font:bold 18px Georgia}
+.outlook .band div{margin:0;font:bold 20px Georgia}
+.budgetRow{padding:3px 9px;margin-top:5px}
+.budgetRow i{width:clamp(55px,9dvh,78px);mix-blend-mode:multiply}
+@media(max-width:350px){
+ .study,.treasure{margin-inline:-9px}
+ .book .mast{gap:4px;padding-inline:5px}
+ .book .mast :is(.stamp,.avatar,.cameo){width:34px;height:34px}
+ .book .mast small{letter-spacing:0}
+ #manage i{width:28px}
+ .mapDock{gap:5px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .hud{width:60%}
+ .hud nav{right:calc(50% - 48vw);top:3px}
+ body:has(main[hidden]) .mapDock{width:320px;bottom:6px}
+ body:has(section:not([hidden])) .mapDock{left:4%;top:5px;transform:none}
+ main.book .office,main.book .economy{width:min(96%,600px)}
+ .department i{width:68px}
+ .plaque{font-size:13px}
+ .sum{font-size:17px}
+ .study,.treasure{width:44%;float:left;margin:0 12px 10px -12px}
+ .departments,.economy .outlook{clear:both}
+}

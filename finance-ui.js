@@ -1,10 +1,11 @@
 // Shortcuts in the two existing menus keep the map free of extra buttons.
 function financeTabs(active){
+ if(active===1||active===2){moneyTabs(active);return}
  const row=lineText('','row financeTabs')
- const pages=[['Амбар',warehouse],['Указы',manage],['Казна',treasuryView],['Рынок',marketView],['Цеха',shopsView]]
+ const pages=[['Амбар',warehouse],['Торговля',()=>marketView()],['Цеха',shopsView]]
  pages.forEach(([title,open],i)=>{
-  const b=button(title,open,i===active?'primary':'',row)
-  if(i===active)b.setAttribute('aria-current','page')
+  const b=button(title,open,[0,3,4][i]===active?'primary':'',row)
+  if([0,3,4][i]===active)b.setAttribute('aria-current','page')
  })
 }
 function footer(){
@@ -16,12 +17,13 @@ function commitDeal(fn,back){
  back()
 }
 function financeHead(title,id,tab){
- boxMenu(title,'Казна · '+town().cash+' мон.',id)
+ boxMenu(title,'Казна · '+town().cash+' мон.',id,tab===2?economy:office)
  financeTabs(tab)
 }
 function treasuryView(){
- const v=town(),f=v.finance,l=f.loan,estimate=projection(v,current.marta===-1)
- financeHead('Казна','purse',2)
+ const v=town(),f=v.finance,l=f.loan,estimate=nextWeek()
+ financeHead('Налоги и займы','purse',2)
+ $('article').refresh=treasuryView
  tiles(['Через 7 дн.',estimate.cash,'chest'],['Зарплаты','−'+payroll(v).bill,'people'])
  if(estimate.miss)lineText('В ближайшие 7 дней не хватит денег на выплату.','warn')
  if(v.mill===1&&!f.auto&&estimate.cash<v.cash)actionRow(3,'Продажа излишков','Настроить запас досок',autoView)
@@ -41,7 +43,7 @@ function treasuryView(){
   },f.tax===rate?'primary':'',row)
   lineText(['Льгота','Норма','Высокий'][rate-1],'tag',b)
  }
- lineText('До +'+f.tax*5+' мон. через '+(7-v.days%7)+' дн. · доверие '+['+1','±0','−2'][f.tax-1],f.tax===3?'warn':'good')
+ lineText('До +'+f.tax*households(v)+' мон. через '+(7-v.days%7)+' дн. · доверие '+['+1','±0','−2'][f.tax-1],f.tax===3?'warn':'good')
  lineText('Займы поселению','band')
  if(l){
   const b=lenders[l.id]
@@ -53,7 +55,7 @@ function treasuryView(){
 }
 function loanView(id){
  const v=town(),crown=current.clock.crown,l=v.finance.loan,b=lenders[id],due=(l?.left??b.count)*b.payment
- boxMenu(b.name,l?'Текущий заём':'Договор займа',id?1:0)
+ boxMenu(b.name,l?'Текущий заём':'Договор займа',id?1:0,treasuryView)
  tiles(['Казна',v.cash,'chest'],[l?'Остаток':'Получим',l?due:'+'+b.amount,'purse'])
  lineText('Всего к возврату · '+b.count*b.payment+' мон.','band')
  lineText('Включая '+(b.count*b.payment-b.amount)+' мон. процентов за весь срок. При досрочном погашении сумма не меняется.','hint')
@@ -98,7 +100,7 @@ function marketView(east=false){
 }
 function tradeView(id){
  const v=town(),f=v.finance,r=routes[id],price=priceAt(v.days,id),[name,art]=goods[r.key],n=available(v,r.key)
- boxMenu(id===0?'Пища · 54 рациона':name+' × '+r.qty,r.east?'Каменный Лог':'Листвейл',art)
+ boxMenu(id===0?'Пища · 54 рациона':name+' × '+r.qty,r.east?'Каменный Лог':'Листвейл',art,()=>marketView(r.east))
  if(id===0)lineText('Жителей · '+population(v)+' · полных дней питания · '+Math.floor(54/population(v)),'hint')
  lineText(['Первая необходимость','Поддержание хозяйства','Развитие'][id===0?0:[4,5].includes(id)?2:1],'band')
  tiles(['Цена короны',r.base,'purse'],['Цена партии',price,'chest'])
@@ -118,7 +120,7 @@ function tradeView(id){
 }
 function autoView(){
  const v=town(),f=v.finance
- boxMenu('Автоторговля','Один караван · два дня','bridge')
+ boxMenu('Автоторговля','Один караван · два дня','bridge',()=>marketView())
  lineText('1 · Сначала еда','band')
  lineText('Если запасы убывают и осталось меньше чем на 4 дня, купим 54 рациона. На зарплаты, цеха и долг оставим '+weeklyCosts(v)+' мон.','hint')
  lineText('2 · Затем продажа 12 досок','band')
@@ -133,7 +135,7 @@ function autoView(){
 }
 function commissionView(){
  const v=town(),period=Math.floor(v.days/14),c=commissions[period%3]
- boxMenu(c.name,'Заказ короны · ещё '+(14-v.days%14)+' дн.',0)
+ boxMenu(c.name,'Заказ короны · ещё '+(14-v.days%14)+' дн.',0,()=>marketView())
  const n=available(v,c.key)
  if(v.finance.contract===period)lineText('Заказ выполнен. Дождись следующего указа.','good')
  else{

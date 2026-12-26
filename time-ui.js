@@ -5,7 +5,10 @@ function clockLabel(t){
  const purse=$('#purse').parentElement
  purse.lastChild.nodeValue=compact
  purse.setAttribute('aria-label','Личные деньги · '+t.wallet)
- $('#calendar').textContent=season+' '+(daysDone(t)%90+1)+' · '+time
+ const cal=$('#calendar'),index=Math.floor(daysDone(t)/90)%4
+ cal.dataset.season=index
+ cal.textContent=(daysDone(t)%90+1)+'  '+time
+ cal.setAttribute('aria-label',season+' '+(daysDone(t)%90+1)+' · '+time)
  if(!screenBox.hidden&&$('#clockDate')){
   const p=dateParts(t)
   $('#clockSeason').textContent=p.season+' · Год '+p.year
@@ -13,7 +16,7 @@ function clockLabel(t){
   const rest=t.treatmentEnd-daysDone(t)
   $('#payInfo').textContent='Личные деньги · '+t.wallet+' мон. '+(onPayroll(t)?'До выплаты 12 мон. осталось '+(7-daysDone(t)%7)+' дн.':'Выплаты короны прекращены.')+(rest>0?' Лечение ещё '+rest+' дн. Дела ведёт заместитель.':'')
  }
- $('#speed').textContent=['Ⅱ','×1','×2'][t.speed]
+ $('#speed').textContent=['II','×1','×2'][t.speed]
  $('#speed').setAttribute('aria-label',t.speed?'Поставить на паузу':'Продолжить время')
 }
 function tick(away=false,save=false,skipTown=false){

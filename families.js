@@ -25,7 +25,7 @@ function budgets(){
 }
 function familyBook(j){
  const v=town(),a=v.accounts[j],l=a.last
- boxMenu(families[j],familyStatus(j)+' · '+familySize[j]+' чел.',1)
+ boxMenu(families[j],familyStatus(j)+' · '+familySize[j]+' чел.',1,budgets)
  $('.mast .stamp').replaceWith(model(j,v.homes[j]))
  $('article').refresh=()=>familyBook(j)
  tiles(['В семье',v.funds[j],'purse'],['На еду',2*familySize[j],'meal'])
@@ -100,7 +100,7 @@ function familyCase(j){
 function investment(j){
  const v=town(),a=v.accounts[j],level=a.level,cost=improvements[level]
  if(!cost)return familyBook(j)
- boxMenu('Вложение',families[j]+' · '+trades[j],'tools')
+ boxMenu('Вложение',families[j]+' · '+trades[j],'tools',()=>familyBook(j))
  $('article').refresh=()=>a.level===level?investment(j):familyBook(j)
  tiles(['Казна',v.cash,'purse'],['Цена',cost,'tools'])
  lineText('Уровень '+(level+1)+' → '+(level+2),'band')

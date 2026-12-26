@@ -67,7 +67,7 @@ function growthStatus(){
 function growthLink(){actionRow(1,'Северный тракт',growthStatus(),growthView)}
 function growthView(){
  const v=town(),g=v.growth,n=g.lots.length
- boxMenu('Северный тракт','Жителей · '+population(v)+'  ·  семей · '+households(v),1)
+ boxMenu('Северный тракт','Жителей · '+population(v)+'  ·  семей · '+households(v),1,territories)
  $('article').refresh=growthView
  lineText(growthStatus(),'band')
  if(owned>=0&&admissionOpen(v))button('На приём · '+arrivals[n].name,()=>growthCase(),'primary')

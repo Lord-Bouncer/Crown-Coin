@@ -66,7 +66,7 @@ function healthView(){
 function expandClinic(){
  const v=town()
  if(v.health.level!==1)return healthView()
- boxMenu('Расширение','Два места вместо одного','hospital')
+ boxMenu('Расширение','Два места вместо одного','hospital',healthView)
  tiles(['Казна',v.cash+' / 60','purse'],['Доски',v.boards+' / 8','boards'])
  lineText('Инструменты · '+v.finance.tools+' из 2','band')
  if(v.finance.tools<2)button('Перейти в кузницу',shopsView)
