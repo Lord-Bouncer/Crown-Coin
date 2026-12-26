@@ -241,8 +241,11 @@ function housingDay(v){
   v.funds=v.funds.map((sum,j)=>sum+profits[j])
   record(v,'Семейные промыслы · чистый доход семей +'+profits.reduce((a,b)=>a+b,0))
  }
+ finishHomes(v)
+}
+function finishHomes(v,instant=false){
  v.buildUntil.forEach((until,j)=>{
-  if(!until||until>v.days)return
+  if(!until||(!instant&&until>v.days))return
   v.buildUntil[j]=0
   v.homes[j]++
   v.trust=Math.min(100,v.trust+2)

@@ -44,9 +44,10 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.8</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.8a</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
- if(g)button('Продолжить · '+g.village,()=>resume(g),'primary')
+ if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
+ if(g?.home>=0&&!g.legacy)button('Читы для тестов',()=>openTests(g))
  button('Новая игра',()=>creator(),g?'':'primary')
  button('Сохранения',library)
  button('Настройки',settings)
@@ -64,7 +65,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.8</small><p>Здоровье и труд</p><p>В «Указах» сравни графики и выработку за неделю. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.8a</small><p>Здоровье и труд</p><p>В «Указах» сравни графики и выработку за неделю. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -75,7 +76,7 @@ function library(){
  view('Сохранения','<p>Новые партии и загруженные файлы сохраняются отдельно.</p>')
  for(const g of games){
   const div=document.createElement('div');div.className='slot'
-  div.textContent=g.village+' · '+(g.legacy?'Из версии 0.0.1':g.name+' '+g.surname)+' · '+stage(g)
+  div.textContent=saveName(g)+' · '+(g.legacy?'Из версии 0.0.1':g.name+' '+g.surname)+' · '+stage(g)
   $('article').append(div)
   const row=document.createElement('div');row.className='row';div.append(row)
   button('Открыть',()=>resume(g),'primary',row)
@@ -95,7 +96,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.8.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.8a.');file.value=''}
  }
  button('Загрузить из файла',()=>file.click())
  button('Назад',mainMenu,'plain')
@@ -158,7 +159,7 @@ function activate(g){
  games=games.filter(item=>item!==g);games.unshift(g);current=g;portraitOnMap=portrait(g)
  owned=g.home;selected=-1;visiting=false;proposal=[0,1,2].includes(g.draft)&&g.draft!==owned?g.draft:owned===2?0:2
  screenBox.hidden=true
- $('aside b').textContent=g.village
+ $('aside b').textContent=saveName(g)
  const firstVillage=!g.town
  current.town??=createVillage(g.marta>=0)
  initHomes(current.town)

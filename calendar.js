@@ -45,11 +45,12 @@ function treatHero(t){
  t.wallet=Math.max(0,t.wallet-6)
  t.treatmentEnd=daysDone(t)+14
 }
-function advance(t,now,away){
+function advance(t,now,away,extraDays=0){
  const dt=Math.max(0,now-t.at)
  t.at=now
  const start=daysDone(t),before=t.paid
  if(t.speed)t.elapsed+=away?Math.min(MAX_AWAY,dt)/20:dt*t.speed
+ t.elapsed+=extraDays*DAY
  const end=daysDone(t)
  for(let d=start+1;d<=end;d++){
   if(d%30===0)council(t.crown,d/30)
