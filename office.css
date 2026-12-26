@@ -106,3 +106,20 @@ main:has(.office)~#dock button:first-child,main:has(.economy,.moneyTabs)~#dock b
  .hud header :is(#funds,#food) :is(canvas,.art){height:16px}
 }
 #dock button:first-child i,#manage i{clip-path:polygon(0 100%,0 25%,23% 25%,47% 0,58% 0,80% 25%,100% 25%,100% 100%)}
+#parcelBox{display:none}
+body.placing :is(.hud,.mapDock,output){display:none!important}
+body.placing #parcelBox{position:fixed;display:block;bottom:6px;left:50%;transform:translateX(-50%);width:min(96%,390px);background:var(--jade);border:2px solid #edbb63;border-radius:12px;padding:8px 12px;text-align:center;box-shadow:0 3px 12px #291506aa;font:14px/1.35 system-ui}
+#parcelBox .parcelName{font:700 19px Georgia;color:#ffe7a7}
+#parcelBox .price{font-weight:bold}
+#parcelBox .caution{color:#ffcb83}
+#parcelBox button{font-size:16px;margin-top:5px}
+#parcelBox .primary{background:#327359}
+#parcelBox button:disabled{opacity:.55}
+.contractGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.book .contractGrid button{font-size:15px}
+@media(orientation:landscape) and (max-height:500px){
+ body.placing #parcelBox{left:5px;transform:none;width:38%;font-size:12px}
+ #parcelBox button{font-size:13px}
+}
+#parcelBox .mapHelp{font-size:12px;color:#dfc487}
+@media(max-height:500px){#parcelBox .mapHelp{display:none}}

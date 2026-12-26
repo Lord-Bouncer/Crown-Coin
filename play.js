@@ -44,7 +44,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.13</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.14</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
  if(g?.home>=0&&!g.legacy)button('Читы для тестов',()=>openTests(g))
@@ -65,7 +65,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.13</small><p>Госслужба и личные владения</p><p>Портрет → Мои владения. Здесь можно купить школу или лавку за личные деньги. Открывай государственные учреждения в разделе «Госслужба».</p><p>Открой «Канцелярия → Земли → Земли и владения». Через семь дней можно разметить землю под лавки. В семейных бюджетах видны расходы на дом и покупки. Каждую неделю семьи оплачивают еду, раз в четыре недели покупают товары у соседей. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.14</small><p>Северный квартал</p><p>Канцелярия → Строительство → Жильё. Для выбора адреса коснись участка на карте. Улицы и подъезды появятся сами.</p><p>Портрет → Мои владения. Здесь можно купить школу или лавку за личные деньги. Открывай государственные учреждения в разделе «Госслужба».</p><p>Открой «Канцелярия → Земли → Земли и владения». Через семь дней можно разметить землю под лавки. В семейных бюджетах видны расходы на дом и покупки. Каждую неделю семьи оплачивают еду, раз в четыре недели покупают товары у соседей. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -96,7 +96,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.13.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.14.');file.value=''}
  }
  button('Загрузить из файла',()=>file.click())
  button('Назад',mainMenu,'plain')
@@ -188,6 +188,7 @@ function updateTown(){
  attachServices()
  const h=town().health
  if(h.level)add(10,226,94,h.level===1?77:91,'Лечебница','Лекарь Сильвэн',h.level)
+ attachDistrict()
  updateMapBar()
  objects.sort((a,b)=>a.y-b.y)
  const treasury=$('#chest').parentElement
@@ -266,6 +267,11 @@ function petitions(){
  })
  if(current.home>=0){
   growthCases(list)
+  for(const j of applicantsForHousing(town())){
+   if(town().district?.queue.includes(j)||j===households(town())||!town().district?.sites.some(a=>canHouse(town(),a,j)))continue
+   list.push({id:sponsors[j],title:families[j]+' · Социальное жильё',pending:true,open:()=>housingHearing(j)})
+  }
+  for(const a of town().district?.sites??[])for(const l of a.leases)list.push({id:sponsors[l.j],title:families[l.j]+' · Жильё',pending:false,result:address(a)+' · '+leaseTypes[l.mode]})
   landCases(list)
   addFamilyCases(list)
   const h=town().health

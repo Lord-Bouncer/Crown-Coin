@@ -11,6 +11,7 @@ function attachLots(){
  }
  northLots.forEach(([x,y],site)=>{
   const j=g.lots.indexOf(site)+5
+  if(j>=5&&tenancy(v,j))return
   if(j<5&&g.site!==site)return
   add(1,x,y,93,j<5?'Стройка':'Дом семьи '+families[j],lotNames[site])
   const o=objects.at(-1)
@@ -42,15 +43,16 @@ function tapLot(x,y){
  return true
 }
 function showLot(i){
+ const a=tenancy(town(),town().growth.lots.indexOf(i)+5);if(a&&town().growth.lots.includes(i))return showAddress(a)
  leaveTown();[X,Y]=northLots[i];Y-=32;z=1.6;draw()
 }
 function growthCases(list){
  const v=town(),g=v.growth,n=g.lots.length
  arrivals.forEach((p,i)=>{
   const item={id:p.rep,title:p.name+' · Переселение'}
-  if(i<n)list.push({...item,pending:false,result:'Семья живёт на участке «'+lotNames[g.lots[i]]+'»'})
+  if(i<n)list.push({...item,pending:false,result:tenancy(v,i+5)?address(tenancy(v,i+5)):'Семья живёт на участке «'+lotNames[g.lots[i]]+'»'})
   else if(i===n){
-   if(admissionOpen(v))list.push({...item,pending:true,open:()=>growthCase()})
+   if(admissionOpen(v)&&!v.district?.queue.includes(5+n))list.push({...item,pending:true,open:()=>growthCase()})
    else if(g.site>=0||g.refused)list.push({...item,pending:false,result:g.site>=0?'Стройка · ещё '+(g.until-v.days)+' дн.':'Отказ · повтор через '+(g.next-v.days)+' дн.'})
   }
  })
@@ -58,7 +60,7 @@ function growthCases(list){
 function growthStatus(){
  const v=town(),g=v.growth,n=g.lots.length
  if(owned<0)return 'Сначала построй свой дом'
- if(n===2)return 'Оба участка заселены'
+ if(n===2)return 'Обе семьи переселились'
  if(g.site>=0)return 'Стройка · ещё '+(g.until-v.days)+' дн.'
  if(g.next>v.days)return 'До прошения · '+(g.next-v.days)+' дн.'+(n&&v.bridge!==1?' · нужен мост':'')
  if(n&&v.bridge!==1)return 'Для переезда нужен мост'
@@ -74,7 +76,7 @@ function growthView(){
  if(n===1&&v.bridge!==1)actionRow('bridge','Открыть путь','Перейти к мосту',()=>project('bridge'))
  northLots.forEach((_,i)=>{
   const j=g.lots.indexOf(i)+5
-  const b=actionRow(1,lotNames[i],(j>=5?families[j]:g.site===i?'Стройка':'Свободно')+' · на карте',()=>showLot(i))
+  const b=actionRow(1,j>=5&&tenancy(v,j)?address(tenancy(v,j)):lotNames[i],(j>=5?families[j]:g.site===i?'Стройка':'Свободно')+' · на карте',()=>showLot(i))
   if(j>=5)b.firstChild.replaceWith(model(j,v.homes[j]))
  })
  lineText('Расход за день · '+rationCount(population(v)),'band')
@@ -94,6 +96,7 @@ function growthCase(site){
  lotNames.forEach((name,i)=>{
   if(!g.lots.includes(i))button(name,()=>growthCase(i),i===site?'primary':'',row)
  })
+ button('Социальное жильё',()=>housingHearing(5+n),'',paper)
  button('Посмотреть участок',()=>showLot(site),'',paper)
  lineText('Доски · '+v.boards+' из '+p.boards+'  ·  Жителей '+population(v)+' → '+(population(v)+p.size),'terms',paper)
  const preview=JSON.parse(JSON.stringify(v))

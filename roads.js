@@ -1,5 +1,6 @@
 // Named junctions are shared by the road painter and all walking routes.
 const junctions={
+ u:[-245,-128],v:[-245,-264],w:[0,-264],x:[0,-420],y:[0,-590],z:[-740,-420],I:[740,-420],J:[-740,-590],K:[740,-590],
  W:[-800,-405],L:[-166,-88],N:[0,-81],R:[166,-88],E:[800,-405],
  l:[-144,18],r:[144,18],a:[-72,39],b:[72,39],
  c:[-45,66],d:[45,66],f:[-45,105],g:[45,105],G:[0,139],
@@ -7,7 +8,7 @@ const junctions={
  S:[0,215],T:[0,800],M:[-216,162],U:[-268,210],V:[-268,267],
  C:[0,-47],i:[-42,-22],j:[42,-22],k:[-45,30],m:[45,30]
 }
-const roadLines=['WLNRE','LlacfGgdbrR','HAf','gBF','GST','AMUV','NC','Cikc','Cjmd','ak','mb']
+const roadLines=['WLNRE','LlacfGgdbrR','HAf','gBF','GST','AMUV','NC','Cikc','Cjmd','ak','mb','Luvwxy','zxI','JyK']
 const roads=roadLines.map(line=>Array.from(line,id=>junctions[id]))
 function trail(line){
  const pts=Array.from(line,id=>junctions[id])
@@ -27,10 +28,10 @@ function along(route,distance){
 }
 
 const itineraries=[
- 'LlakiCjmdgG','LNRE','Cikac','VUMAfGgdbrR','RrbmdgGS','LlakcfG',
+ 'LlakiCjmdgG','LNRE','Cikac','VUMAfGgdbrR','RrbmdgGS','zxwvuLlakcfG',
  'AfcakiCNR','WLlacfG','akiCjmd','LNCjmbrR',
  'AfckiCN','RrbdgBF','WLNRrbdgG','LlacfGS',
- 'HAfGgd','FBgdmjC','HAfGS','ERrbdgGfcak','WLN','WLlacfG','WLNR','WLlakiC','WLlacfGS'
+ 'JyxwvuLlacfGgd','FBgdmjC','HAfGS','ERrbdgGfcak','IxwvuLN','KyJ','WLNR','WLlakiC','zxwvuLlacfGS'
 ]
 const walks=itineraries.map(trail)
 const crossings=itineraries.map((path,i)=>[13,16].includes(i)?trail(path+'T'):walks[i])

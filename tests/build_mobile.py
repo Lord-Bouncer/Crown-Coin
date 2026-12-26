@@ -1,0 +1,36 @@
+from playwright.sync_api import sync_playwright
+import sys
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ for w,h in [(360,780),(320,568),(412,915),(780,360)]:
+  t=b.new_page(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,device_scale_factor=2.75,ignore_https_errors=True)
+  errors=[]
+  t.set_default_timeout(30000);t.on('pageerror',lambda e: (errors.append(e),print(e,flush=True)));t.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8215');t.wait_for_function('ready')
+  def tap(s):t.locator('article button:visible').filter(has_text=s).last.tap()
+  def hit(s):t.locator('#'+s).tap()
+  def shot(s):t.screenshot(path='/tmp/'+s+'.png',scale='css')
+  def days(n):t.evaluate(f'current.clock.speed=1;current.clock.at-={n}*DAY;tick(false,true);changeSpeed(0)')
+  tap('Новая игра');tap('Стать старостой')
+  t.touchscreen.tap(*t.evaluate('[W/2+(plots[0][0]-X)*z,H/2+(plots[0][1]-14-Y)*z]'))
+  hit('action')
+  assert t.evaluate('owned===0')
+  t.set_default_timeout(7000)
+  hit('speed')
+  t.evaluate("town().boards=40;town().cash=1250;town().trust=70;current.clock.wallet=300;persist()")
+  hit('manage');tap('Строительство');shot('build'+str(w));tap('Жильё');tap('Строить');tap('Семейный')
+  shot('plan'+str(w))
+  assert t.evaluate("placing.id===14")
+  t.touchscreen.tap(*t.evaluate('[W/2+(blocks[15].x-X)*z,H/2+(-500-Y)*z]'))
+  assert t.evaluate("placing.id===15")
+  hit('parcelBox .primary')
+  assert t.evaluate('town().cash===1175&&town().boards===32&&valid(current)')
+  days(3);shot('finished'+str(w))
+  hit('requests');tap('Линвейн');tap('Социальное жильё');tap('условия');tap('Ипотека');shot('lease'+str(w));tap('Подписать')
+  assert t.evaluate("population(town())===20&&town().district.sites[0].leases[0].left===75&&valid(current)")
+  t.locator('.dismiss').tap()
+  days(7);t.reload();tap('Продолжить')
+  assert t.evaluate('town().district.sites[0].leases[0].paid>0&&valid(current)')
+  hit('hero');tap('Мои владения');tap('Личная стройка');tap('Усадьба');hit('parcelBox .primary')
+  assert t.evaluate('siteOf(town(),6).id===14&&valid(current)')
+  assert not errors,errors
+  print(w,'OK',flush=True)

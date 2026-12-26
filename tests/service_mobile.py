@@ -27,7 +27,7 @@ with sync_playwright() as pw:
   assert t.evaluate('town().cash===525&&current.clock.wallet===0')
   t.locator('.dismiss').tap()
   t.evaluate('town().boards=24')
-  hit('manage');tap('Госслужба');tap('Государственная школа');tap('Построить')
+  hit('manage');tap('Госслужба');tap('Государственная школа');tap('Построить');hit('parcelBox .primary')
   t.evaluate('for(let i=0;i<3;i++)nextDay(town(),true);updateTown();draw();civilView(0)')
   shot('hire'+str(w))
   tap('Вэллис');tap('Нанять');tap('Показать на карте')

@@ -12,11 +12,11 @@ function careAction(action,id){
 function healerRequest(){
  const v=town()
  if(v.health.level||owned<0)return healthView()
- const paper=receive(9,'48 мон. и 6 досок · одно место','Откроем лечебницу у восточной дороги? Я буду собирать травы и лечить жителей. С лекарством они вернутся к делам через два дня.',healerRequest)
+ const paper=receive(9,'48 мон. и 6 досок · одно место','Откроем лечебницу в новом квартале? Я буду собирать травы и лечить жителей. С лекарством они вернутся к делам через два дня.',healerRequest)
  lineText('Доски · '+v.boards+' из 6',v.boards>=6?'good':'warn',paper)
  if(v.boards<6)button('Где взять доски?',()=>v.mill===1?manage():project('mill'),'',paper)
  if(v.cash<48)button('Проверить казну',treasuryView,'',paper)
- button('Подписать · 48 мон.',()=>careAction('build'),'seal',paper).disabled=v.cash<48||v.boards<6
+ button('Подписать · 48 мон.',()=>startPlan(10),'seal',paper).disabled=v.cash<48||v.boards<6
  const row=lineText('','row',paper)
  button('Отложить',inbox,'',row)
  if(!v.health.declined)button('Отказать',()=>careAction('decline'),'',row)

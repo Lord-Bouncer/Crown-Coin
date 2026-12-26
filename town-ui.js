@@ -95,7 +95,7 @@ function stats(){
  const v=town()
  boxMenu('Состояние',current.village+' · День '+(daysDone(current.clock)+1))
  $('article').refresh=stats
- tiles(['Жители',population(v),'people'],['Дома',households(v)+(owned>=0?1:0)+(current.marta>=0?1:0),1],['Казна',v.cash,'chest'],['В штате',workers(v).length+(v.service?.filter(p=>p?.id>=0).length??0),3])
+ tiles(['Жители',population(v),'people'],['Дома',objects.filter(o=>o.t===1&&!o.building&&o.store===undefined&&o.parcel?.kind!==5).length,1],['Казна',v.cash,'chest'],['В штате',workers(v).length+(v.district?.master>=0?1:0)+(v.service?.filter(p=>p?.id>=0).length??0),3])
  const estimate=nextWeek()
  if(estimate.miss||v.cash<=30||v.finance.relief)actionRow('purse',estimate.miss?'Риск невыплаты':'Малая казна','Проверить бюджет',treasuryView)
  gauge('Доверие жителей',v.trust)
@@ -235,6 +235,7 @@ function manage(candidate){
 function territories(){
  const v=town()
  boxMenu('Земли',current.village,1)
+ button('Строительство',construction,'primary')
  button('Государственные здания',civilList,'primary')
  button('Образование',schools)
  $('article').refresh=territories
@@ -313,6 +314,7 @@ function face(i){
  return portrait({...defaults,sex:+[2,4,6,8,9,11,15,17,18,21].includes(i),style:(i*5)%3,hair:i%4,skin:(i+1)%3,coat:(i*3)%4})
 }
 function job(i){
+ if(town().district?.master===i)return 'Мастер артели'
  const post=town().service?.findIndex(p=>p?.id===i)
  if(post>=0)return services[post].role
  const child=villagers[i][4]
@@ -364,6 +366,7 @@ function resident(i,back=()=>roster()){
  }
  const post=v.service?.findIndex(q=>q?.id===i)
  if(post>=0)button(services[post].name+' · '+salary(v,i)+' мон./нед.',()=>civilView(post))
+ else if(v.district?.master===i)button('Артель · '+salary(v,i)+' мон./нед.',()=>siteDetails(siteOf(v,5)))
  else lineText(workers(v).includes(i)?'Ближайшая выплата · '+payroll(v).pay[crew.indexOf(i)]+' мон. Семье достанется '+Math.round(payroll(v).pay[crew.indexOf(i)]*.7)+' мон.':([11,3].includes(i)&&v.wage<20?'Не принимает ставку ниже 20.':'Вне штата общины.'),'hint')
  button('Семья и бюджет',()=>roster(f))
  button('Показать дом',()=>{
@@ -403,6 +406,7 @@ function model(j,level){
  return el
 }
 function progressLabel(j){
+ const a=tenancy(town(),j);if(a)return address(a)+' · '+leaseTypes[a.leases.find(l=>l.j===j).mode]
  const v=town(),p=planFor(v,j)
  if(v.buildUntil[j])return 'Стройка · ещё '+(v.buildUntil[j]-v.days)+' дн.'
  if(!p)return 'Особняк · высший уровень'
@@ -425,8 +429,10 @@ function estateList(){
 function homeSummary(j){
  const v=town(),p=planFor(v,j),work=workshop(v,j)
  $('.mast h2').textContent=families[j]
- $('.mast small').textContent=homeNames[v.homes[j]]
- $('.mast .stamp').replaceWith(model(j,v.homes[j]))
+ const a=tenancy(v,j)
+ $('.mast small').textContent=a?address(a):homeNames[v.homes[j]]
+ $('.mast .stamp').replaceWith(a?siteIcon(a.kind):model(j,v.homes[j]))
+ if(a)button('Жилищный договор',()=>siteDetails(a),'primary')
  button("Бюджет семьи",()=>familyBook(j))
  lineText(trades[j]+' · за неделю','band')
  tiles(['Заказы','+'+work.gross,'purse'],['Затраты','−'+(work.costs+work.dividend)])

@@ -61,13 +61,13 @@ function civilView(i){
   tiles(['Казна',v.cash+' / '+s.cost,'chest'],['Доски',v.boards+' / '+s.boards,'boards'])
   lineText('Строительство · 3 дня','band')
   lineText('После открытия потребуется '+s.role.toLowerCase()+'. Оклад от 12 до 20 монет в неделю.','hint')
-  const b=button('Построить за '+s.cost+' мон. и '+s.boards+' досок',()=>commitDeal(()=>buildService(v,i),again),'primary')
+  const b=button('Построить за '+s.cost+' мон. и '+s.boards+' досок',()=>startPlan(i+7),'primary')
   b.disabled=v.cash<s.cost||v.boards<s.boards
   if(v.boards<s.boards)button('Нужны доски · в амбар',warehouse)
   if(v.cash<s.cost)button('Внести личные деньги',()=>contribute(again))
   return
  }
- button('Показать на карте',()=>{leaveTown();X=s.x;Y=s.y-40;z=1.5;draw()})
+ button('Показать на карте',()=>{leaveTown();[X,Y]=servicePoint(i);Y-=40;z=1.5;draw()})
  if(p.ready>v.days)return
  if(p.id===-1){
   lineText('Кандидаты · '+s.role,'band')
@@ -192,6 +192,7 @@ function portfolio(){
   const p=enterprise(v,i)
   actionRow(i===2?1:i?'herbs':'tools',i===2?privateSite.name:ventures[i].name,ownerLabel(i),()=>i===2&&!p?schools():i!==2&&!p.mode?landView():enterpriseView(i))
  }
+ button('Личная стройка',personalBuild)
  button('Внести в казну',()=>contribute(portfolio),'primary')
 }
 function enterpriseView(i){
@@ -223,5 +224,5 @@ function enterpriseView(i){
   button('Купить за личные · '+price,()=>commitDeal(()=>acquire(v,t,i,price),again),'primary').disabled=t.wallet<price
   if(t.wallet<price)lineText('В кошельке не хватает '+(price-t.wallet)+' мон.','warn')
  }
- button('На карте',()=>{if(!school)return locateStore(i);leaveTown();X=privateSite.x;Y=privateSite.y-40;z=1.5;draw()})
+ button('На карте',()=>{if(!school)return locateStore(i);leaveTown();[X,Y]=servicePoint(3);Y-=40;z=1.5;draw()})
 }

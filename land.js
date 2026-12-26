@@ -1,4 +1,6 @@
 const eastLots=[[340,-212],[477,-281]]
+function commercialLots(){return town().land.swap?[eastLots[1],eastLots[0]]:eastLots}
+function storeAddress(i){return ventures[town().land.swap?1-i:i].lot}
 function attachStores(){
  const v=town()
  if(!v.land.open)return
@@ -8,12 +10,12 @@ function attachStores(){
  }
  v.land.parcels.forEach((p,i)=>{
   if(!p.mode)return
-  add(1,...eastLots[i],98,ventures[i].name,'Восточный тракт')
+  add(1,...commercialLots()[i],98,ventures[i].name,'Восточный тракт')
   Object.assign(objects.at(-1),{facade:i?5:3,store:i,building:!!p.until})
  })
 }
 function paintStores(){
- if(current.town.land?.open)paintLots(eastLots)
+ if(current.town.land?.open)paintLots(commercialLots())
 }
 function awning(o){
  const closed=town().land.parcels[o.store].closed
@@ -46,13 +48,14 @@ function awning(o){
 }
 function tapStore(x,y){
  if(!town().land.open)return false
- const i=eastLots.findIndex(([a,b],k)=>Math.abs(a-x)<50&&y<=b+6&&y>b-(town().land.parcels[k].mode?88:45))
+ const i=commercialLots().findIndex(([a,b],k)=>!siteOf(town(),12+k)&&Math.abs(a-x)<50&&y<=b+6&&y>b-(town().land.parcels[k].mode?88:45))
  if(i<0)return false
  openStore(i)
  return true
 }
 function locateStore(i){
- leaveTown();[X,Y]=eastLots[i];Y-=34;z=1.6;draw()
+ const a=siteOf(town(),12+i);if(a)return showAddress(a)
+ leaveTown();[X,Y]=commercialLots()[i];Y-=34;z=1.6;draw()
 }
 function landCases(list){
  const v=town()
@@ -112,7 +115,7 @@ function openStore(i){
 function storeView(i){
  const v=town(),p=v.land.parcels[i],q=ventures[i],j=q.family,l=p.last
  if(p.mine)return enterpriseView(i)
- boxMenu(q.name,q.lot+' · '+families[j],i?'herbs':'tools',landView)
+ boxMenu(q.name,storeAddress(i)+' · '+families[j],i?'herbs':'tools',landView)
  $('article').refresh=()=>storeView(i)
  lineText(storeStatus(i),p.closed?'warn':'band')
  if(buyPrice(v,i))button('Личный выкуп',()=>enterpriseView(i))
@@ -145,8 +148,8 @@ function storeView(i){
 function storeHearing(i){
  const v=town(),p=v.land.parcels[i],q=ventures[i],j=q.family
  if(!p.closed&&!canApply(v,i))return storeView(i)
- const talk=p.closed?'Выручки не хватило на расходы. Поможешь открыть лавку заново?':i?'Я буду продавать сушёные травы и сборы для чая. Выделишь землю у сосен?':'Хочу продавать столы и сундуки у восточной дороги. Можно построить лавку?'
- const paper=receive(q.owner,q.lot+' · у семьи '+v.funds[j]+' мон.',talk,()=>storeHearing(i))
+ const talk=p.closed?'Выручки не хватило на расходы. Поможешь открыть лавку заново?':i?'Я буду продавать сушёные травы и сборы для чая. Выделишь землю у дороги?':'Хочу продавать столы и сундуки у восточной дороги. Можно построить лавку?'
+ const paper=receive(q.owner,storeAddress(i)+' · у семьи '+v.funds[j]+' мон.',talk,()=>storeHearing(i))
  $('article').refresh=()=>storeHearing(i)
  const decide=action=>commitDeal(()=>landDeal(v,i,action),()=>storeView(i))
  if(p.closed){
@@ -154,6 +157,9 @@ function storeHearing(i){
   button('Помощь из казны · 16',()=>decide('rescue'),'primary',paper).disabled=v.cash<16
   button('За счёт семьи · 16',()=>decide('restart'),'',paper).disabled=v.funds[j]<16+familySize[j]*4||v.accounts[j].debt>0
  }else{
+  if(v.land.parcels.every(l=>!l.mode))button('Предложить другой участок · '+storeAddress(1-i),()=>{
+   v.land.swap=!v.land.swap;persist();storeHearing(i)
+  },'',paper)
   lineText('Стройка '+q.days+' дн. · доски '+v.boards+' из '+q.boards,'balance',paper)
   lineText('Семья покупает доски за '+(q.boards*3)+' мон. и оставляет 16 в лавке. На содержание нужно 2 мон. в неделю.','hint',paper)
   const demand=v.accounts.reduce((sum,a,k)=>sum+(k===j?0:Math.min(2,a.last?.extras??0)),0)

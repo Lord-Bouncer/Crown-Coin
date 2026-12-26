@@ -143,6 +143,7 @@ function prepareForest(){
 }
 const terrainContext=ctx
 function sprite({t,x,y,w,level=1,facade,building},maskOnly=false,ctx=terrainContext){
+ if(t===11)return sprite({t:1,x,y,w,facade:facade??4},true,ctx)
  if(t===10){
   const sx=level===1?48:645,sy=level===1?80:0
   ctx.drawImage(clinicArt,sx,sy,level===1?528:608,level===1?515:610,x-w/2,y-w,w,w)
@@ -193,6 +194,7 @@ function draw(){
  ctx.setTransform(s,0,0,s,Math.round((W/2+pad-X*z)*dpr),Math.round((H/2+pad-Y*z)*dpr))
  ctx.imageSmoothingEnabled=false
  ctx.drawImage(floor,-800,-800)
+ if(current?.town&&typeof drawStreets==='function')drawStreets()
  if(current?.town?.bridge===1){
   for(let y=222;y<364;y+=7){
    ctx.fillStyle='#653822';ctx.fillRect(-25,y,50,7)
@@ -232,6 +234,7 @@ function draw(){
   }
  }
  if(current){ctx.imageSmoothingEnabled=false;ctx.fillStyle="#44221a";ctx.fillRect(-24,-53,3,4);ctx.fillRect(-19,-53,3,4);ctx.drawImage(portraitOnMap,-29,-70,18,18);ctx.imageSmoothingEnabled=true}
+ if(typeof drawPlan==='function')drawPlan()
  if(selected>=0&&owned<0){ctx.globalAlpha=.77;sprite({t:1,x:plots[selected][0],y:plots[selected][1],w:84});ctx.globalAlpha=1}
 }
 function panel(){
@@ -254,6 +257,7 @@ $('#action').onclick=()=>{
 }
 function tap(a,b){
  const x=X+(a-W/2)/z,y=Y+(b-H/2)/z
+ if(placing){planTap(x,y);return}
  focus=null
  if(owned<0||visiting){
   const i=plots.findIndex(([u,v])=>Math.abs(u-x)+2*Math.abs(v-y-14)<65)
@@ -268,6 +272,7 @@ function tap(a,b){
  }
  focus=objects.slice().reverse().find(o=>o.name&&Math.abs(x-o.x)<o.w*.46&&y<o.y&&y>o.y-o.w*(o.t===9?.48:.88))
  if(focus&&owned>=0){
+  if(focus.parcel){const a=focus.parcel;focus=null;siteDetails(a);return}
   if(focus.t===11){const i=focus.civil;focus=null;if(i===3)enterpriseView(2);else civilView(i);return}
   if(focus.t===10){focus=null;healthView();return}
   if(focus.t===5||focus.t===9){focus=null;warehouse();return}
@@ -317,7 +322,7 @@ canvas.onwheel=e=>{e.preventDefault();const p=[e.clientX-W/2,e.clientY-H/2];move
 function center(){
  z=Math.min(W/370,H/670,1.6)
  X=0;Y=-27
- if(owned>=0&&!visiting){X=plots[owned][0];Y=plots[owned][1]-22}
+ if(owned>=0&&!visiting){const a=siteOf(town(),6);[X,Y]=a&&a.ready<=town().days?sitePoint(a):plots[owned];Y-=22}
  focus=null;panel()
 }
 

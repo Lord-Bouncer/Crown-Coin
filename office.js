@@ -30,7 +30,7 @@ function heroView(){
  tiles(['Личные деньги',t.wallet,'purse'],['Жалованье',onPayroll(t)?'12 / нед.':'—','chest'])
  button('Внести в казну',()=>contribute(heroView),'primary')
  actionRow(0,'Король Эдрик','Жалованье и решения',kingMenu)
- actionRow(1,'Мой дом',owned>=0?streets[owned]:'Выбрать участок',()=>{leaveTown();center()})
+ actionRow(1,'Мой дом',owned>=0?(siteOf(town(),6)?.ready<=town().days?address(siteOf(town(),6)):streets[owned]):'Выбрать участок',()=>{leaveTown();center()})
  button('Календарь',timeMenu)
  const row=lineText('','row')
  button('− Масштаб',()=>{leaveTown();z/=1.28;draw()},'',row)
@@ -92,7 +92,9 @@ function office(){
   ribbon.prepend(artwork('office',100,87,224,210))
  }
  const grid=lineText('','departments')
- button('Госслужба · здания и найм',civilList,'primary')
+ const buildRow=lineText('','row financeTabs')
+ button('Строительство',construction,'primary',buildRow)
+ button('Госслужба',civilList,'',buildRow)
  const list=[['Обзор',stats],['Экономика',economy],['Жители',()=>roster()],['Земли',territories],['Цеха',shopsView],['Торговля',()=>marketView()],['Амбар',warehouse],['Здоровье',healthView],['Прошения',inbox]]
  list.forEach(([name,open],i)=>{
   const b=button(name,open,'department',grid)
