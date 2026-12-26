@@ -22,7 +22,7 @@ function financeHead(title,id,tab){
 function treasuryView(){
  const v=town(),f=v.finance,l=f.loan,estimate=projection(v,current.marta===-1)
  financeHead('Казна','purse',2)
- tiles(['Через 7 дн.',estimate.cash,'chest'],['Зарплаты','−'+workers(v).length*v.wage,'people'])
+ tiles(['Через 7 дн.',estimate.cash,'chest'],['Зарплаты','−'+payroll(v).bill,'people'])
  if(estimate.miss)lineText('В ближайшие 7 дней не хватит денег на выплату.','warn')
  if(v.mill===1&&!f.auto&&estimate.cash<v.cash)actionRow(3,'Продажа излишков','Настроить запас досок',autoView)
  const details=document.createElement('details')

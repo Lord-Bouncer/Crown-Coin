@@ -27,8 +27,8 @@ for(let id=0;id<2;id++){
  assert(!dispatch(v,4,priceAt(v.days,4)))
  const cost=priceAt(v.days,0)
  assert(dispatch(v,0,cost));assert(!dispatch(v,0,cost))
- run(v,1);assert.equal(v.food,248)
- run(v,1);assert.equal(v.food,298);assert.equal(v.cash,500-cost)
+ run(v,1);assert.equal(v.food,251)
+ run(v,1);assert.equal(v.food,304);assert.equal(v.cash,500-cost)
  v.boards=24;v.finance.auto=true;autoTrade(v);assert.equal(v.boards,12)
  const price=v.finance.caravan.price
  assert(!transact(v,'send'));assert(!dispatch(v,2,price))
@@ -42,7 +42,7 @@ for(let id=0;id<2;id++){
  assert(!fulfill(v,0));v.boards=60;assert(fulfill(v,0));assert(!fulfill(v,0))
  toggleShop(v,0);toggleShop(v,1)
  v.food=1;v.ore=6;run(v,3)
- assert.deepEqual([v.finance.tools,v.ore,v.logs,v.food,v.grain],[3,0,15,13,30])
+ assert.deepEqual([v.finance.tools,v.ore,v.logs,v.food,v.grain],[3,0,15,22,30])
  toggleShop(v,0);run(v,2);assert.equal(v.grain,30)
  run(v,9);assert(!fulfill(v,0));assert(fulfill(v,1))
 }

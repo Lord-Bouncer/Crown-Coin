@@ -13,12 +13,12 @@ function createVillage(sold){
   funds:[sold?7:12,28,21,32,19],people:villagers.map((v,i)=>({
    skill:1+Math.floor(Math.random()*5),rank:45+Math.floor(Math.random()*31),money:v[4]===undefined?5+i%7:0
   })),events:['Стартовая казна 500 · включая помощь короны 492']}
- initHomes(v);initFinance(v);return v
+ initHomes(v);initFinance(v);initWork(v);return v
 }
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===5&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===18&&v.people.every(p=>p&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -38,26 +38,84 @@ function workers(v){
  if(v.mill===1)ids.push(3)
  return ids.filter(id=>v.wage>=20||id===6)
 }
-function foodRate(v){return (v.fields===1?16:10)+(workers(v).includes(11)?4:0)}
+const crew=[6,11,3]
+// Day numbers within a seven-day payroll period. Additional rest is staggered.
+const restDays={6:[7,3],11:[5,2],3:[6,4]}
+function initWork(v){
+ if(v.work)return
+ const hired=workers(v)
+ v.work={pending:null,earned:crew.map(id=>hired.includes(id)?v.wage*(v.days%7):0),unpaid:false}
+}
+function validWork(v){
+ const w=v.work
+ if(w===undefined)return true
+ return !!w&&typeof w.unpaid==='boolean'&&[null,15,20,25].includes(w.pending)&&
+  Array.isArray(w.earned)&&w.earned.length===3&&w.earned.every(x=>naturalNumber(x)&&x<=25*(v.days%7))
+}
+function setRate(v,wage){
+ if(![15,20,25].includes(wage))return false
+ initWork(v)
+ if(v.days%7===0)v.wage=wage
+ v.work.pending=wage===v.wage?null:wage
+ record(v,v.work.pending?'Ставка со следующей недели · '+wage:'Ставка на неделю · '+wage)
+ return true
+}
+function payroll(v,days=7-v.days%7){
+ const hired=workers(v)
+ const pay=crew.map((id,i)=>Math.round(((v.work?.earned[i]??0)+(hired.includes(id)?days*v.wage:0))/7))
+ return {pay,bill:pay.reduce((a,b)=>a+b,0)}
+}
+function duty(v,id,day=v.days%7+1){
+ if(!workers(v).includes(id))return 'off'
+ const [normal,extra]=restDays[id]
+ if(day===normal||v.wage===25&&day===extra)return 'rest'
+ return v.wage===25&&!v.work?.unpaid?'extra':v.wage===15?'low':'normal'
+}
+const outputRates={
+ off:[0,0,0,0,0,0],rest:[0,0,0,0,0,0],
+ // Basic food, expanded food, grain, storekeeper food, boards, timber.
+ low:[10,15,1,3,4,5],normal:[12,18,2,5,5,6],extra:[17,25,3,7,7,8]
+}
+function production(v,day=v.days%7+1){
+ const [base,expanded,grain]=outputRates[duty(v,6,day)]
+ const store=outputRates[duty(v,11,day)][3]
+ const [,,,,boards,timber]=outputRates[duty(v,3,day)]
+ const logs=!boards?0:v.logs<2?timber:-2
+ return {food:(v.fields===1?expanded:base)+store,grain:v.fields===1?grain:0,logs,boards:logs<0?boards:0}
+}
+function foodRate(v){return production(v).food}
+function weekOutput(v,wage){
+ const copy=JSON.parse(JSON.stringify(v))
+ initWork(copy)
+ copy.work.pending=null
+ // Compare full weeks with the same starting stocks.
+ if(copy.days%7)for(let k=7-copy.days%7;k>0;k--)nextDay(copy)
+ copy.wage=wage
+ const totals={food:0,boards:0,grain:0,bill:payroll(copy).bill}
+ for(let day=1;day<=7;day++){
+  const p=nextDay(copy)
+  for(const key of ['food','boards','grain'])totals[key]+=p[key]
+ }
+ return totals
+}
 function nextDay(v,reserve=false,crown){
  const f=initFinance(v)
- initHomes(v)
+ initHomes(v);initWork(v)
  v.days++
  housingDay(v)
  businessDay(v)
- const staff=workers(v)
- const total=v.food+foodRate(v)
+ const output=production(v,(v.days-1)%7+1)
+ const total=v.food+output.food
  v.unfed=Math.max(0,18-total)
  v.food=Math.max(0,total-18)
  if(v.unfed){
   v.trust=Math.max(0,v.trust-3)
   record(v,'Не хватило порций · '+v.unfed)
  }
- if(v.fields===1)v.grain+=2
- if(staff.includes(3)){
-  if(v.logs<2)v.logs+=6
-  else {v.logs-=2;v.boards+=4}
- }
+ v.grain+=output.grain
+ v.logs+=output.logs
+ v.boards+=output.boards
+ for(const id of workers(v))v.work.earned[crew.indexOf(id)]+=v.wage
  if(v.order>0&&--v.order===0){v.ore+=6;record(v,'Доставка из Каменного Лога · +6 медной руды')}
  if(v.days%7===0){
   if(v.bridge===1&&[1,2].includes(v.driver)){
@@ -71,22 +129,29 @@ function nextDay(v,reserve=false,crown){
   const tax=taxes.reduce((a,b)=>a+b,0)
   v.trust=Math.min(100,Math.max(0,v.trust+(f.tax===1?1:f.tax===3?-2:0)))
   v.funds=v.funds.map((n,i)=>n-taxes[i]);v.cash+=tax
-  const bill=staff.length*v.wage
+  const {pay,bill}=payroll(v,0)
+  v.work.earned.fill(0)
+  v.work.unpaid=v.cash<bill
   if(v.cash>=bill){
-   for(const id of staff)give(v,id,v.wage)
+   crew.forEach((id,i)=>give(v,id,pay[i]))
    v.cash-=bill;v.paid+=bill
    record(v,'Земельный сбор +'+tax+' · зарплаты −'+bill)
   }else{
    v.missed++;v.trust=Math.max(0,v.trust-5)
    record(v,'Сбор +'+tax+' · пропущена оплата работ на '+bill)
   }
+  if(v.work.pending){
+   v.wage=v.work.pending;v.work.pending=null
+   record(v,'Смена графика · ставка '+v.wage)
+  }
  }
  payDebt(v,crown)
  autoTrade(v)
+ return output
 }
 const projects={
- fields:{id:6,title:'Расширить посевы',cost:50,desc:'Амбар пустеет. Купим семена у соседей и освоим второй урожай. Каждый день получим ещё 6 порций и 2 мешка зерна.'},
- mill:{id:3,title:'Запустить лесопилку',cost:65,desc:'Закажем новую ось и наймём меня. За смену я превращу 2 бревна в 4 доски. Когда лес кончится, потрачу день на заготовку 6 брёвен. Согласен на ставку от 20.'},
+ fields:{id:6,title:'Расширить посевы',cost:50,desc:'Амбар пустеет. Купим семена у соседей и освоим второй урожай. При ставке 20 получим ещё 6 рационов и 2 мешка зерна за смену.'},
+ mill:{id:3,title:'Запустить лесопилку',cost:65,desc:'Закажем новую ось и наймём меня. При ставке 20 я превращу 2 бревна в 5 досок за смену. Когда лес кончится, потрачу день на заготовку 6 брёвен. Согласен на ставку от 20.'},
  bridge:{id:4,title:'Починить мост',cost:120,desc:'Нужно 12 досок. По мосту сможем обменивать зерно на медную руду. Можно купить доски у местных плотников или дождаться своих.'}
 }
 function transact(v,k){
@@ -278,7 +343,7 @@ function dispatch(v,id,price){
 }
 function weeklyCosts(v){
  const f=v.finance,l=f.loan
- return workers(v).length*v.wage+(l?lenders[l.id].payment:0)+
+ return payroll(v).bill+(l?lenders[l.id].payment:0)+
   7*shops.reduce((s,p)=>s+(f[p.key]===1?p.reward:0),0)
 }
 function autoTrade(v){
@@ -345,3 +410,5 @@ function projection(v,reserve){
  return {cash:copy.cash,miss:copy.missed>v.missed||copy.finance.misses>before,food:copy.food}
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{initFinance,borrow,payDebt,priceAt,dispatch,autoTrade,toggleShop,fulfill,aid,projection,weeklyCosts})
+
+if(typeof module!=='undefined')Object.assign(module.exports,{initWork,payroll,weekOutput,duty,production,setRate,workers,crew})

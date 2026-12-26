@@ -90,7 +90,7 @@ function stats(){
  if(estimate.miss||v.cash<=30||v.finance.relief)actionRow('purse',estimate.miss?'Риск невыплаты':'Малая казна','Проверить бюджет',treasuryView)
  gauge('Доверие жителей',v.trust)
  foodSummary(v)
- actionRow(3,'Лесопилка',v.mill!==1?'Остановлена':workers(v).includes(3)?'Работает':'Нужна ставка от 20',()=>v.mill===1?manage():project('mill'))
+ actionRow(3,'Лесопилка',v.mill!==1?'Остановлена':duty(v,3)==='rest'?'Выходной':workers(v).includes(3)?'Работает':'Нужна ставка от 20',()=>v.mill===1?manage():project('mill'))
  actionRow('bridge','Мост',v.bridge===1?'Открыт · торговать':'Разрушен · нужен ремонт',()=>v.bridge===1?warehouse():project('bridge'))
  button('Амбар и торговля',warehouse,'primary')
  const row=lineText('','row')
@@ -160,28 +160,65 @@ function warehouse(){
  button('К состоянию',stats);button('К деревне',leaveTown,'plain')
 }
 const worksArt={mill:3,bridge:'bridge',fields:'fields'}
-function manage(){
- const v=town(),bill=workers(v).length*v.wage
+function rota(v,id,parent){
+ const row=lineText('','rota',parent)
+ lineText(villagers[id][0],'staffName',row)
+ for(let day=1;day<=7;day++){
+  const rest=duty(v,id,day)==='rest'
+  const cell=lineText(rest?'×':day,'shift'+(rest?' free':''),row)
+  cell.setAttribute('aria-label','День '+day+(rest?' · выходной':' · смена'))
+ }
+}
+function manage(candidate){
+ const v=town(),target=v.work.pending??v.wage
+ const wage=[15,20,25].includes(candidate)?candidate:target
+ const preview=wage!==target,policy={...v,wage}
+ const now=weekOutput(v,v.wage),plan=wage===v.wage?now:weekOutput(v,wage)
  boxMenu('Управление','Казна · '+v.cash+' мон.', 'chest')
+ $('article').refresh=()=>manage(wage)
  financeTabs(1)
- lineText('Ставка за неделю · в монетах','band')
+ lineText('Ставка · '+v.wage+' мон. за неделю','band')
  const row=lineText('','row rates')
- for(const [wage,tag] of [[15,'Экономия'],[20,'Советуем'],[25,'Щедро']]){
-  const b=button(String(wage),()=>{
-   if(wage!==v.wage){v.wage=wage;record(v,'Новая ставка · '+wage);persist();manage()}
-  },v.wage===wage?'primary':'',row)
-  b.setAttribute('aria-pressed',wage===v.wage)
+ for(const [rate,tag] of [[15,'Экономия'],[20,'Обычная'],[25,'Усиленная']]){
+  const b=button(String(rate),()=>manage(rate),wage===rate?'primary':'',row)
+  b.setAttribute('aria-pressed',wage===rate)
   lineText(tag,'tag',b)
  }
- tiles(['Работники',workers(v).length,'people'],['Через '+(7-v.days%7)+' дн.','−'+bill,'purse'])
- lineText(v.wage===15?'Останется только земледелец.':v.wage===20?'Все доступные работники согласны.':'Каждый получает на 5 монет больше нормы.',v.wage===15?'warn':'good')
- const details=document.createElement('details')
- details.innerHTML='<summary>Земельный сбор и риск невыплаты</summary>Сбор с семьи за неделю · '+v.finance.tax+' мон. Если на зарплаты не хватит денег, работники пропустят выплату, а доверие упадёт на 5.'
- $('article').append(details)
+ const card=lineText('','provisions shiftPlan')
+ const delay=v.days%7?7-v.days%7:0
+ lineText(wage===25?'5 смен · 2 выходных':'6 смен · 1 выходной','band',card)
+ if(wage!==v.wage&&delay)lineText('Ставка '+wage+' через '+delay+' дн.','good',card)
+ const split=lineText('','daily',card)
+ for(const [key,label,art] of [['food','Рационы','meal'],['grain','Зерно','sack'],['boards','Доски','boards']]){
+  const cell=lineText('','',split)
+  cell.append(stamp(art),document.createElement('br'),label)
+  lineText(plan[key]!==now[key]?now[key]+' → '+plan[key]:String(plan[key]),'number',cell)
+ }
+ lineText('За полную неделю · '+(now.bill!==plan.bill?now.bill+' → ':'')+plan.bill+' мон.','balance',card)
+ if(wage===15)lineText('Только Элара. Урожай за смену ниже нормы.','warn',card)
+ if(v.work.unpaid)lineText('После невыплаты допвыработка приостановлена до расчёта.','warn',card)
+ if(preview){
+  for(const id of workers(policy))rota(policy,id,card)
+  lineText('× — оплачиваемый выходной','caption',card)
+  const confirm=lineText('','row',card)
+  button('Отмена',()=>manage(),'',confirm)
+  button(v.work.pending&&wage===v.wage?'Снять указ':'Применить',()=>{
+   setRate(v,wage);persist();manage()
+  },'primary',confirm)
+  footer()
+  return
+ }
+ const info=document.createElement('details')
+ info.innerHTML='<summary>График · день '+(v.days%7+1)+' из 7</summary>'
+ $('article').append(info)
+ for(const id of workers(v))rota(v,id,info)
+ lineText('× — оплачиваемый выходной. В этот день работник ничего не производит.','hint',info)
+ lineText('Через '+(7-v.days%7)+' дн. выплата '+payroll(v).bill+' мон. График меняется в начале недели. Цеха оплачиваются отдельно.','hint',info)
+ if(v.work.pending)button('Отменить смену ставки',()=>{setRate(v,v.wage);persist();manage()},'',info)
  lineText('Работы в деревне','band')
  if(owned<0)lineText('Сначала построй свой дом.')
  else for(const [k,p] of Object.entries(projects)){
-  const benefit={fields:'+6 рационов в день',mill:'4 доски за смену',bridge:'Торговля · 12 досок'}
+  const benefit={fields:'Больше еды и зерно',mill:'Доски для строек',bridge:'Торговля · 12 досок'}
   actionRow(worksArt[k],p.title,v[k]===1?'Готово':p.cost+' мон. · '+benefit[k],()=>project(k)).disabled=v[k]===1
  }
  button('Дома и доходы',estateList)
@@ -226,8 +263,8 @@ function project(k){
   bridge:'Дайте мне доски и деньги на ремонт. Откроем дорогу к рудникам Каменного Лога!'
  }
  const terms={
-  fields:'+6 рационов и +2 мешка зерна в день',
-  mill:'2 бревна → 4 доски за смену. Заготовка 6 брёвен занимает день.'+(v.wage<20?' Подними ставку до 20.':''),
+  fields:'При ставке 20 за смену получим ещё 6 рационов и 2 мешка зерна.',
+  mill:(v.wage===25&&!v.work.unpaid?'2 бревна → 7 досок. Заготовка 8 брёвен за день.':'2 бревна → 5 досок за смену. Заготовка 6 брёвен занимает день.')+(v.wage<20?' Подними ставку до 20.':''),
   bridge:'Доски · '+v.boards+' из 12  ·  Зерно в обмен на руду'
  }
  const paper=receive(p.id,terms[k],speech[k],()=>project(k))
@@ -279,7 +316,13 @@ function resident(i,back=()=>roster()){
  }
  gauge("Репутация",p.rank)
  tiles(["Лично",p.money,"purse"],["Семья",v.funds[f],"chest"])
- lineText(workers(v).includes(i)?'Община платит '+v.wage+' в неделю. В семью идёт '+Math.round(v.wage*.7)+' мон.':([11,3].includes(i)&&v.wage<20?'Не принимает ставку ниже 20.':'Вне штата общины.'),'hint')
+ if(crew.includes(i)&&workers(v).includes(i)){
+  $('article').refresh=()=>resident(i,back)
+  lineText('Неделя · день '+(v.days%7+1)+' из 7','band')
+  rota(v,i,$('article'))
+  lineText('× — оплачиваемый выходной','caption')
+ }
+ lineText(workers(v).includes(i)?'Ближайшая выплата · '+payroll(v).pay[crew.indexOf(i)]+' мон. Семье достанется '+Math.round(payroll(v).pay[crew.indexOf(i)]*.7)+' мон.':([11,3].includes(i)&&v.wage<20?'Не принимает ставку ниже 20.':'Вне штата общины.'),'hint')
  button('Семья и бюджет',()=>roster(f))
  button('Показать дом',()=>{
   const [x,y]=residentHome(i);leaveTown();X=x;Y=y-28;z=1.6;draw()

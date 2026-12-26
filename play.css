@@ -155,3 +155,12 @@ main:not([hidden])+output.calendarNotice{display:none}
 .localBuy{margin-top:5px}
 .daily{font-size:clamp(12px,3.55vw,15px)}
 .book .stock{max-width:33%}
+.shiftPlan .daily .stamp{width:30px;height:30px}
+.shiftPlan .number{font-size:clamp(15px,4.6vw,19px);margin-top:4px}
+.shiftPlan .band{margin:0;justify-content:center}
+.shiftPlan .balance{font-size:14px}
+.rota{display:grid;grid-template-columns:30% repeat(7,1fr);align-items:center;gap:3px;margin:6px 0;font:600 13px system-ui}
+.staffName{text-align:left}
+.shift{background:#1b6453;color:#ffefce;border-radius:4px;text-align:center;padding:4px 0}
+.shift.free{background:#e8c695;color:#793721}
+.shiftPlan .row button{font-size:min(16px,4.6vw);padding-inline:3px}
