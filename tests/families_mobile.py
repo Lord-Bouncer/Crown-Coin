@@ -20,7 +20,7 @@ with sync_playwright() as pw:
   tap('Фэрроу');shot('book'+str(w))
   tap('На приём');t.evaluate('document.querySelector(".petition img").decode()');shot('case'+str(w))
   tap('Дать 24');tap('К деревне')
-  assert t.evaluate('town().accounts[0].debt===27&&town().cash===446')
+  assert t.evaluate('town().accounts[0].debt===27&&town().cash===448')
   t.reload();tap('Продолжить');days(7)
   assert t.evaluate('town().accounts[0].debt===24&&town().accounts[0].last.paid===3')
   hit('manage');tap('Обзор');tap('Семейные бюджеты');tap('Фэрроу')

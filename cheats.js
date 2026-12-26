@@ -36,7 +36,7 @@ function testPanel(){
  for(const n of [1,7,30])button('+'+n,()=>runCheat('Пропущено дней · '+n,(a,c)=>{
   for(let i=0;i<n;i++){
    advance(c,c.at,false,1)
-   nextDay(a,current.marta===-1,c.crown)
+   nextDay(a,current.marta===-1,c.crown,c)
   }
  }),'',row)
  lineText('Еда, зарплаты и события учитываются даже на паузе.','hint')

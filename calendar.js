@@ -45,7 +45,7 @@ function treatHero(t){
  t.wallet=Math.max(0,t.wallet-6)
  t.treatmentEnd=daysDone(t)+14
 }
-function advance(t,now,away,extraDays=0){
+function advance(t,now,away,extraDays=0,afterDay){
  const dt=Math.max(0,now-t.at)
  t.at=now
  const start=daysDone(t),before=t.paid
@@ -55,6 +55,7 @@ function advance(t,now,away,extraDays=0){
  for(let d=start+1;d<=end;d++){
   if(d%30===0)council(t.crown,d/30)
   if(d%WEEK===0)pay(t)
+  afterDay?.()
  }
  const changes=census(end).filter(([,s],i)=>s!==census(start)[i][1])
  return {days:end-start,income:t.paid-before,changes,capped:away&&dt>MAX_AWAY}

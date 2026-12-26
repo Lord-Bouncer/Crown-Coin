@@ -20,7 +20,7 @@ function createVillage(sold){
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validLand(v)&&validGrowth(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===households(v)&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===population(v)&&v.people.every(p=>p&&naturalNumber(p.spent??0)&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -102,7 +102,7 @@ function weekOutput(v,wage){
  }
  return totals
 }
-function nextDay(v,reserve=false,crown){
+function nextDay(v,reserve=false,crown,personal){
  const f=initFinance(v)
  initHomes(v);initWork(v);initHealth(v)
  v.days++
@@ -130,6 +130,7 @@ function nextDay(v,reserve=false,crown){
    if(v.driver===1&&!v.debt&&share)v.people[13].rank=Math.min(100,v.people[13].rank+5)
    record(v,'Vladi · фрахт 8, в казну '+share)
   }
+  if(personal)collectPersonal(v,personal)
   foodAccounts(v,reserve)
   const taxes=v.funds.map((n,i)=>Math.min(f.tax,Math.max(0,n-(reserve&&i===0?5:0))))
   const tax=taxes.reduce((a,b)=>a+b,0)
@@ -154,6 +155,8 @@ function nextDay(v,reserve=false,crown){
   }
  }
  payDebt(v,crown)
+ serviceDay(v)
+ if(v.days%7===0)schoolWeek(v)
  healthDay(v)
  arrivalDay(v)
  landDay(v)
@@ -362,7 +365,7 @@ function dispatch(v,id,price){
 }
 function weeklyCosts(v){
  const f=v.finance,l=f.loan
- return payroll(v).bill+(l?lenders[l.id].payment:0)+
+ return payroll(v).bill+serviceBill(v)+(l?lenders[l.id].payment:0)+
   7*shops.reduce((s,p)=>s+(f[p.key]===1?p.reward:0),0)
 }
 function autoTrade(v){
@@ -698,6 +701,7 @@ function landDeal(v,i,action){
  const q=ventures[i],p=land.parcels[i]
  if(!q)return false
  const j=q.family
+ if(p.mine)return false
  if(action==='decline'&&p.closed&&p.again<=v.days){
   p.again=v.days+14;record(v,q.name+' · отказ в помощи на 14 дней');return true
  }
@@ -745,10 +749,10 @@ function settleShops(v){
  for(const i of [0,1].map(k=>(v.days/7+k)%2)){
   const q=ventures[i],p=v.land.parcels[i],j=q.family
   if(!p.mode||p.until||p.closed)continue
-  const ill=patient(v,q.owner)
+  const ill=!p.mine&&patient(v,q.owner)
   let local=0
   if(!ill)budgets.forEach((n,buyer)=>{
-   if(j===buyer)return
+   if(!p.mine&&j===buyer)return
    const amount=Math.min(n,2)
    budgets[buyer]-=amount;local+=amount
    v.accounts[buyer].last.local+=amount
@@ -761,10 +765,173 @@ function settleShops(v){
   const profit=Math.max(0,balance-16)
   p.float=balance-profit;p.closed=p.float===0
   p.last={local,foreign,cost,rent,profit}
-  v.cash+=rent;v.funds[j]+=profit
+  v.cash+=rent
+  if(p.mine){p.proceeds+=profit;continue}
+  v.funds[j]+=profit
   v.accounts[j].last.shop=profit
   v.accounts[j].last.end+=profit;v.accounts[j].start+=profit
   if(p.closed)record(v,q.name+' · закончились оборотные средства')
  }
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{initLand,landDeal,canApply,landBill,ventures})
+
+// Municipal contracts run in seven-day periods from the hiring date.
+const services=[
+ {name:'Государственная школа',role:'Учитель',cost:65,boards:6,x:-347,y:-60,art:6,info:'Бесплатно для семей. За 4 недели занятий каждый ученик получает +1 к навыку до 5.'},
+ {name:'Сторожевой пост',role:'Начальник стражи',cost:45,boards:4,x:-474,y:-122,art:4,info:'Патруль возвращает 1 доверие за неделю, пока доверие ниже 80.'},
+ {name:'Таможня',role:'Таможенник',cost:90,boards:8,x:365,y:-70,art:7,info:'С открытым мостом проезжие купцы платят пошлины раз в неделю.'}
+]
+const applicants=[1,12,16,17,22]
+function validService(v){
+ if(v.service===undefined)return true
+ const a=v.service
+ return Array.isArray(a)&&a.length===services.length&&a.every((p,i)=>p===null||
+  p&&[p.ready,p.due,p.weeks].every(naturalNumber)&&typeof p.leave==='boolean'&&
+  (p.id===-1?!p.due&&!p.leave:applicants.includes(p.id)&&p.id<population(v)&&p.ready<=v.days&&p.due>0&&p.due<=v.days+7&&a.findIndex(q=>q?.id===p.id)===i))
+}
+function investCash(v,t,n){
+ if(!naturalNumber(n)||!n||t.wallet<n||!naturalNumber(v.cash+n))return false
+ t.wallet-=n;v.cash+=n;record(v,'Личный взнос старосты +'+n)
+ return true
+}
+function buildService(v,i){
+ const s=services[i]
+ if(!s||v.service?.[i]||v.cash<s.cost||v.boards<s.boards)return false
+ v.service??=services.map(()=>null)
+ v.cash-=s.cost;v.boards-=s.boards
+ v.service[i]={ready:v.days+3,id:-1,due:0,leave:false,weeks:0}
+ record(v,s.name+' · стройка −'+s.cost+' мон. и '+s.boards+' досок')
+ return true
+}
+function salary(v,id){return 10+2*v.people[id].skill}
+function serviceBill(v){
+ return (v.service||[]).reduce((n,p)=>p&&p.id>=0?n+salary(v,p.id):n,0)
+}
+function canRecruit(v,id){
+ return applicants.includes(id)&&id<population(v)&&!patient(v,id)&&!v.service?.some(p=>p?.id===id)
+}
+function recruit(v,i,id){
+ const p=v.service?.[i]
+ if(!p||p.id!==-1||p.ready>v.days||!canRecruit(v,id))return false
+ p.id=id;p.due=v.days+7
+ record(v,services[i].role+' · '+villagers[id][0]+' · '+salary(v,id)+' мон./нед.')
+ return true
+}
+function schoolAge(id,days){
+ const age=({5:12*360-25,8:18*360-55,2:2*360-9})[id]+days
+ return age>=6*360&&age<18*360
+}
+function serviceDay(v){
+ v.service?.forEach((p,i)=>{
+  if(!p)return
+  const s=services[i]
+  if(v.days===p.ready)record(v,s.name+' · открыта вакансия')
+  if(p.id<0||p.due>v.days)return
+  const pay=salary(v,p.id)
+  if(v.cash<pay){
+   if(v.days===p.due){v.missed++;record(v,s.name+' · долг по зарплате '+pay)}
+   return
+  }
+  v.cash-=pay;give(v,p.id,pay)
+  record(v,s.role+' · '+villagers[p.id][0]+' −'+pay)
+  if(!patient(v,p.id)){
+   p.weeks++
+   if(i===1&&v.trust<80){v.trust++;record(v,'Патруль · доверие +1')}
+   if(i===2&&v.bridge===1){
+    const duty=12+3*v.people[p.id].skill
+    v.cash+=duty;record(v,'Пошлины на тракте +'+duty)
+   }
+  }else record(v,s.name+' · оплаченный больничный')
+  if(p.leave){p.id=-1;p.due=0;p.leave=false}
+  else p.due=v.days+7
+ })
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{investCash,buildService,recruit,serviceBill,services})
+
+// Ownership transfer includes working capital. Never draw from the public treasury.
+function validBusinesses(v){
+ const a=v.academy
+ return naturalNumber(v.personalDue??0)&&naturalNumber(v.lastPersonal??0)&&(a===undefined||a&&Number.isInteger(a.owner)&&a.owner>=-2&&a.owner<households(v)&&
+ [a.cash,a.ready,a.last].every(naturalNumber)&&a.ready<=v.days+3)&&
+ (v.lessons===undefined||Array.isArray(v.lessons)&&v.lessons.length===3&&v.lessons.every(n=>naturalNumber(n)&&n<4))&&
+ (v.land?.parcels??[]).every(p=>p.mine===undefined||p.mine===true&&p.mode&&!p.until&&naturalNumber(p.proceeds))
+}
+function foundSchool(v,j){
+ if(v.academy||!Number.isInteger(j)||j< -1||j>=households(v))return false
+ if(j>=0){
+  if(v.funds[j]<120||v.accounts[j].debt)return false
+  v.funds[j]-=90
+ }
+ v.academy={owner:j,cash:40,ready:v.days+3,last:0}
+ record(v,'Частная школа · '+(j<0?'Дом Астервейн':families[j])+' вложил 90 мон.')
+ return true
+}
+function enterprise(v,i){return i===2?v.academy:v.land?.parcels[i]}
+function buyPrice(v,i){
+ const p=enterprise(v,i)
+ if(!p)return 0
+ if(i===2)return p.ready<=v.days&&p.owner!==-2?60+p.cash:0
+ return p.mode&&!p.until&&!p.mine?30+p.float+(p.mode===2?ventures[i].price:0):0
+}
+function acquire(v,t,i,quote){
+ const price=buyPrice(v,i),p=enterprise(v,i)
+ if(!price||quote!==price||t.wallet<price)return false
+ const seller=i===2?p.owner:ventures[i].family
+ if(seller>=0)v.funds[seller]+=price
+ t.wallet-=price
+ if(i===2)p.owner=-2
+ else{p.mine=true;p.proceeds=0;p.last=null}
+ record(v,'Личная покупка · '+(i===2?'Частная школа':ventures[i].name)+' −'+price)
+ return true
+}
+function businessTransfer(v,t,i,collect){
+ const p=enterprise(v,i)
+ if(!p||!(i===2?p.owner===-2:p.mine))return false
+ const n=collect?(i===2?Math.max(0,p.cash-8):p.proceeds):(i===2?Math.max(0,40-p.cash):16-p.float)
+ if(!n||(!collect&&t.wallet<n))return false
+ t.wallet+=collect?n:-n
+ if(i===2)p.cash+=collect?-n:n
+ else if(collect)p.proceeds=0
+ else{p.float=16;p.closed=false}
+ record(v,(collect?'В кошелёк +':'Из кошелька −')+n+' · '+(i===2?'Частная школа':ventures[i].name))
+ return true
+}
+function schoolChoice(v,id){
+ if(!schoolAge(id,v.days))return ''
+ const j=villagers[id][1],a=v.academy,p=v.service?.[0]
+ if(a&&a.ready<=v.days&&a.cash>=8&&!v.accounts[j].debt&&v.funds[j]>=40)return 'Частная школа'
+ if(p&&p.id>=0&&p.due>v.days&&!patient(v,p.id))return 'Государственная школа'
+ return 'Нет места'
+}
+function schoolWeek(v){
+ const a=v.academy
+ if(!a&&!v.service?.[0])return
+ const places=[2,5,8].map(id=>schoolChoice(v,id))
+ if(a&&a.ready<=v.days){
+  a.last=0
+  if(a.cash>=8)a.cash-=8
+ }
+ v.lessons??=[0,0,0]
+ ;[2,5,8].forEach((id,k)=>{
+  const school=places[k]
+  if(!school||school==='Нет места')return
+  const paid=school==='Частная школа'
+  if(paid){v.funds[villagers[id][1]]-=10;a.cash+=10;a.last+=10}
+  v.lessons[k]+=paid?2:1
+  if(v.lessons[k]>=4){
+   v.lessons[k]-=4
+   if(v.people[id].skill<5){v.people[id].skill++;record(v,school+' · '+villagers[id][0]+' · навык +1')}
+  }
+ })
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{acquire,buyPrice,foundSchool,businessTransfer,schoolChoice})
+function businessCount(v){
+ return (v.academy?.owner===-2?1:0)+(v.land?.parcels.filter(p=>p.mine).length??0)
+}
+function ownedLandTax(v){return v.land?.parcels.filter(p=>p.mine&&p.mode===2).length??0}
+function collectPersonal(v,t){
+ const tax=v.finance.tax+businessCount(v)+ownedLandTax(v)+(v.personalDue||0)
+ const n=Math.min(t.wallet,tax)
+ t.wallet-=n;v.cash+=n;v.personalDue=tax-n;v.lastPersonal=n
+ record(v,'Староста · налоги +'+n+(v.personalDue?' · остаток '+v.personalDue:''))
+}

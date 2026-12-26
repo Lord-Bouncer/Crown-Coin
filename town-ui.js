@@ -95,7 +95,7 @@ function stats(){
  const v=town()
  boxMenu('Состояние',current.village+' · День '+(daysDone(current.clock)+1))
  $('article').refresh=stats
- tiles(['Жители',population(v),'people'],['Дома',households(v)+(owned>=0?1:0)+(current.marta>=0?1:0),1],['Казна',v.cash,'chest'],['В штате',workers(v).length,3])
+ tiles(['Жители',population(v),'people'],['Дома',households(v)+(owned>=0?1:0)+(current.marta>=0?1:0),1],['Казна',v.cash,'chest'],['В штате',workers(v).length+(v.service?.filter(p=>p?.id>=0).length??0),3])
  const estimate=nextWeek()
  if(estimate.miss||v.cash<=30||v.finance.relief)actionRow('purse',estimate.miss?'Риск невыплаты':'Малая казна','Проверить бюджет',treasuryView)
  gauge('Доверие жителей',v.trust)
@@ -191,6 +191,7 @@ function manage(candidate){
  boxMenu('Зарплаты','Казна · '+v.cash+' мон.', 'chest',economy)
  $('article').refresh=()=>manage(wage)
  financeTabs(1)
+ button('Оклады госслужбы',civilList)
  lineText('Ставка · '+v.wage+' мон. за неделю','band')
  const row=lineText('','row rates')
  for(const [rate,tag] of [[15,'Экономия'],[20,'Обычная'],[25,'Усиленная']]){
@@ -234,6 +235,8 @@ function manage(candidate){
 function territories(){
  const v=town()
  boxMenu('Земли',current.village,1)
+ button('Государственные здания',civilList,'primary')
+ button('Образование',schools)
  $('article').refresh=territories
  growthLink()
  landLink()
@@ -310,6 +313,8 @@ function face(i){
  return portrait({...defaults,sex:+[2,4,6,8,9,11,15,17,18,21].includes(i),style:(i*5)%3,hair:i%4,skin:(i+1)%3,coat:(i*3)%4})
 }
 function job(i){
+ const post=town().service?.findIndex(p=>p?.id===i)
+ if(post>=0)return services[post].role
  const child=villagers[i][4]
  return child===undefined?villagers[i][2]:census(daysDone(current.clock))[child][1]
 }
@@ -341,6 +346,7 @@ function resident(i,back=()=>roster()){
  const ill=patient(v,i)
  if(ill)actionRow('medicine',ailments[ill.type],'До выздоровления '+ill.left+' дн.',healthView)
  if(i===9)healthLink()
+ if(schoolAge(i,v.days))lineText(schoolChoice(v,i),'band')
  if(i===18||i===20)lineText((i===18?'Сады · +3 рациона':'Лес · +1 бревно')+' в день без болезни','good')
  gauge("Навык",p.skill,5)
  if(i===13){
@@ -356,7 +362,9 @@ function resident(i,back=()=>roster()){
   rota(v,i,$('article'))
   lineText('× — оплачиваемый выходной','caption')
  }
- lineText(workers(v).includes(i)?'Ближайшая выплата · '+payroll(v).pay[crew.indexOf(i)]+' мон. Семье достанется '+Math.round(payroll(v).pay[crew.indexOf(i)]*.7)+' мон.':([11,3].includes(i)&&v.wage<20?'Не принимает ставку ниже 20.':'Вне штата общины.'),'hint')
+ const post=v.service?.findIndex(q=>q?.id===i)
+ if(post>=0)button(services[post].name+' · '+salary(v,i)+' мон./нед.',()=>civilView(post))
+ else lineText(workers(v).includes(i)?'Ближайшая выплата · '+payroll(v).pay[crew.indexOf(i)]+' мон. Семье достанется '+Math.round(payroll(v).pay[crew.indexOf(i)]*.7)+' мон.':([11,3].includes(i)&&v.wage<20?'Не принимает ставку ниже 20.':'Вне штата общины.'),'hint')
  button('Семья и бюджет',()=>roster(f))
  button('Показать дом',()=>{
   const [x,y]=residentHome(i);leaveTown();X=x;Y=y-28;z=1.6;draw()

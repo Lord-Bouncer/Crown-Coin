@@ -25,8 +25,10 @@ function addBack(back){
 function heroView(){
  boxMenu(current.name+' '+current.surname,'Староста · '+saveName(current))
  $('.mast .stamp').replaceWith(portrait(current))
+ personalTabs(0)
  const t=current.clock
  tiles(['Личные деньги',t.wallet,'purse'],['Жалованье',onPayroll(t)?'12 / нед.':'—','chest'])
+ button('Внести в казну',()=>contribute(heroView),'primary')
  actionRow(0,'Король Эдрик','Жалованье и решения',kingMenu)
  actionRow(1,'Мой дом',owned>=0?streets[owned]:'Выбрать участок',()=>{leaveTown();center()})
  button('Календарь',timeMenu)
@@ -38,7 +40,7 @@ function heroView(){
 // Track every movement of treasury cash on a simulation copy, including multiple
 // payments on the same day. The real save and the crown's account are untouched.
 function nextWeek(){
- const v=JSON.parse(JSON.stringify(town())),crown={...current.clock.crown}
+ const v=JSON.parse(JSON.stringify(town())),clock=JSON.parse(JSON.stringify(current.clock))
  let cash=v.cash,income=0,cost=0,hunger=0
  const missed=v.missed,late=v.finance.misses
  Object.defineProperty(v,'cash',{enumerable:true,get:()=>cash,set:n=>{
@@ -47,7 +49,8 @@ function nextWeek(){
   cash=n
  }})
  for(let i=1;i<=7;i++){
-  nextDay(v,current.marta===-1,crown)
+  advance(clock,clock.at,false,1)
+  nextDay(v,current.marta===-1,clock.crown,clock)
   if(!hunger&&v.unfed)hunger=i
  }
  return {income,cost,cash,hunger,food:v.food,miss:v.missed>missed||v.finance.misses>late}
@@ -55,6 +58,7 @@ function nextWeek(){
 function counsel(){
  const v=town(),f=nextWeek(),h=v.health
  if(f.hunger)return ['Голод через '+f.hunger+' дн. Нужна еда.','К амбару',warehouse]
+ if(v.service?.some(p=>p?.id>=0&&p.due<=v.days))return ['Есть долг по жалованью. Служба приостановлена.','К штату',civilList]
  if(f.miss)return ['На этой неделе не хватит денег на выплаты.','В казну',treasuryView]
  if(h.patients.some(p=>!p.care&&p.left>2)){
   if(!h.level)return ['Болеют жители. Сильвэн может открыть лечебницу.','К лекарю',healthView]
@@ -88,6 +92,7 @@ function office(){
   ribbon.prepend(artwork('office',100,87,224,210))
  }
  const grid=lineText('','departments')
+ button('Госслужба · здания и найм',civilList,'primary')
  const list=[['Обзор',stats],['Экономика',economy],['Жители',()=>roster()],['Земли',territories],['Цеха',shopsView],['Торговля',()=>marketView()],['Амбар',warehouse],['Здоровье',healthView],['Прошения',inbox]]
  list.forEach(([name,open],i)=>{
   const b=button(name,open,'department',grid)
@@ -125,6 +130,11 @@ function economy(){
  const total=lineText('Итого','band',box)
  lineText(signedAmount(f.cash-v.cash),f.cash<v.cash?'warn':'good',total)
  if(f.miss)lineText('Риск пропуска выплаты','warn',box)
+ const actions=lineText('','row')
+ button('Внести в казну',()=>contribute(economy),'primary',actions)
+ button('Госслужба',civilList,'',actions)
+ if(serviceBill(v))lineText('Оклады учреждений · '+serviceBill(v)+' мон./нед.','hint')
+ actionRow('purse','Мои владения','Личный бизнес и налоги',portfolio)
  const entries=[['Налоги',treasuryView,816],['Цены на товары',()=>marketView(),960],['Земля и аренда',territories,1103],['Частные лавки',landView,1252]]
  for(const [title,open,y] of entries){
   const row=button(title,open,'work budgetRow')

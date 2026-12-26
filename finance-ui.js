@@ -24,7 +24,7 @@ function treasuryView(){
  const v=town(),f=v.finance,l=f.loan,estimate=nextWeek()
  financeHead('Налоги и займы','purse',2)
  $('article').refresh=treasuryView
- tiles(['Через 7 дн.',estimate.cash,'chest'],['Зарплаты','−'+payroll(v).bill,'people'])
+ tiles(['Через 7 дн.',estimate.cash,'chest'],['Зарплаты','−'+(payroll(v).bill+serviceBill(v)),'people'])
  if(estimate.miss)lineText('В ближайшие 7 дней не хватит денег на выплату.','warn')
  if(v.mill===1&&!f.auto&&estimate.cash<v.cash)actionRow(3,'Продажа излишков','Настроить запас досок',autoView)
  const details=document.createElement('details')

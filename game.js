@@ -226,7 +226,8 @@ function draw(){
    ctx.drawImage(tile,o.x-o.w*.5,o.y-o.w*1.23,o.w*tile.width/px,o.w*tile.height/px)
   }else{
    ctx.imageSmoothingQuality='high'
-   sprite(o)
+   if(o.t===11)drawService(ctx,o.civil,o.x,o.y,o.w,o.building)
+   else sprite(o)
    if(o.store!==undefined&&!o.building)awning(o)
   }
  }
@@ -267,6 +268,7 @@ function tap(a,b){
  }
  focus=objects.slice().reverse().find(o=>o.name&&Math.abs(x-o.x)<o.w*.46&&y<o.y&&y>o.y-o.w*(o.t===9?.48:.88))
  if(focus&&owned>=0){
+  if(focus.t===11){const i=focus.civil;focus=null;if(i===3)enterpriseView(2);else civilView(i);return}
   if(focus.t===10){focus=null;healthView();return}
   if(focus.t===5||focus.t===9){focus=null;warehouse();return}
   if(focus.t===3){focus=null;if(town().mill===1)warehouse();else project('mill');return}

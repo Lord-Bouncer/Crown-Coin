@@ -58,7 +58,7 @@ function landCases(list){
  const v=town()
  v.land.parcels.forEach((p,i)=>{
   const q=ventures[i],item={id:q.owner,title:q.name+(p.closed?' · Помощь':' · Земля')}
-  if(canApply(v,i)||(p.closed&&p.again<=v.days))list.push({...item,pending:true,open:()=>storeHearing(i)})
+  if(!p.mine&&(canApply(v,i)||(p.closed&&p.again<=v.days)))list.push({...item,pending:true,open:()=>storeHearing(i)})
   else if(p.mode||p.again>v.days)list.push({...item,pending:false,result:storeStatus(i)})
  })
 }
@@ -70,6 +70,7 @@ function landLink(){
 }
 function storeStatus(i){
  const v=town(),p=v.land.parcels[i],q=ventures[i]
+ if(p.mine)return p.closed?'Твоя лавка · нужен капитал':'Твоя лавка · прибыль '+p.proceeds+' мон.'
  if(p.until)return 'Стройка · ещё '+(p.until-v.days)+' дн.'
  if(p.closed)return p.again>v.days?'Закрыта · отказ на '+(p.again-v.days)+' дн.':'Закрыта · нужна помощь'
  if(p.mode)return p.mode===2?'Земля семьи '+families[q.family]:'Аренда · '+q.rent+' мон. в неделю'
@@ -110,9 +111,11 @@ function openStore(i){
 }
 function storeView(i){
  const v=town(),p=v.land.parcels[i],q=ventures[i],j=q.family,l=p.last
+ if(p.mine)return enterpriseView(i)
  boxMenu(q.name,q.lot+' · '+families[j],i?'herbs':'tools',landView)
  $('article').refresh=()=>storeView(i)
  lineText(storeStatus(i),p.closed?'warn':'band')
+ if(buyPrice(v,i))button('Личный выкуп',()=>enterpriseView(i))
  if((p.closed&&p.again<=v.days)||canApply(v,i))button('На приём',()=>storeHearing(i),'primary')
  if(p.mode){
   tiles(['В лавке',p.float+' / 16','purse'],['Семья',v.funds[j],'chest'])

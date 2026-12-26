@@ -22,9 +22,8 @@ function clockLabel(t){
 function tick(away=false,save=false,skipTown=false){
  if(!running)return
  const now=Date.now(),t=current.clock
- const report=advance(t,now,away)
+ const report=advance(t,now,away,0,()=>{if(!skipTown&&current.home>=0)nextDay(current.town,current.marta===-1,t.crown,t)})
  if(!skipTown&&report.days&&current.home>=0){
-  for(let i=0;i<report.days;i++)nextDay(current.town,current.marta===-1,current.clock.crown)
   updateTown();draw()
   if(!screenBox.hidden&&$("article")?.refresh){
    const at=screenBox.scrollTop

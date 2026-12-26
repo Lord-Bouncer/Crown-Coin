@@ -1,0 +1,46 @@
+from playwright.sync_api import sync_playwright
+import sys
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ for w,h in [(360,780),(320,568),(412,915),(780,360)]:
+  t=b.new_page(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,device_scale_factor=2.75,ignore_https_errors=True)
+  errors=[]
+  t.set_default_timeout(30000);t.on('pageerror',lambda e: (errors.append(e),print(e,flush=True)));t.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8215');t.wait_for_function('ready')
+  def tap(s):t.locator('article button:visible').filter(has_text=s).last.tap()
+  def hit(s):t.locator('#'+s).tap()
+  def shot(s):t.screenshot(path='/tmp/'+s+'.png',scale='css')
+  def days(n):t.evaluate(f'current.clock.at-={n}*DAY;tick(false,true)')
+  tap('Новая игра');tap('Стать старостой')
+  t.touchscreen.tap(*t.evaluate('[W/2+(plots[0][0]-X)*z,H/2+(plots[0][1]-14-Y)*z]'))
+  hit('action')
+  assert t.evaluate('owned===0')
+  hit('speed')
+  hit('funds');tap('Внести в казну')
+  field=t.locator('article input')
+  for bad in ['0','26','3.5','-1','1e1']:
+   field.fill(bad);assert t.locator('article button.primary').is_disabled()
+  field.fill('17');tap('Внести 17')
+  assert t.evaluate('town().cash===517&&current.clock.wallet===8')
+  t.reload();tap('Продолжить')
+  assert t.evaluate('town().cash===517&&current.clock.wallet===8')
+  hit('hero');tap('Внести в казну');tap('Все');tap('Внести 8')
+  assert t.evaluate('town().cash===525&&current.clock.wallet===0')
+  t.locator('.dismiss').tap()
+  t.evaluate('town().boards=24')
+  hit('manage');tap('Госслужба');tap('Государственная школа');tap('Построить')
+  t.evaluate('for(let i=0;i<3;i++)nextDay(town(),true);updateTown();draw();civilView(0)')
+  shot('hire'+str(w))
+  tap('Вэллис');tap('Нанять');tap('Показать на карте')
+  shot('school'+str(w))
+  t.touchscreen.tap(w/2,h/2)
+  assert t.locator('.mast h2').inner_text()=='Государственная школа'
+  t.reload();tap('Продолжить')
+  assert t.evaluate('town().service[0].id===17&&valid(current)')
+  hit('manage');tap('Госслужба');shot('staff'+str(w))
+  tap('Образование');tap('Одобрить · дом');t.locator('.dismiss').tap()
+  t.evaluate('current.clock.wallet=180;for(let i=0;i<3;i++)nextDay(town(),true);updateTown();persist()')
+  hit('hero');tap('Мои владения');shot('portfolio'+str(w));tap('Частная школа');tap('Купить за личные')
+  assert t.evaluate('current.clock.wallet===80&&town().academy.owner===-2')
+  t.reload();tap('Продолжить');assert t.evaluate('town().academy.owner===-2&&valid(current)')
+  assert not errors,errors
+  print(w,'OK',flush=True)
