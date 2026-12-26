@@ -84,7 +84,7 @@ function drawPlan(){
  ctx.save()
  for(const [i,b] of blocks.entries()){
   const a=d.sites.find(o=>o.id===i)
-  const c=a?(a.kind===6||a.kind>=11||a.leases.some(l=>l.mode===3)?'#2767b6':'#b43724'):b.outer&&!d.expanded?'#744b9d':b.wood&&!d.cleared.includes(i)?'#d39c13':'#086a40'
+  const c=a?(a.kind===6||a.kind>=11||familyOwned(a)?'#2767b6':'#b43724'):b.outer&&!d.expanded?'#744b9d':b.wood&&!d.cleared.includes(i)?'#d39c13':'#086a40'
   ctx.fillStyle=c+'66';ctx.fillRect(b.x-56,b.y-108,112,112)
   ctx.strokeStyle='#fff7bd70';ctx.lineWidth=1
   for(let k=0;k<5;k++){
@@ -183,9 +183,15 @@ function personalBuild(){
  }
  button('Мои владения',portfolio)
 }
+function siteStatus(v,a){
+ if(a.upgrade!==undefined)return 'Расширение до '+plans14[a.upgrade].cap+' мест · '+(a.ready-v.days)+' дн.'
+ if(a.ready>v.days)return 'До открытия · '+(a.ready-v.days)+' дн.'
+ if(familyOwned(a))return families[a.leases[0].j]+' · '+(a.leases[0].mode===2?'ипотека':'в собственности')
+ return plans14[a.kind].cap?'Свободно мест · '+capacity(a):'Готово'
+}
 function siteRow(a){
  const s=plans14[a.kind]
- const b=actionRow(1,s.name+' · '+address(a),a.ready>town().days?'Ещё '+(a.ready-town().days)+' дн.':s.cap?'Свободно мест · '+capacity(a):'Готово',()=>siteDetails(a))
+ const b=actionRow(1,s.name+' · '+address(a),siteStatus(town(),a),()=>siteDetails(a))
  b.firstChild.replaceWith(siteIcon(a.kind))
 }
 function siteIcon(k){
@@ -210,7 +216,7 @@ function siteDetails(a){
   if(a.id!==-1)return showAddress(a)
   leaveTown();[X,Y]=k===10?[226,94]:servicePoint(k-7);Y-=40;z=1.5;draw()
  })
- if(a.ready>v.days){lineText('До открытия · '+(a.ready-v.days)+' дн.','band');return}
+ if(a.ready>v.days){lineText(siteStatus(v,a),'band');if(a.upgrade===undefined)return}
  if(k===5){
   lineText('Аванс за 7 дней. Мастер открывает вторую бригаду. Стройки на день быстрее, новое муниципальное жильё дешевле на 10%.','hint')
   if(d.master<0){
@@ -226,14 +232,17 @@ function siteDetails(a){
   }
  }
  if(s.cap){
-  lineText('Места · '+(s.cap-capacity(a))+' из '+s.cap,'band')
+  gauge('Занято мест',s.cap-capacity(a),s.cap)
   for(const l of a.leases){
    lineText(families[l.j]+' · '+leaseTypes[l.mode],'band')
    lineText('Внесено '+l.paid+' · долг '+l.left+' · просрочено '+l.late,'hint')
    if((l.rate||l.late)&&l.mode!==3)lineText('Платёж '+(l.rate+l.late)+' через '+(l.due-v.days)+' дн.','hint')
    if(l.end)lineText('До возвращения домой · '+(l.end-v.days)+' дн.','hint')
   }
-  if(capacity(a)>0)button('К прошениям о жилье',housingList,'primary')
+  if(a.upgrade!==undefined)return
+  if(familyOwned(a)){lineText('Дом закреплён за семьёй. Подселение и перестройка недоступны.','hint');return}
+  if(vacancies(v,a)>0)button('К прошениям о жилье',housingList,'primary')
+  if(k<4)button('Расширить дом',()=>expansionMenu(a))
  }
  if(k>=7&&k<=9)button('Сотрудники',()=>civilView(k-7),'primary')
  if(k===10)button('К лекарю',healthView)
@@ -256,7 +265,7 @@ function housingList(){
  boxMenu('Жилищный фонд',v.cash+' мон. · '+v.boards+' досок',1,construction)
  $('article').refresh=housingList
 
- tiles(['Свободно мест',homes.reduce((n,a)=>n+(a.ready<=v.days?capacity(a):0),0),1],['В очереди',d.queue.filter(j=>needsHouse(v,j)).length,'people'])
+ tiles(['Свободно мест',homes.reduce((n,a)=>n+vacancies(v,a),0),1],['В очереди',d.queue.filter(j=>needsHouse(v,j)).length,'people'])
  const row=lineText('','row financeTabs')
  button('Строить',housingCatalog,'primary',row)
  button('Отчёт',housingReport,'',row)
@@ -318,4 +327,42 @@ function leaseView(j,a,mode=0,deposit=0,weeks=14,interest=0){
  }else lineText(['Бесплатное проживание без передачи собственности.','Семья вносит 2 монеты в неделю.','','Дом сразу переходит семье.','Бесплатно на 28 дней, затем семья вернётся домой.'][mode],'band')
  if(mode!==3)lineText('Казна платит за содержание 1 мон./нед.','hint')
  button('Подписать договор',()=>commitDeal(()=>houseContract(v,a,j,mode,deposit,weeks,interest),housingList),'primary').disabled=deposit>(incoming?20:v.funds[j])
+}
+
+function expansionMenu(a){
+ const v=town(),before=plans14[a.kind]
+ if(!expansionQuote(v,a,a.kind+1))return siteDetails(a)
+ boxMenu('Расширение',address(a),1,()=>siteDetails(a))
+ $('article').refresh=()=>expansionMenu(a)
+ $('.mast .stamp').replaceWith(siteIcon(a.kind))
+ lineText(before.name+' · '+before.cap+' мест','band')
+ lineText('Жильцы остаются. Договоры и платежи сохраняются. Новые семьи смогут въехать после окончания работ.','hint')
+ for(let k=a.kind+1;k<=4;k++){
+  const q=expansionQuote(v,a,k)
+  const b=actionRow(1,plans14[k].name+' · мест +'+q.extra,q.cost+' мон. · '+q.boards+' дос. · '+q.days+' дн.',()=>expansionConfirm(a,k))
+  b.firstChild.replaceWith(siteIcon(k))
+ }
+ lineText('Казна · '+v.cash+' мон.   Склад · '+v.boards+' дос.','band')
+ lineText('Цена равна разнице в стоимости зданий.'+(builder(v)?' Учтена скидка артели 10%.':''),'hint')
+}
+function expansionConfirm(a,k){
+ const v=town(),q=expansionQuote(v,a,k)
+ if(!q)return siteDetails(a)
+ boxMenu(plans14[k].name,address(a),1,()=>expansionMenu(a))
+ $('.mast .stamp').replaceWith(siteIcon(k))
+ $('article').refresh=()=>expansionConfirm(a,k)
+ $('article').classList.add('expansionQuote')
+ tiles(['Мест сейчас',plans14[a.kind].cap,1],['После работ',plans14[k].cap,1])
+ document.querySelectorAll('.tiles .stamp').forEach((el,i)=>el.replaceWith(siteIcon(i?k:a.kind)))
+ lineText('Смета · '+q.days+' дн.','band')
+ for(const [name,n,cost] of [['Казна',v.cash,q.cost],['Доски',v.boards,q.boards]]){
+  lineText(name+' · '+n+' − '+cost+' = '+(n-cost),n<cost?'warn':'line')
+ }
+ lineText('Ресурсы спишутся сразу. Отменить работы нельзя.','hint')
+ for(const p of q.problems)lineText(p,'warn')
+ button('Начать расширение',()=>commitDeal(()=>{
+  const now=expansionQuote(v,a,k)
+  return now&&now.cost===q.cost&&now.days===q.days&&expandHome(v,a,k)
+ },()=>siteDetails(a)),'primary').disabled=!!q.problems.length
+
 }

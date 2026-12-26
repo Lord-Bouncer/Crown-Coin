@@ -974,12 +974,37 @@ function validDistrict(v){
    familiesSeen.add(l.j);used+=familySize[l.j]
   }
   if(used>plans14[a.kind].cap)return false
+  if(familyOwned(a)&&(a.leases.length!==1||a.kind>2))return false
+  if(a.upgrade!==undefined&&(!Number.isInteger(a.upgrade)||a.upgrade<=a.kind||a.upgrade>4||a.ready<=v.days||familyOwned(a)))return false
  }
  return d.master===-1||types.has(5)&&naturalNumber(d.renew)
 }
 function siteOf(v,kind){return v.district?.sites.find(a=>a.kind===kind)}
 function tenancy(v,j){return v.district?.sites.find(a=>a.leases.some(l=>l.j===j))}
 function capacity(a){return plans14[a.kind].cap-a.leases.reduce((n,l)=>n+familySize[l.j],0)}
+function familyOwned(a){return a.leases.some(l=>l.mode===2||l.mode===3)}
+function vacancies(v,a){return a.ready>v.days||familyOwned(a)?0:capacity(a)}
+function expansionQuote(v,a,target){
+ if(!v.district?.sites.includes(a)||a.ready>v.days||familyOwned(a)||
+    !Number.isInteger(target)||target<=a.kind||target>4)return null
+ const before=plans14[a.kind],after=plans14[target],crew=builder(v)
+ const cost=Math.ceil((after.cost-before.cost)*(crew ? .9 : 1))
+ const boards=after.boards-before.boards,days=Math.max(1,after.days-before.days+1-(crew?1:0))
+ const busy=v.district.sites.filter(o=>o.ready>v.days).map(o=>o.ready-v.days).sort((a,b)=>a-b)
+ const problems=[]
+ if(busy.length>=(crew?2:1))problems.push('Бригада занята ещё '+busy[busy.length-(crew?2:1)]+' дн.')
+ if(cost>v.cash)problems.push('Не хватает монет · '+(cost-v.cash))
+ if(boards>v.boards)problems.push('Не хватает досок · '+(boards-v.boards))
+ return {cost,boards,days,extra:after.cap-before.cap,problems}
+}
+function expandHome(v,a,target){
+ const q=expansionQuote(v,a,target)
+ if(!q||q.problems.length)return false
+ v.cash-=q.cost;v.boards-=q.boards
+ a.upgrade=target;a.ready=v.days+q.days
+ housingRecord(v,address(a)+' · расширение · −'+q.cost+' мон. · −'+q.boards+' дос.')
+ return true
+}
 function address(a){if(a.id===-1)return 'Старая деревня';const b=blocks[a.id];return b.street+', '+(a.id%10+1)}
 function builder(v){return v.district?.master>=0&&!patient(v,v.district.master)}
 function estimateSite(v,kind,id,move){
@@ -1056,8 +1081,7 @@ function needsHouse(v,j){
  return !(v.district?.refused?.[j]>v.days)&&j>=0&&j<households(v)&&!tenancy(v,j)&&!v.buildUntil[j]&&v.homes[j]===0&&v.funds[j]<25
 }
 function canHouse(v,a,j){
- return v.district?.sites.includes(a)&&a.ready<=v.days&&capacity(a)>=familySize[j]&&
- !a.leases.some(l=>l.mode===2||l.mode===3)&&needsHouse(v,j)
+ return v.district?.sites.includes(a)&&needsHouse(v,j)&&vacancies(v,a)>=familySize[j]
 }
 function houseContract(v,a,j,mode,deposit=0,weeks=14,interest=0){
  if(!canHouse(v,a,j)||!Number.isInteger(mode)||!leaseTypes[mode])return false
@@ -1091,7 +1115,10 @@ function districtDay(v){
   else{d.master=-1;record(v,'Артель · нет средств на следующий договор')}
  }
  for(const a of d.sites){
-  if(a.ready===v.days)record(v,plans14[a.kind].name+' · готово · '+address(a))
+  if(a.upgrade!==undefined&&a.ready<=v.days){
+   a.kind=a.upgrade;delete a.upgrade
+   housingRecord(v,address(a)+' · расширение завершено · '+plans14[a.kind].cap+' мест')
+  }else if(a.ready===v.days)record(v,plans14[a.kind].name+' · готово · '+address(a))
   for(const l of [...a.leases]){
    if(l.end&&v.days>=l.end){
     a.leases.splice(a.leases.indexOf(l),1);housingRecord(v,families[l.j]+' · срок истёк, возврат домой');continue
@@ -1113,4 +1140,4 @@ function districtDay(v){
   }
  }
 }
-if(typeof module!=='undefined')Object.assign(module.exports,{district,blocks,placeSite,houseContract,demolish,estimateSite,capacity,siteOf})
+if(typeof module!=='undefined')Object.assign(module.exports,{district,blocks,placeSite,houseContract,demolish,estimateSite,capacity,siteOf,expansionQuote,expandHome,vacancies})
