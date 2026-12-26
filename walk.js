@@ -91,6 +91,7 @@ function drawWalkers(reset=false){
  visiblePeople=[]
  for(let n=0;n<18;n++){
   const i=(n+13)%18
+  if(patient(town(),i))continue
   if(i===2&&job(i)==='младенец')continue
   if(night&&![12,16,15,0,14,13].includes(i))continue
   const p=position(i,t,town().bridge===1)

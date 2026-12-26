@@ -76,7 +76,7 @@ add(3,mill.x,mill.y,mill.w,'Лесопилка','Колесо остановил
 add(5,207,-20,96,'Амбар','Продовольствия хватит на 14 дней.')
 add(8,201,-231,80,'Рунный камень','В бороздках камня мерцает голубой свет.')
 ;[[-160,-124],[143,-108],[-208,-6],[-139,94],[139,94]].forEach(([x,y],i)=>add(1,x,y,93,'Дом семьи '+families[i],'Частное владение · участок занят',1+i%2))
-for(const [x,y,t] of [[-98,-181,6],[82,-193,7],[155,-201,6],[-308,114,6],[264,89,6],[-50,233,7],[196,235,7]])add(t,x,y,84)
+for(const [x,y,t] of [[-98,-181,6],[82,-193,7],[155,-201,6],[-308,114,6],[300,83,6],[-50,233,7],[196,235,7]])add(t,x,y,84)
 for(let y=-690;y<730;y+=46)for(let x=-700;x<740;x+=57){
  let a=x+rnd()*52,b=y+rnd()*39
  if((Math.abs(a)<304&&b>-218&&b<370)||Math.abs(b-river(a))<70||Math.abs(Math.abs(a/2)-Math.abs(b))<59||Math.abs(a)<35||rnd()<.27)continue
@@ -121,6 +121,8 @@ function resize(){
  }
  draw()
 }
+const clinicArt=new Image()
+clinicArt.src='clinic.png'
 const dwellings=new Image(),homeShade=document.createElement('canvas')
 dwellings.src='houses.png'
 const homeRects=[[10,12,405,375],[423,11,401,375],[830,12,413,375],
@@ -141,6 +143,11 @@ function prepareForest(){
 }
 const terrainContext=ctx
 function sprite({t,x,y,w,level=1,facade,building},maskOnly=false,ctx=terrainContext){
+ if(t===10){
+  const sx=level===1?48:645,sy=level===1?80:0
+  ctx.drawImage(clinicArt,sx,sy,level===1?528:608,level===1?515:610,x-w/2,y-w,w,w)
+  return
+ }
  const custom=facade!==undefined
  const source=custom?dwellings:atlas,shadow=custom?homeShade:shade
  const variants=appearances[t]
@@ -257,6 +264,7 @@ function tap(a,b){
  }
  focus=objects.slice().reverse().find(o=>o.name&&Math.abs(x-o.x)<o.w*.46&&y<o.y&&y>o.y-o.w*(o.t===9?.48:.88))
  if(focus&&owned>=0){
+  if(focus.t===10){focus=null;healthView();return}
   if(focus.t===5||focus.t===9){focus=null;warehouse();return}
   if(focus.t===3){focus=null;if(town().mill===1)warehouse();else project('mill');return}
   if(focus.t===1&&focus.name==='Старый дом Фэрроу'){
@@ -310,7 +318,7 @@ onresize=resize
 const wheat=new Image(),shade=document.createElement('canvas')
 atlas.src='village.png'
 wheat.src='wheat.png'
-Promise.all([atlas.decode(),wheat.decode(),dwellings.decode()]).then(()=>{
+Promise.all([atlas.decode(),wheat.decode(),dwellings.decode(),clinicArt.decode()]).then(()=>{
  for(const [image,silhouette] of [[atlas,shade],[dwellings,homeShade]]){
  silhouette.width=image.width;silhouette.height=image.height
  const mask=silhouette.getContext('2d')

@@ -4,6 +4,14 @@ function lineText(str,kind='line',parent=$('article')){
  const el=document.createElement('div');el.className=kind;el.textContent=str;parent.append(el);return el
 }
 function stamp(id){
+ const medical=['clinic','hospital','herbs','medicine'].indexOf(id)
+ if(medical>=0){
+  const art=document.createElement('span')
+  art.className='stamp craftArt'
+  art.style.backgroundImage='url(clinic.png)'
+  art.style.backgroundPosition=(medical%2?'right':'left')+' '+(medical>1?'bottom':'top')
+  return art
+ }
  const slot=['oven','forge','meal','sack'].indexOf(id)
  if(slot>=0){
   const art=document.createElement('span')
@@ -89,8 +97,9 @@ function stats(){
  const estimate=projection(v,current.marta===-1)
  if(estimate.miss||v.cash<=30||v.finance.relief)actionRow('purse',estimate.miss?'Риск невыплаты':'Малая казна','Проверить бюджет',treasuryView)
  gauge('Доверие жителей',v.trust)
+ healthLink()
  foodSummary(v)
- actionRow(3,'Лесопилка',v.mill!==1?'Остановлена':duty(v,3)==='rest'?'Выходной':workers(v).includes(3)?'Работает':'Нужна ставка от 20',()=>v.mill===1?manage():project('mill'))
+ actionRow(3,'Лесопилка',v.mill!==1?'Остановлена':patient(v,3)?'Больничный':duty(v,3)==='rest'?'Выходной':workers(v).includes(3)?'Работает':'Нужна ставка от 20',()=>v.mill===1?manage():project('mill'))
  actionRow('bridge','Мост',v.bridge===1?'Открыт · торговать':'Разрушен · нужен ремонт',()=>v.bridge===1?warehouse():project('bridge'))
  button('Амбар и торговля',warehouse,'primary')
  const row=lineText('','row')
@@ -164,7 +173,7 @@ function rota(v,id,parent){
  const row=lineText('','rota',parent)
  lineText(villagers[id][0],'staffName',row)
  for(let day=1;day<=7;day++){
-  const rest=duty(v,id,day)==='rest'
+  const rest=restDays[id][0]===day||v.wage===25&&restDays[id][1]===day
   const cell=lineText(rest?'×':day,'shift'+(rest?' free':''),row)
   cell.setAttribute('aria-label','День '+day+(rest?' · выходной':' · смена'))
  }
@@ -215,6 +224,7 @@ function manage(candidate){
  lineText('× — оплачиваемый выходной. В этот день работник ничего не производит.','hint',info)
  lineText('Через '+(7-v.days%7)+' дн. выплата '+payroll(v).bill+' мон. График меняется в начале недели. Цеха оплачиваются отдельно.','hint',info)
  if(v.work.pending)button('Отменить смену ставки',()=>{setRate(v,v.wage);persist();manage()},'',info)
+ healthLink()
  lineText('Работы в деревне','band')
  if(owned<0)lineText('Сначала построй свой дом.')
  else for(const [k,p] of Object.entries(projects)){
@@ -231,6 +241,11 @@ function visitor(i,thumb=false){
  const el=document.createElement('div')
  el.className=thumb?'cameo':'scene'
  el.setAttribute('role','img');el.setAttribute('aria-label',villagers[i][0])
+ if(i===9){
+  if(!thumb){const img=new Image();img.src='healer.png';img.alt='Сильвэн';return img}
+  el.style.backgroundImage='url(healer.png)';el.style.backgroundSize='320% auto';el.style.backgroundPosition='50% 12%'
+  return el
+ }
  if(i===0&&!thumb){const img=new Image();img.src='marta.png?v=002b';img.alt='Эйлин';return img}
  if(i===0)el.style.backgroundImage='url(marta.png?v=002b)'
  else{
@@ -279,7 +294,7 @@ function project(k){
  },'',row).title='Доверие снизится на 2'
 }
 function face(i){
- if(i===0||i in seats)return visitor(i,true)
+ if(i===0||i===9||i in seats)return visitor(i,true)
  return portrait({...defaults,sex:+[2,4,6,8,9,11,15,17].includes(i),style:(i*5)%3,hair:i%4,skin:(i+1)%3,coat:(i*3)%4})
 }
 function job(i){
@@ -297,7 +312,7 @@ function roster(family=-1){
   lineText(f+" · "+town().funds[j]+" мон.","band")
   villagers.forEach(([name,id],i)=>{
    if(id!==j)return
-   const b=button(name+' · '+job(i),()=>resident(i,()=>roster(j)),'entry')
+   const b=button(name+' · '+(patient(town(),i)?'Больничный':job(i)),()=>resident(i,()=>roster(j)),'entry')
    b.prepend(face(i))
   })
  })
@@ -309,6 +324,9 @@ function resident(i,back=()=>roster()){
  boxMenu(name,families[f]+' · '+job(i))
  $(".mast .stamp").replaceWith(face(i))
  lineText(trait,"hint")
+ const ill=patient(v,i)
+ if(ill)actionRow('medicine',ailments[ill.type],'До выздоровления '+ill.left+' дн.',healthView)
+ if(i===9)healthLink()
  gauge("Навык",p.skill,5)
  if(i===13){
   lineText(['Нет упряжи','Долг общине · '+v.debt,'Арендует упряжь общины','В помощи отказано'][v.driver])

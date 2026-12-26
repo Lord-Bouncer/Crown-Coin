@@ -13,12 +13,12 @@ function createVillage(sold){
   funds:[sold?7:12,28,21,32,19],people:villagers.map((v,i)=>({
    skill:1+Math.floor(Math.random()*5),rank:45+Math.floor(Math.random()*31),money:v[4]===undefined?5+i%7:0
   })),events:['Стартовая казна 500 · включая помощь короны 492']}
- initHomes(v);initFinance(v);initWork(v);return v
+ initHomes(v);initFinance(v);initWork(v);initHealth(v);return v
 }
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===5&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===18&&v.people.every(p=>p&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -66,7 +66,7 @@ function payroll(v,days=7-v.days%7){
  return {pay,bill:pay.reduce((a,b)=>a+b,0)}
 }
 function duty(v,id,day=v.days%7+1){
- if(!workers(v).includes(id))return 'off'
+ if(!workers(v).includes(id)||patient(v,id))return 'off'
  const [normal,extra]=restDays[id]
  if(day===normal||v.wage===25&&day===extra)return 'rest'
  return v.wage===25&&!v.work?.unpaid?'extra':v.wage===15?'low':'normal'
@@ -100,7 +100,7 @@ function weekOutput(v,wage){
 }
 function nextDay(v,reserve=false,crown){
  const f=initFinance(v)
- initHomes(v);initWork(v)
+ initHomes(v);initWork(v);initHealth(v)
  v.days++
  housingDay(v)
  businessDay(v)
@@ -118,7 +118,7 @@ function nextDay(v,reserve=false,crown){
  for(const id of workers(v))v.work.earned[crew.indexOf(id)]+=v.wage
  if(v.order>0&&--v.order===0){v.ore+=6;record(v,'Доставка из Каменного Лога · +6 медной руды')}
  if(v.days%7===0){
-  if(v.bridge===1&&[1,2].includes(v.driver)){
+  if(v.bridge===1&&!patient(v,13)&&[1,2].includes(v.driver)){
    const share=v.driver===1?Math.min(v.debt,4):2
    if(v.driver===1)v.debt-=share
    v.cash+=share;give(v,13,8-share)
@@ -146,6 +146,7 @@ function nextDay(v,reserve=false,crown){
   }
  }
  payDebt(v,crown)
+ healthDay(v)
  autoTrade(v)
  return output
 }
@@ -191,7 +192,7 @@ function helpDriver(v,plan){
 const trades=['Пошив одежды','Столярные изделия','Глиняная посуда','Кузнечные работы','Рыбный промысел']
 function workshop(v,j){
  const id=[0,4,7,10,14][j],skill=v.people[id].skill
- const gross=9+skill*2+(v.bridge===1?4:0)
+ const gross=9+skill*2+(v.bridge===1?4:0)-(patient(v,id)?4:0)
  const costs=[4,5,5,6,5][j]
  return {gross,costs,net:gross-costs}
 }
@@ -375,6 +376,7 @@ function businessDay(v){
 }
 function reasonIdle(v,p){
  if(v.finance[p.key]!==1)return 'Остановлена'
+ if(patient(v,p.id))return 'Больничный'
  if(v.cash<p.reward)return 'Нет денег на смену'
  if(p.key==='oven')return v.grain<2?'Нужно зерно':v.food>=108?'Запас полон':''
  return v.ore<2?'Нужна руда':!v.logs?'Нужны брёвна':''
@@ -412,3 +414,83 @@ function projection(v,reserve){
 if(typeof module!=='undefined')Object.assign(module.exports,{initFinance,borrow,payDebt,priceAt,dispatch,autoTrade,toggleShop,fulfill,aid,projection,weeklyCosts})
 
 if(typeof module!=='undefined')Object.assign(module.exports,{initWork,payroll,weekOutput,duty,production,setRate,workers,crew})
+
+// Village health is advanced after shifts. The next day is the first absence.
+function initHealth(v){
+ return v.health??={level:0,herbs:4,medicine:1,auto:false,patients:[],next:v.days+3,incidents:0,
+  recovered:0,treated:0,declined:false,lastGather:v.days}
+}
+function validHealth(v){
+ const h=v.health
+ if(h===undefined)return true
+ return !!h&&[0,1,2].includes(h.level)&&[h.herbs,h.medicine,h.next,h.incidents,h.recovered,h.treated,h.lastGather].every(naturalNumber)&&
+ h.herbs<=12&&h.medicine<=12&&h.lastGather<=v.days&&h.next>v.days&&typeof h.auto==='boolean'&&typeof h.declined==='boolean'&&
+ Array.isArray(h.patients)&&h.patients.length<=18&&h.patients.every(p=>p&&naturalNumber(p.id)&&p.id<18&&p.id!==9&&
+ [0,1,2].includes(p.type)&&naturalNumber(p.left)&&p.left>0&&p.left<=9&&typeof p.care==='boolean')&&
+ new Set(h.patients.map(p=>p.id)).size===h.patients.length&&occupied(h)<=h.level
+}
+function patient(v,id){return v.health?.patients.find(p=>p.id===id)}
+function occupied(h){return h.patients.filter(p=>p.care).length}
+const ailments=['Простуда','Травма','Лихорадка']
+function clinicAction(v,action,id){
+ const h=v.health
+ if(action==='build'||action==='expand'){
+  const upgrade=action==='expand',cash=upgrade?60:48,boards=upgrade?8:6
+  if(h.level!==Number(upgrade)||v.cash<cash||v.boards<boards||upgrade&&v.finance.tools<2)return false
+  v.cash-=cash;give(v,4,cash);v.boards-=boards
+  if(upgrade)v.finance.tools-=2
+  h.level++;h.declined=false
+  record(v,(upgrade?'Второе место':'Открыта лечебница')+' · −'+cash+' мон.')
+  return true
+ }
+ if(action==='decline'&&!h.level&&!h.declined){h.declined=true;record(v,'Лечебница · отказ');return true}
+ if(!h.level)return false
+ if(action==='auto'){h.auto=!h.auto;return true}
+ if(action==='brew'&&h.herbs>=2&&v.cash>=3&&h.medicine<12){
+  h.herbs-=2;h.medicine++;v.cash-=3;give(v,9,3)
+  record(v,'Сильвэн · приготовлено лекарство −3 мон.');return true
+ }
+ if(action==='treat'){
+  const p=patient(v,id)
+  if(!p||p.care||p.left<=2||!h.medicine||occupied(h)>=h.level)return false
+  h.medicine--;h.treated++;p.care=true;p.left=2
+  record(v,villagers[id][0]+' · лечение, осталось 2 дня')
+  return true
+ }
+ return false
+}
+function healthDay(v){
+ const h=v.health
+ h.patients=h.patients.filter(p=>{
+  if(--p.left)return true
+  h.recovered++
+  if(p.care)v.trust=Math.min(100,v.trust+1)
+  record(v,villagers[p.id][0]+' · снова в строю'+(p.care?' · доверие +1':''))
+  return false
+ })
+ if(v.days-h.lastGather>=3){
+  h.lastGather=v.days
+  if(h.level)h.herbs=Math.min(12,h.herbs+1)
+ }
+ if(v.days>=h.next){
+  const n=h.incidents++,winter=v.days%360>=270
+  const gap=v.unfed?6:winter?10:14
+  h.next=v.days+gap
+  const count=n%4===0||v.unfed?2:1
+  for(let i=0;i<count;i++){
+   // Deterministic rotation keeps forecasts identical after a reload.
+   const pool=[5,14,3,7,11,15,13,6,16,1,8,10,12,17,4,0,2]
+   const id=pool[(n*5+i)%pool.length]
+   if(patient(v,id))continue
+   const type=v.unfed?2:[3,4,10,13,16].includes(id)?1:winter?2:0
+   const left=[6,8,9][type]
+   h.patients.push({id,type,left,care:false})
+   record(v,villagers[id][0]+' · '+ailments[type]+', отдых '+left+' дн.')
+  }
+ }
+ if(h.auto&&h.level){
+  const queue=h.patients.filter(p=>!p.care&&p.left>2).sort((a,b)=>b.left-a.left)
+  for(const p of queue)clinicAction(v,'treat',p.id)
+ }
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{initHealth,healthDay,clinicAction,patient,occupied})

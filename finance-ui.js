@@ -147,6 +147,7 @@ function commissionView(){
 }
 function workshopState(v,id){
  const p=shops[id],f=v.finance,oven=id===0
+ if(patient(v,p.id))return ['Больничный','Мастер восстанавливается.','К лекарю',healthView]
  if(oven&&v.food>=108)return ['Еды достаточно','Печём, когда еды меньше чем на 6 дней. Сейчас запас на '+Math.floor(v.food/18)+' дн.']
  const need=oven&&v.grain<2?1:!oven&&v.ore<2?4:!oven&&!v.logs?3:null
  if(need!==null){

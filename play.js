@@ -44,7 +44,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.7c</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.8</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+g.village,()=>resume(g),'primary')
  button('Новая игра',()=>creator(),g?'':'primary')
@@ -64,7 +64,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.7c</small><p>Казна и торговые пути</p><p>В управлении открой «Казну» для налогов и займов. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.8</small><p>Здоровье и труд</p><p>В «Указах» сравни графики и выработку за неделю. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -95,7 +95,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.7c.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.8.');file.value=''}
  }
  button('Загрузить из файла',()=>file.click())
  button('Назад',mainMenu,'plain')
@@ -163,7 +163,7 @@ function activate(g){
  current.town??=createVillage(g.marta>=0)
  initHomes(current.town)
  initFinance(current.town)
- initWork(current.town)
+ initWork(current.town);initHealth(current.town)
  current.town.events=current.town.events.map(e=>e.replace("· Марта ·","· Эйлин ·").replace("Семья Лесниковых","Семья Торнвуд"))
  beginTime(firstVillage)
  updateTown();center();persist()
@@ -182,6 +182,9 @@ function updateTown(){
   active.facade=facadeFor(j,town().homes[j])
   active.building=town().buildUntil[j]>0
  })
+ const h=town().health
+ if(h.level)add(10,226,94,h.level===1?77:91,'Лечебница','Лекарь Сильвэн',h.level)
+ $('#stats').classList.toggle('ill',h.patients.some(p=>!p.care))
  objects.sort((a,b)=>a.y-b.y)
  const treasury=$('#chest').parentElement
  treasury.lastChild.nodeValue=current.town.cash>=10000?Math.floor(current.town.cash/1000)+'т':String(current.town.cash)
@@ -257,6 +260,10 @@ function petitions(){
    list.push({id,title:name+' · Перестройка',pending:false,result})
   }
  })
+ if(current.home>=0){
+  const h=town().health
+  list.push({id:9,title:'Сильвэн · Лечебница',pending:!h.level&&!h.declined,result:h.level?'Лечебница открыта':'Отказано',open:healerRequest})
+ }
  return list
 }
 function refreshInbox(){

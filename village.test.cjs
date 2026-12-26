@@ -29,7 +29,7 @@ for(const plan of [1,2,3]){
  const before=wealth()
  for(let i=0;i<15;i++)nextDay(v,true)
  const profits=v.funds.reduce((s,_,j)=>s+workshop(v,j).net,0)
- assert.equal(wealth(),before+(plan===3?0:24)+3*profits)
+ assert.equal(wealth(),before+(plan===3?0:24)+3*profits-4) // Келлан пропустил заказы первой недели.
  assert.equal(v.debt,0)
  assert.equal(v.funds[0],6+3*workshop(v,0).net)
  assert(validVillage(JSON.parse(JSON.stringify(v))))
