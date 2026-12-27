@@ -39,8 +39,14 @@ with sync_playwright() as pw:
   t.evaluate("selectParcel(7,true)")
   nxt.tap();check(12)
   t.evaluate("town().boards=0;selectParcel(12,true)")
-  assert t.locator('#parcelBox .primary').is_disabled()
   assert 'Не хватает досок · 8' in t.locator('#parcelBox').inner_text()
+  assert 'Доски за 48' in t.locator('#parcelBox .primary').inner_text()
+  before=t.evaluate("JSON.stringify(town())")
+  hit('parcelBox .primary')
+  assert 'Купить и строить' in t.locator('#parcelBox .primary').inner_text()
+  hit('parcelBox .row button:first-child')
+  assert t.evaluate("JSON.stringify(town())")==before
+  check(12)
   if w==320:
    t.set_viewport_size({'width':568,'height':320});t.wait_for_function('W===568');check(12)
   hit('parcelBox .row button:first-child')
