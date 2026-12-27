@@ -118,6 +118,7 @@ function storeView(i){
  boxMenu(q.name,storeAddress(i)+' · '+families[j],i?'herbs':'tools',landView)
  $('article').refresh=()=>storeView(i)
  lineText(storeStatus(i),p.closed?'warn':'band')
+ if(localOffer(v,i).max)button(i?'Купить лекарства':'Купить доски',()=>orderLocal(localGoods[i].key,()=>storeView(i)),'primary')
  if(buyPrice(v,i))button('Личный выкуп',()=>enterpriseView(i))
  if((p.closed&&p.again<=v.days)||canApply(v,i))button('На приём',()=>storeHearing(i),'primary')
  if(p.mode){

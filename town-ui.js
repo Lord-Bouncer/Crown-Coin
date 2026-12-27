@@ -166,7 +166,7 @@ function warehouse(){
  lineText('Сырьё и товары','band')
  tiles(['Зерно',v.grain,'sack'],['Брёвна',v.logs,3],['Доски',v.boards,'boards'],['Руда',v.ore,8],['Инструменты',v.finance.tools,'tools'])
  $('.tiles').lastElementChild.classList.add('wideTile')
- if(v.bridge!==1&&v.boards<12)button('Купить 12 досок · 72 мон.',()=>execute('boards',warehouse)).disabled=v.cash<72
+ actionRow('sack','Местный рынок',v.bridge!==1&&v.boards<12?'До ремонта моста нужно досок · '+(12-v.boards):'Еда и доски в нужном количестве',()=>localMarket(warehouse))
  lineText(v.finance.caravan?'Текущая поставка':'Обмен · Каменный Лог','band')
  if(v.finance.caravan||v.order)shipmentInfo(warehouse)
  else deliveryReceipt()

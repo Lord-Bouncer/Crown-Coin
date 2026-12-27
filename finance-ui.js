@@ -84,6 +84,7 @@ function marketView(east=false){
  financeHead('Рынок',5,3)
  $('article').refresh=()=>marketView(east)
  shipmentInfo(()=>marketView(east))
+ actionRow('sack','Местный рынок','Еда, доски и лекарства без ожидания',()=>localMarket(()=>marketView(east)))
  const row=lineText('','row')
  button('Авто · '+(f.auto?'вкл':'выкл'),autoView,f.auto?'primary':'',row)
  button('Заказ короны',commissionView,'',row)

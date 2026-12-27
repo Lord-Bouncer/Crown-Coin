@@ -52,6 +52,7 @@ function healthView(){
   lineText('Аптека Сильвэн','band')
   lineText('1 пучок трав каждые 3 дня · запас до 12','hint')
   button('Сварить · 2 травы и 3 мон.',()=>careAction('brew'),'primary').disabled=h.medicine>=12||v.cash<3||h.herbs<2
+  if(localOffer(v,1).max)button('Купить лекарства · 8 мон./шт.',()=>orderLocal('medicine',healthView))
   if(h.herbs<2)lineText('Следующий сбор через '+(3-v.days+h.lastGather)+' дн.','hint')
   if(v.cash<3)lineText('Нужно 3 монеты на работу Сильвэн.','warn')
   button('Автолечение · '+(h.auto?'вкл':'выкл'),()=>careAction('auto'))

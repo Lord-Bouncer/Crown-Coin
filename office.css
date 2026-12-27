@@ -187,3 +187,17 @@ body.placing #parcelBox{max-height:calc(100dvh - 12px);overflow-y:auto}
 .guide details[open] summary{color:#174f42}
 .guideText{border-top:1px solid #b88952;padding:9px 10px 12px;font:calc(var(--font) - 2px)/1.45 system-ui}
 main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;color:#742810;border:1px solid #d59b48;border-radius:8px;text-align:left;font:15px/1.35 system-ui}
+.book .quantity{margin:8px auto 12px;max-width:320px;justify-content:center;text-align:center;font:bold 20px Georgia}
+.book .quantity button{flex:0 0 56px;font-size:23px;margin:0;height:48px}
+.book .orderShortcuts button{font-size:clamp(15px,4vw,17px)}
+@media(min-width:530px) and (max-height:480px){
+ main.book:has(.orderForm){padding-bottom:5px}
+ main.book:has(.orderForm)~#dock{display:none}
+ .book article.orderForm{width:min(100%,760px);display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+ .orderForm .mast{grid-column:1/-1;margin-bottom:4px}
+ .orderForm .band,.orderForm .good,.orderForm .warn,.orderForm .hint{margin:4px 0;font-size:15px;line-height:1.2}
+ .orderForm .tiles{margin:4px 0}
+ .orderForm .tile{padding:4px}
+ .orderForm .quantity{margin:4px auto 8px}
+ .book .orderBill button{margin-top:4px}
+}

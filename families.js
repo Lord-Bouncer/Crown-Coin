@@ -41,6 +41,7 @@ function familyBook(j,back=budgets){
   b.firstChild.replaceWith(siteIcon(home.kind))
   if(paid)lineText('С начала недели за жильё внесено '+paid+' мон.','hint')
  }
+ if(a.orders)lineText("От заказов общины на этой неделе +"+a.orders+" мон.","good")
  const ledger=lineText('','houseLedger')
  function entry(label,n){
   const row=lineText(label,'band',ledger)
@@ -51,7 +52,7 @@ function familyBook(j,back=budgets){
  if(l){
   entry('Прошлая неделя',l.end-l.start)
   entry('Промысел',l.profit)
-  const other=housingKeys.reduce((n,k)=>n+(l[k]??0),0)-(l.shop??0)+(l.upkeep??0)+(l.extras??0)+l.end-l.start-l.profit-l.sales+l.food+l.tax+l.paid+l.goods+l.invest
+  const other=housingKeys.reduce((n,k)=>n+(l[k]??0),0)-(l.orders??0)-(l.shop??0)+(l.upkeep??0)+(l.extras??0)+l.end-l.start-l.profit-l.sales+l.food+l.tax+l.paid+l.goods+l.invest
   if(other)entry('Зарплаты и прочее',other)
   if(l.sales)entry('Продажи соседям',l.sales)
   entry('Еда · '+l.meals+' рац.',-l.food)
@@ -61,6 +62,7 @@ function familyBook(j,back=budgets){
   if(l.mortgagePaid)entry('Ипотека',-l.mortgagePaid)
   if(l.rentPaid)entry('Аренда',-l.rentPaid)
   if(l.upkeep)entry('Содержание дома',-l.upkeep)
+  if(l.orders)entry("Заказы общины",l.orders)
   if(l.shop)entry('Доход лавки',l.shop)
   if(l.local)entry('В местных лавках',-l.local)
   if(l.extras>(l.local??0))entry('У купцов',-(l.extras-(l.local??0)))

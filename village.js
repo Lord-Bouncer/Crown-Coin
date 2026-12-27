@@ -552,7 +552,7 @@ const housingKeys=['landPaid','downPayment','rentPaid','mortgagePaid']
 function validAccounts(v){
  if(v.accounts===undefined)return true
  return Array.isArray(v.accounts)&&v.accounts.length===households(v)&&v.accounts.every((a,j)=>a&&
-  housingKeys.every(k=>naturalNumber(a[k]??0)&&naturalNumber(a.last?.[k]??0))&&
+  naturalNumber(a.orders??0)&&naturalNumber(a.last?.orders??0)&&housingKeys.every(k=>naturalNumber(a[k]??0)&&naturalNumber(a.last?.[k]??0))&&
   ['start','rations','shares','level','debt','again','result'].every(k=>naturalNumber(a[k]))&&
   a.rations<=familySize[j]*7&&a.shares<=a.level&&a.level<=2&&a.debt<=27&&a.result<=3&&
   (a.last===null||a.last&&naturalNumber(a.last.local??0)&&naturalNumber(a.last.shop??0)&&naturalNumber(a.last.upkeep??0)&&naturalNumber(a.last.extras??0)&&['start','end','meals','food','bill','tax','paid','goods','sales','invest','profit'].every(k=>naturalNumber(a.last[k]))))
@@ -569,6 +569,7 @@ function foodAccounts(v,reserve){
  v.accounts.forEach((a,j)=>{
   const bill=Math.floor(a.rations*2/7),food=Math.min(bill,spendable(v,j,reserve))
   a.last={local:0,shop:0,start:a.start,end:0,meals:a.rations,food,bill,tax:0,paid:0,goods:0,sales:0,invest:0,profit:workshop(v,j).net}
+  a.last.orders=a.orders??0;a.orders=0
   for(const key of housingKeys){a.last[key]=a[key]??0;a[key]=0}
   v.funds[j]-=food
   // Prepared meals are paid to the miller, baker and grocer personally.
@@ -702,7 +703,7 @@ function validLand(v){
  const land=v.land
  if(land===undefined)return true
  return !!land&&(land.swap===undefined||typeof land.swap==='boolean')&&typeof land.open==='boolean'&&Array.isArray(land.parcels)&&land.parcels.length===2&&
- land.parcels.every((p,i)=>p&&[0,1,2].includes(p.mode)&&typeof p.closed==='boolean'&&
+ land.parcels.every((p,i)=>p&&validCounter(v,p,i)&&[0,1,2].includes(p.mode)&&typeof p.closed==='boolean'&&
  naturalNumber(p.float)&&p.float<=16&&(!p.mode||p.closed===(p.float===0))&&naturalNumber(p.again)&&naturalNumber(p.until)&&
  (!p.mode?!p.until&&!p.closed&&!p.float&&!p.last:land.open&&(!p.until||(!p.closed&&p.until>v.days&&p.until<=v.days+ventures[i].days)))&&
  (p.last===null||p.last&&['local','foreign','rent','cost','profit'].every(k=>naturalNumber(p.last[k]))))
@@ -1249,3 +1250,70 @@ function activeWorks(v){
  return jobs.sort((a,b)=>a.due-b.due)
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{activeWorks})
+
+// Orders paid by the village are separate from weekly household purchases.
+const localGoods=[
+ {key:'boards',name:'Доски',icon:'boards',price:5,limit:12},
+ {key:'medicine',name:'Лекарства',icon:'medicine',price:8,limit:3}
+]
+function validCounter(v,p,i){
+ const c=p.counter
+ return c===undefined||!!(p.mode&&!p.until&&c&&naturalNumber(c.week)&&c.week<=Math.floor(v.days/7)&&
+  naturalNumber(c.sold)&&c.sold<=localGoods[i].limit)
+}
+function localOffer(v,i){
+ const item=localGoods[i],p=v.land?.parcels[i],q=ventures[i],week=Math.floor(v.days/7)
+ const sold=p?.counter?.week===week?p.counter.sold:0
+ const left=item.limit-sold
+ let reason=''
+ if(!p?.mode)reason='Лавка ещё не открыта'
+ else if(p.until)reason='До открытия · '+(p.until-v.days)+' дн.'
+ else if(p.mine)reason='Нельзя покупать за счёт казны у себя'
+ else if(p.closed)reason='Лавка закрыта'
+ else if(patient(v,q.owner))reason=villagers[q.owner][0]+' на больничном'
+ else if(!left)reason='Пополнение через '+(7-v.days%7)+' дн.'
+ const stock=i?v.health.medicine:v.boards
+ const max=reason?0:i?Math.min(left,12-stock):left
+ if(!reason&&i&&!v.health.level)reason='Сначала открой лечебницу'
+ if(!reason&&i&&stock>=12)reason='Аптека заполнена'
+ return {week,left,stock,reason,max:reason?0:max}
+}
+function localQuote(v,key,n){
+ if(!Number.isInteger(n)||n<1)return null
+ if(key==='food'&&n<=3){
+  const qty=n*population(v)
+  return {cost:Math.ceil(qty*5/9),qty,stock:v.food,seller:'Привозная еда'}
+ }
+ if(key==='timber'&&n<=12)return {cost:6*n,qty:n,stock:v.boards,seller:'Местные плотники'}
+ const i=localGoods.findIndex(item=>item.key===key)
+ if(i<0)return null
+ const offer=localOffer(v,i)
+ if(n>offer.max)return null
+ return {cost:n*localGoods[i].price,qty:n,stock:offer.stock,seller:ventures[i].name}
+}
+function buyLocal(v,key,n,price,day){
+ const quote=localQuote(v,key,n)
+ if(!quote||day!==v.days||quote.cost!==price||v.cash<price||!naturalNumber(quote.stock+quote.qty))return false
+ let label
+ if(key==='food'){
+  v.food+=quote.qty;label='еда'
+ }else if(key==='timber'){
+  give(v,4,price);v.boards+=n;label='доски'
+ }else{
+  const i=localGoods.findIndex(item=>item.key===key),q=ventures[i],p=v.land.parcels[i]
+  const {week,left}=localOffer(v,i)
+  const reserve=Math.min(16-p.float,price),profit=price-reserve
+  if(!naturalNumber(v.funds[q.family]+profit))return false
+  p.counter={week,sold:localGoods[i].limit-left+n}
+  p.float+=reserve;v.funds[q.family]+=profit
+  const a=v.accounts[q.family]
+  a.orders=(a.orders??0)+profit
+  if(i)v.health.medicine+=n
+  else v.boards+=n
+  label=localGoods[i].name.toLowerCase()
+ }
+ v.cash-=price
+ record(v,quote.seller+' · '+label+' +'+quote.qty+' · −'+price+' мон.')
+ return true
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{localOffer,localQuote,buyLocal})
