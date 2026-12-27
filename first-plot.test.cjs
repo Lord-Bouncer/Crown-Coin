@@ -15,3 +15,15 @@ assert.equal(v.accounts[0].last.landPaid,5)
 for(let i=0;i<7;i++)nextDay(v)
 assert.equal(v.accounts[0].last.landPaid,0)
 assert(validVillage(v))
+for(const price of [0,2,6,7,9,'3',null]){
+ const a=createVillage(false)
+ assert(!buyFirstPlot(a,price));assert.equal(a.cash,500);assert.equal(a.funds[0],12)
+}
+for(const price of [3,5,7]){
+ const a=createVillage(false)
+ a.funds[0]=13
+ assert(buyFirstPlot(a,price))
+ assert.equal(a.funds[0]+a.cash,513)
+ assert.equal(a.accounts[0].landPaid,price)
+ assert(!buyFirstPlot(a,3))
+}

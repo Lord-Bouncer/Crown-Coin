@@ -253,12 +253,15 @@ function permit(v,j,level,yes){
  record(v,families[j]+' · стройка, казна +'+p.materials+', доски −'+p.boards)
  return true
 }
-function buyFirstPlot(v){
- if(v.moveIn!==undefined||v.funds[0]<5||tenancy(v,0)||v.buildUntil[0])return false
- v.funds[0]-=5;v.cash+=5
+function acceptsPlot(v,price){
+ return [3,5,7].includes(price)&&v.funds[0]>=price+(price>5?2*familySize[0]:0)
+}
+function buyFirstPlot(v,price=5){
+ if(v.moveIn!==undefined||!acceptsPlot(v,price)||tenancy(v,0)||v.buildUntil[0])return false
+ v.funds[0]-=price;v.cash+=price
  v.moveIn=v.days+2
- housingExpense(v,0,'landPaid',5)
- record(v,'Эйлин · земля +5 · стройка на 2 дня')
+ housingExpense(v,0,'landPaid',price)
+ record(v,'Эйлин · земля +'+price+' · стройка на 2 дня')
  return true
 }
 function housingDay(v){
@@ -286,7 +289,7 @@ function finishHomes(v,instant=false){
   record(v,families[j]+' · '+homeNames[v.homes[j]]+' готов, доверие +2')
  })
 }
-if(typeof module!=='undefined')Object.assign(module.exports,{buyFirstPlot,initHomes,workshop,planFor,permit})
+if(typeof module!=='undefined')Object.assign(module.exports,{acceptsPlot,buyFirstPlot,initHomes,workshop,planFor,permit})
 
 // Trade contracts quote whole lots. Cash and cargo in transit are never spendable.
 const lenders=[

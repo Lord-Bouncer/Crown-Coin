@@ -177,3 +177,5 @@ body:has(section[hidden]) output.calendarNotice{
  top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:12px;width:min(420px,calc(100% - 84px));
  padding:9px 12px;border:1px solid #e3b46b;border-radius:10px;background:#163931f5;font:600 14px/1.35 system-ui
 }
+.paper .petitionTerms{align-items:stretch}
+.paper button.applicant{width:auto;margin:0;padding:2px 14px;color:#175540;background:none;border:0;border-bottom:1px dotted #976434;box-shadow:none;border-radius:0;font:700 23px Georgia}
