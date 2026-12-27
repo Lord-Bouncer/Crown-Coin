@@ -62,6 +62,10 @@ function drawLighting(){
    for(const [a,b] of litWindows[art])lightPool(o.x+a*o.w/160,o.y+b*o.w/160,o.w*.15,.83)
    lightPool(o.x-9,o.y-3,32,.26)
   }
+  if(town().trail)for(const y of [216,360])for(const x of [-23,23]){
+   lightPool(x,y-17,28,.76);lightPool(x,y-17,12,1)
+   ctx.fillStyle="#fff6ad";ctx.fillRect(x-1,y-20,3,6)
+  }
   if(lamps)for(const [x,y] of lampPosts)if(near(x,y)){
    lightPool(x,y,41,.49);lightPool(x,y-23,17,.88)
    ctx.fillStyle='#ffed9c';ctx.fillRect(x-2,y-25,4,5)

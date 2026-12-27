@@ -76,7 +76,8 @@ add(3,mill.x,mill.y,mill.w,'Лесопилка','Колесо остановил
 add(5,207,-20,96,'Амбар','Продовольствия хватит на 14 дней.')
 add(8,201,-231,80,'Рунный камень','В бороздках камня мерцает голубой свет.')
 ;[[-160,-124],[143,-108],[-208,-6],[-139,94],[139,94]].forEach(([x,y],i)=>add(1,x,y,93,'Дом семьи '+families[i],'Частное владение · участок занят',1+i%2))
-for(const [x,y,t] of [[-98,-181,6],[82,-193,7],[155,-201,6],[-308,114,6],[300,83,6],[-50,233,7],[196,235,7]])add(t,x,y,84)
+for(const [x,y,t] of [[-98,-181,6],[82,-193,7],[155,-201,6],[-308,114,6],[300,83,6],[196,235,7]])add(t,x,y,84)
+add(7,-89,239,67)
 for(let y=-690;y<730;y+=46)for(let x=-700;x<740;x+=57){
  let a=x+rnd()*52,b=y+rnd()*39
  if((Math.abs(a)<304&&b>-218&&b<370)||Math.abs(b-river(a))<70||Math.abs(Math.abs(a/2)-Math.abs(b))<59||Math.abs(a)<35||rnd()<.27)continue
@@ -231,6 +232,7 @@ function draw(){
    }
   }
  }
+ if(current?.town?.trail&&typeof paintWatch==='function')paintWatch(town().trail)
  if(current?.town?.growth&&owned>=0&&!visiting){paintLots();paintStores()}
  if(owned<0||visiting)plots.forEach(([x,y],i)=>{
   if(i===owned)return
@@ -293,7 +295,7 @@ function tap(a,b){
   if(tapStore(x,y)||tapLot(x,y))return
   const who=personAt(x,y)
   if(who>=0){resident(who);return}
-  if(Math.abs(x)<27&&y>=220&&y<366){if(town().bridge===1)warehouse();else project('bridge');return}
+  if(Math.abs(x)<27&&y>=220&&y<366){if(town().bridge===1)crossingView();else project('bridge');return}
  }
  focus=objects.slice().reverse().find(o=>o.name&&Math.abs(x-o.x)<o.w*.46&&y<o.y&&y>o.y-o.w*(o.t===9?.48:.88))
  if(focus&&owned>=0){

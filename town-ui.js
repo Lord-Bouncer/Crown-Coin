@@ -170,6 +170,7 @@ function warehouse(){
  lineText(v.finance.caravan?'Текущая поставка':'Обмен · Каменный Лог','band')
  if(v.finance.caravan||v.order)shipmentInfo(warehouse)
  else deliveryReceipt()
+ if(v.bridge===1)actionRow('bridge','Переправа','Показать мост на карте',locateCrossing)
  if(v.bridge!==1)actionRow('bridge','Проект моста','Откроет торговый путь',()=>project('bridge'))
  else if(!v.order&&!v.finance.caravan)button('12 зерна → 6 руды за 2 дня',()=>execute('send',warehouse),'primary').disabled=v.grain<12
  if(v.ore>=6)button('Продать 6 руды короне · +42',()=>execute('sell',warehouse))

@@ -144,6 +144,7 @@ function trailView(i,choice=null){
    if(!confirm.isConnected||confirm.disabled)return
    confirm.disabled=true
    if(!settleTrail(v,i,choice))return trailView(i,choice)
+   if($('output').classList.contains('calendarNotice'))$('output').hidden=true
    persist();updateTown();trailOutcome(i)
   },'primary')
  }else if(!i&&!choice)button('Сторожевой пост',()=>civilView(1))
@@ -164,5 +165,65 @@ function trailOutcome(i){
   lineText('Пролог завершён. Дань за этот раз зачтена полностью.','good')
   button('Как защитили мост',()=>trailOutcome(0))
  }else trailLink()
+ button('Показать переправу',locateCrossing)
  button('К прошениям',inbox,'primary')
+}
+function locateCrossing(){
+ leaveTown();X=0;Y=277;z=Math.min(2.1,W/165,(H-92)/220);draw()
+}
+function crossingView(){
+ const v=town(),stage=trailStage(v)
+ boxMenu('Переправа','Путь в Каменный Лог','bridge',null)
+ $('article').refresh=crossingView
+ if(stage<0)lineText('Мост открыт. Для продолжения пролога дождись первой доставки.','hint')
+ else if(stage===0)actionRow('bridge',trailTitles[0],'Тарвен ждёт распоряжений',()=>trailView(0))
+ else{
+  const c=v.trail.watch.choice
+  actionRow('bridge',['Патруль стражи','Укреплённые ворота','Ночной дозор'][c],'Решение от дня '+(v.trail.watch.day+1),()=>trailOutcome(0))
+  trailLink()
+ }
+ lineText('Торговый путь','band')
+ if(v.order||v.finance.caravan)shipmentInfo(crossingView)
+ else lineText('Караван свободен · доставка за 2 дня','good')
+ button('Рынок Каменного Лога',()=>marketView(true),'primary')
+ button('Амбар и обмен зерна',warehouse)
+ button('К карте',leaveTown,'plain')
+}
+function paintWatch(story){
+ const choice=story.watch.choice
+ const ink='#392330',wood='#955028',sun='#ffcf61',red='#af3224'
+ function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ ctx.save()
+ for(const side of [-1,1]){
+  ctx.save();ctx.scale(side,1)
+  for(const y of [216,360]){
+   if(choice===1){
+    for(let i=0;i<3;i++){
+     const x=27+i*5,top=y-16-i%2*4
+     rect(x,top,6,y-top+2,ink);rect(x+1,top+1,4,y-top,wood)
+     rect(x+2,top-3,2,4,ink);rect(x+1,top+1,1,y-top,'#f1af5f')
+    }
+    rect(26,y-10,17,5,ink);rect(27,y-9,15,2,'#de944d')
+   }
+   rect(19,y-4,9,7,ink);rect(20,y-3,7,4,wood)
+   rect(21,y-15,5,15,ink);rect(22,y-15,2,14,'#dc843e')
+   rect(18,y-23,11,11,ink);rect(20,y-22,7,8,'#e4772d')
+   rect(22,y-21,3,6,sun);rect(17,y-24,13,2,ink)
+   rect(20,y-26,7,2,ink);rect(22,y-28,3,2,sun)
+   if(choice===0){
+    rect(29,y-15,10,12,ink);rect(30,y-14,8,10,'#7c9fbb')
+    rect(31,y-13,6,8,'#18596b');rect(33,y-12,2,7,sun);rect(31,y-10,6,2,sun)
+    rect(31,y-3,6,2,ink);rect(32,y-4,4,2,'#b8e3e3')
+   }
+  }
+  if(story.tribute){
+   rect(34,176,3,40,ink);rect(35,176,1,39,'#dc8e42')
+   rect(33,174,5,4,ink);rect(34,174,3,3,sun)
+   rect(36,179,17,14,ink);rect(37,180,15,12,red)
+   rect(37,190,15,2,sun);rect(42,185,6,3,sun)
+   for(let i=0;i<3;i++)rect(41+i*3,183,2,3,sun)
+  }
+  ctx.restore()
+ }
+ ctx.restore()
 }
