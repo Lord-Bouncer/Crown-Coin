@@ -189,6 +189,8 @@ function construction(){
  button('Личное',personalBuild,'',row)
  lineText('Северный квартал · '+((d.expanded?20:12)-d.sites.length)+' свободно','band')
  lineText('Улицы · '+['грунт','гравий','брусчатка'][d.paving]+' · '+(builder(v)?'две бригады':'одна бригада'),'hint')
+ const jobs=activeWorks(v)
+ if(jobs.length)actionRow('tools','Сроки работ · '+jobs.length,'Ближайшее завершение через '+(jobs[0].due-v.days)+' дн.',worksView)
  for(const k of [7,8,9,10,5]){
   const s=plans14[k],a=siteOf(v,k),exists=a||(k===10?v.health.level:v.service?.[k-7])
   const open=()=>k===10?healthView():k===5?a?siteDetails(a):startPlan(k):civilView(k-7)
@@ -520,4 +522,41 @@ function founderLooks(back){
   b.firstChild.replaceWith(founderIcon(i))
  }
  button('На карте',()=>{leaveTown();[X,Y]=plots[owned];Y-=32;z=1.8;draw()},'primary')
+}
+
+function workPoint(job){
+ const v=town(),i=job.id
+ switch(job.type){
+  case 'site':return sitePoint({id:i})
+  case 'move':return plots[current.marta]
+  case 'founder':return plots[owned]
+  case 'home':return residentHome(villagers.findIndex(p=>p[1]===i))
+  case 'arrival':return northLots[i]
+  case 'civil':return servicePoint(i)
+  case 'store':return commercialLots()[i]
+ }
+}
+function worksView(){
+ const v=town(),jobs=activeWorks(v),teams=builder(v)?2:1,used=jobs.filter(j=>j.crew).length
+ boxMenu('Сроки работ','День поселения · '+(v.days+1),'tools',construction)
+ $('article').refresh=worksView
+ tiles(['Строек',jobs.length,1],['Бригад свободно',Math.max(0,teams-used)+' / '+teams,'tools'])
+ if(crewWait(v))lineText('Бригада освободится через '+crewWait(v)+' дн.','hint')
+ lineText('Нажми на стройку, чтобы найти её на карте.','hint')
+ let day=0
+ for(const job of jobs){
+  if(job.due!==day){
+   day=job.due
+   lineText('День '+(day+1)+' · через '+(day-v.days)+' дн.','band')
+  }
+  const a=job.type==='site'?v.district.sites.find(o=>o.id===job.id):null
+  const label=a?address(a):job.type==='founder'?streets[owned]:job.type==='move'?streets[current.marta]:job.type==='arrival'?lotNames[job.id]:job.type==='store'?storeAddress(job.id):'Свои рабочие'
+  const b=actionRow(1,job.name,label+(job.crew?' · бригада':''),()=>{
+   const [x,y]=workPoint(job)
+   leaveTown();X=x;Y=y-38;z=1.65;draw()
+  })
+  if(a)b.firstChild.replaceWith(siteIcon(a.upgrade??a.kind))
+ }
+ if(!jobs.length)lineText('Все стройки завершены.','good')
+ button('К строительству',construction)
 }

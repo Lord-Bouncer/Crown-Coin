@@ -40,8 +40,8 @@ function testPanel(){
   }
  }),'',row)
  lineText('Еда, зарплаты и события учитываются даже на паузе.','hint')
- const count=v.buildUntil.filter(Boolean).length+Number(v.growth.site>=0)+v.land.parcels.filter(p=>p.until).length
- actionRow(1,'Завершить стройки',count?'Строек · '+count:'Нет одобренных строек',()=>runCheat('Завершены стройки',a=>{a.land.parcels.forEach(p=>p.until=0);finishHomes(a,true);if(a.growth.site>=0){a.growth.until=a.days;arrivalDay(a)}})).disabled=!count
+ const count=activeWorks(v).length
+ actionRow(1,'Завершить стройки',count?'Строек · '+count:'Нет одобренных строек',()=>runCheat('Завершены стройки',finishTestWorks)).disabled=!count
  lineText('Пополнить запасы','band')
  for(const [icon,label,amount,key,target] of [
   ['purse','Казна',1000,'cash'],['purse','Кошелёк',100,'wallet','clock'],
@@ -63,4 +63,19 @@ function testPanel(){
  button('Доверие до 100',()=>runCheat('Доверие 100',a=>a.trust=100)).disabled=v.trust===100
  button('К деревне',leaveTown,'primary')
  button('Сохранения',()=>{stopTime();library()},'plain')
+}
+
+// Never run a whole day for this shortcut. Payments and health timers stay put.
+function finishTestWorks(v){
+ finishHomes(v,true)
+ finishFounder(v,true)
+ if(v.moveIn){v.moveIn=0;record(v,'Фэрроу · семья Эйлин переехала в новый дом')}
+ for(const p of v.land.parcels)p.until=0
+ if(v.growth.site>=0){v.growth.until=v.days;arrivalDay(v)}
+ for(const a of v.district?.sites??[]){
+  if(a.ready<=v.days)continue
+  a.ready=v.days
+  finishSite(v,a)
+ }
+ for(const p of [...(v.service??[]),v.academy])if(p?.ready>v.days)p.ready=v.days
 }

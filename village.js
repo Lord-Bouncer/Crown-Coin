@@ -1141,6 +1141,12 @@ function housingRecord(v,text){
  const log=v.district.history
  log.unshift('День '+(v.days+1)+' · '+text);log.length=Math.min(40,log.length)
 }
+function finishSite(v,a){
+  if(a.upgrade!==undefined&&a.ready<=v.days){
+   a.kind=a.upgrade;delete a.upgrade
+   housingRecord(v,address(a)+' · расширение завершено · '+plans14[a.kind].cap+' мест')
+  }else if(a.ready===v.days)record(v,plans14[a.kind].name+' · готово · '+address(a))
+}
 function districtDay(v){
  const d=district(v)
  const level=v.cash>=1200&&v.trust>=65?2:v.cash>=650?1:0
@@ -1151,10 +1157,7 @@ function districtDay(v){
   else{d.master=-1;record(v,'Артель · нет средств на следующий договор')}
  }
  for(const a of d.sites){
-  if(a.upgrade!==undefined&&a.ready<=v.days){
-   a.kind=a.upgrade;delete a.upgrade
-   housingRecord(v,address(a)+' · расширение завершено · '+plans14[a.kind].cap+' мест')
-  }else if(a.ready===v.days)record(v,plans14[a.kind].name+' · готово · '+address(a))
+  finishSite(v,a)
   for(const l of [...a.leases]){
    if(l.end&&v.days>=l.end){
     a.leases.splice(a.leases.indexOf(l),1);housingRecord(v,families[l.j]+' · срок истёк, возврат домой');continue
@@ -1186,7 +1189,7 @@ function validFounder(v){
  if(f===undefined)return true
  if(!f||!Array.isArray(f.completed)||f.completed.length>2||!naturalNumber(f.ready)||typeof f.primary!=='boolean')return false
  if(f.look!==undefined&&(!naturalNumber(f.look)||f.look>f.completed.length))return false
- if(!f.completed.every((day,i)=>naturalNumber(day)&&day<=v.days&&(!i||day>f.completed[i-1])))return false
+ if(!f.completed.every((day,i)=>naturalNumber(day)&&day<=v.days&&(!i||day>=f.completed[i-1])))return false
  return !f.ready||f.completed.length<2&&f.ready>v.days&&f.ready<=v.days+plans[f.completed.length].days
 }
 function founderQuote(v){
@@ -1208,9 +1211,9 @@ function startFounder(v,t,level){
  record(v,'Дом основателя · '+founderStages[level+1]+' · кошелёк −'+q.cost)
  return true
 }
-function finishFounder(v){
+function finishFounder(v,instant=false){
  const f=v.founder
- if(!f?.ready||f.ready>v.days)return
+ if(!f?.ready||!instant&&f.ready>v.days)return
  f.completed.push(v.days);f.ready=0
  record(v,'Дом основателя · '+founderStages[f.completed.length]+' · работы завершены')
 }
@@ -1219,3 +1222,27 @@ function manorPrimary(v){
  return !!a&&a.ready<=v.days&&!v.founder?.primary
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{startFounder,founderQuote,manorPrimary})
+
+// A service may have both a staffing record and a district address.
+// List that building once, using the address as its primary record.
+function activeWorks(v){
+ const jobs=[]
+ function add(type,id,name,due,crew=false){
+  if(due>v.days)jobs.push({type,id,name,due,crew})
+ }
+ for(const a of v.district?.sites??[]){
+  const name=plans14[a.upgrade??a.kind].name
+  add('site',a.id,a.upgrade===undefined?name:'Расширение · '+name,a.ready,true)
+ }
+ add('founder',0,'Дом основателя',v.founder?.ready,true)
+ add('move',0,'Переезд семьи Эйлин',v.moveIn)
+ v.buildUntil?.forEach((due,i)=>add('home',i,'Дом семьи '+families[i],due))
+ v.land?.parcels.forEach((p,i)=>add('store',i,ventures[i].name,p.until))
+ v.service?.forEach((p,i)=>{
+  if(!siteOf(v,i+7))add('civil',i,services[i].name,p?.ready)
+ })
+ add('civil',3,'Частная школа',v.academy?.ready)
+ if(v.growth?.site>=0)add('arrival',v.growth.site,'Переселение · '+families[households(v)],v.growth.until)
+ return jobs.sort((a,b)=>a.due-b.due)
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{activeWorks})
