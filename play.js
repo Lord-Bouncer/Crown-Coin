@@ -17,31 +17,61 @@ function validAbsence(r){
   Array.isArray(r.events)&&r.events.length<=12&&r.events.every(e=>typeof e==='string'&&e.length<180)
 }
 function valid(g){
- return g?.version===2&&validAbsence(g.absence)&&validClock(g.clock)&&validVillage(g.town)&&['name','surname','village'].every(k=>clean(g[k]))&&
+ return g?.version===2&&validAbsence(g.absence)&&validClock(g.clock)&&(!g.clock||g.clock.at<=8640000000000000)&&validVillage(g.town)&&['name','surname','village'].every(k=>clean(g[k]))&&
  Object.keys(choices).every(k=>Number.isInteger(g[k])&&choices[k][g[k]])&&
  [-1,0,1,2].includes(g.home)&&[-2,-1,0,1,2].includes(g.marta)&&
  (g.plotPrice===undefined||[3,5,7].includes(g.plotPrice))&&
  (g.town?.moveIn===undefined||g.marta>=0)&&
  (g.marta===-1||g.home>=0&&g.marta!==g.home)
 }
+let sourceArchive=null,unreadable=0,writeFailed=false
 function persist(){
  try{
   if(storageBroken)throw Error()
   localStorage.setItem(storeKey,JSON.stringify(games))
+  writeFailed=false
   $('#save').textContent=''
- }catch{note('Нет доступа к хранилищу. Экспортируй партию в файл.');$('#save').textContent='Только в памяти · сохрани в файл'}
+ }catch{
+  if(!writeFailed&&!storageBroken)note('Автосохранение недоступно. Меню → Сохранения → В файл.',true)
+  writeFailed=true
+  $('#save').textContent='Только в памяти · сохрани в файл'
+ }
 }
 try{
- const raw=localStorage.getItem(storeKey),old=localStorage.getItem(key)
- if(raw!==null){
-  const list=JSON.parse(raw)
-  if(!Array.isArray(list)||!list.every(valid))throw Error()
-  games=list
- }else if(['0','1','2'].includes(old)){
-  games=[{...defaults,version:2,home:+old,marta:-1,legacy:true}]
-  persist()
+ sourceArchive=localStorage.getItem(storeKey)
+ if(sourceArchive!==null){
+  const list=JSON.parse(sourceArchive)
+  if(!Array.isArray(list))throw Error()
+  for(const entry of list){
+   let ok=false
+   try{ok=valid(entry)}catch{}
+   if(ok)games.push(entry)
+   else unreadable++
+  }
+  storageBroken=unreadable>0
+  if(!storageBroken)sourceArchive=null
+ }else{
+  const old=localStorage.getItem(key)
+  if(['0','1','2'].includes(old)){
+   games=[{...defaults,version:2,home:+old,marta:-1,legacy:true}]
+   persist()
+  }
  }
-}catch{storageBroken=true;note('Не удалось прочитать сохранения. Исходные данные оставлены без изменений.')}
+}catch{storageBroken=true}
+function downloadSave(data,name){
+ const url=URL.createObjectURL(new Blob([data],{type:'application/json'}))
+ const a=document.createElement('a');a.href=url;a.download='Crown-Coin-'+name+'-'+Date.now()+'.json';a.click()
+ setTimeout(()=>URL.revokeObjectURL(url),60000)
+}
+function storageWarning(){
+ if(!storageBroken&&!writeFailed)return
+ const warning=document.createElement('p')
+ warning.className='storageWarning'
+ warning.setAttribute('role','alert')
+ warning.textContent=(unreadable?'Пропущено партий · '+unreadable+'. ':sourceArchive!==null?'Список партий не читается. ':'')+
+  'Автосохранение недоступно. Перед выходом выбери «Сохранения» → «В файл».'
+ $('article').append(warning)
+}
 function view(title,html,style=''){
  screenBox.className=style
  screenBox.innerHTML='<article'+(style==='court'?' class="petition"':'')+'>'+(title?'<h2>'+title+'</h2>':'')+html+'</article>'
@@ -53,7 +83,8 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.26</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.27</small><h2>Crown &amp; Coin</h2>','cover')
+ storageWarning()
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
  if(g?.home>=0&&!g.legacy)button('Читы для тестов',()=>openTests(g))
@@ -75,7 +106,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.26</small><p>Справочник старосты</p>','guide')
+ view('Crown &amp; Coin','<small>Версия 0.0.27</small><p>Справочник старосты</p>','guide')
  guideList()
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
@@ -85,6 +116,13 @@ function about(){
 }
 function library(){
  view('Сохранения','<p>Загруженная партия появится первой. Исходная сохранится отдельно.</p>','saves')
+ storageWarning()
+ if(sourceArchive!==null){
+  button('Скачать исходный список',()=>downloadSave(sourceArchive,'archive'))
+  const info=document.createElement('p')
+  info.textContent='Список в браузере не изменён. Архив нужен для восстановления. Для переноса одной партии нажми «В файл» в её карточке.'
+  $('article').append(info)
+ }
  for(const g of games){
   const div=document.createElement('div');div.className='slot'
   const title=lineText(saveName(g),'saveTitle',div)
@@ -98,11 +136,7 @@ function library(){
   $('article').append(div)
   const row=document.createElement('div');row.className='row';div.append(row)
   button('Открыть',()=>resume(g),'primary',row)
-  button('В файл',()=>{
-   const url=URL.createObjectURL(new Blob([JSON.stringify(g)],{type:'application/json'}))
-   const a=document.createElement('a');a.href=url;a.download='Crown-Coin-'+(g.testCopy?'test-':'')+'day-'+((g.town?.days??0)+1)+'-'+Date.now()+'.json';a.click()
-   setTimeout(()=>URL.revokeObjectURL(url),60000)
-  },'',row)
+  button('В файл',()=>downloadSave(JSON.stringify(g),(g.testCopy?'test-':'')+'day-'+((g.town?.days??0)+1)),'',row)
  }
  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true
  $('article').append(file)
@@ -114,9 +148,9 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.26.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.27.');file.value=''}
  }
- $('article').insertBefore(button('Загрузить из файла',()=>file.click()),$('article p').nextSibling)
+ $('article').insertBefore(button('Загрузить из файла',()=>file.click()),($('.storageWarning')||$('article p')).nextSibling)
  button('Назад',mainMenu,'plain')
 }
 function stage(g){return g.home<0?'Прибытие':g.marta===-1?'Приём':g.marta===-2?'Отказ':g.town?.moveIn?'Стройка Эйлин':'Дом Эйлин'}

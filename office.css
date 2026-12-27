@@ -186,3 +186,4 @@ body.placing #parcelBox{max-height:calc(100dvh - 12px);overflow-y:auto}
 .guide summary{padding:10px;font-weight:bold;min-height:44px;border:0}
 .guide details[open] summary{color:#174f42}
 .guideText{border-top:1px solid #b88952;padding:9px 10px 12px;font:calc(var(--font) - 2px)/1.45 system-ui}
+main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;color:#742810;border:1px solid #d59b48;border-radius:8px;text-align:left;font:15px/1.35 system-ui}
