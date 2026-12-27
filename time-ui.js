@@ -23,6 +23,7 @@ function tick(away=false,save=false,skipTown=false){
  if(!running)return
  const now=Date.now(),t=current.clock
  const v=current.town,track=away&&!skipTown&&current.home>=0
+ const previousStage=trailStage(v)
  const from=track?awaySnapshot(v,t):null,missed=track?v.missed+v.finance.misses:0
  let hungry=0
  const report=advance(t,now,away,0,()=>{
@@ -48,6 +49,7 @@ function tick(away=false,save=false,skipTown=false){
  if(screenBox.hidden&&typeof lightLevel==='function'&&lastLight!==lightLevel())draw()
  if(away||save||report.days||now-lastWrite>=5000){persist();lastWrite=now}
  const text=[]
+ if(previousStage!==trailStage(v)&&[0,2].includes(trailStage(v)))text.push(trailStage(v)===0?'Гоблины у моста. Открой прошения.':'В прошениях ждёт сборщик дани.')
  if(away&&report.days)text.push('Прошло дней · '+report.days+(track?'. Отчёт в календаре.':'.'))
  if(report.income)text.push('Жалованье от столицы +'+report.income+' мон.')
  if(report.capped&&t.speed)text.push('Учтены первые 24 часа отсутствия.')

@@ -1,0 +1,40 @@
+const assert=require('node:assert/strict')
+const {createVillage,validVillage,trailStage,settleTrail,trailBlock,nextDay,transact,buildService,recruit}=require('./village')
+for(let first=0;first<3;first++)for(let last=0;last<3;last++){
+ const v=createVillage(false)
+ v.boards=20
+ assert(!settleTrail(v,0,2))
+ assert(transact(v,'bridge'))
+ assert.equal(trailStage(v),-1)
+ assert(transact(v,'send'))
+ assert(buildService(v,1))
+ nextDay(v,true)
+ assert.equal(trailStage(v),-1)
+ nextDay(v,true)
+ assert.equal(trailStage(v),0)
+ assert(!settleTrail(v,0,0))
+ nextDay(v,true)
+ assert(recruit(v,1,12))
+ v.health.patients=v.health.patients.filter(p=>p.id!==12)
+ assert.equal(trailBlock(v,0,0),'')
+ const stock=v.boards
+ assert(settleTrail(v,0,first))
+ assert.equal(v.boards,stock-(first===1?4:0))
+ assert(!settleTrail(v,0,first))
+ assert(validVillage(v))
+ for(let i=0;i<3;i++){assert(!settleTrail(v,1,last));nextDay(v,true)}
+ assert.equal(trailStage(v),2)
+ assert.equal(v.events.filter(e=>e.includes('Сборщик дани')).length,1)
+ for(let i=0;i<36;i++)nextDay(v,true)
+ assert(!v.trail.tribute)
+ v.cash=30;v.grain=18
+ assert(settleTrail(v,1,last))
+ assert.equal(v.cash,last===0?0:30)
+ assert.equal(v.grain,last===1?0:18)
+ const after=JSON.stringify(v)
+ assert(!settleTrail(v,1,last))
+ assert.equal(after,JSON.stringify(v))
+ assert(validVillage(JSON.parse(after)))
+ v.trail.tribute.day=1
+ assert(!validVillage(v))
+}

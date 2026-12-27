@@ -210,3 +210,8 @@ main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;c
 .scenario .changed{background:#fbd88c;font-weight:bold}
 .scenario+details summary{min-height:44px}
 .scenario .riskValue{font-weight:bold;background:#ffd1aa;color:#8f260b}
+.trailArt{display:block;width:calc(100% + 24px);max-width:none;height:auto;margin:-10px -12px 8px;image-rendering:pixelated;border-bottom:3px double #824c24}
+.book .trailText{font:var(--font)/1.35 Georgia;text-align:left;margin:10px 0}
+.book button.notReady{background:#f4dfb8}
+.book .notReady .detail{color:#8e301b}
+@media(max-width:350px){.trailArt{width:calc(100% + 18px);margin-inline:-9px}}

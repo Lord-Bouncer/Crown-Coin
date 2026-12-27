@@ -20,7 +20,7 @@ function createVillage(sold){
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validTrail(v)&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===households(v)&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===population(v)&&v.people.every(p=>p&&naturalNumber(p.spent??0)&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -162,6 +162,7 @@ function nextDay(v,reserve=false,crown,personal){
  healthDay(v)
  arrivalDay(v)
  landDay(v)
+ if(trailStage(v)===2&&v.trail.watch.day+3===v.days)record(v,"Сборщик дани ждёт в прошениях")
  autoTrade(v)
  return output
 }
@@ -1341,3 +1342,56 @@ function supplySite(v,t,kind,id,move,offer){
  return true
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{siteOrder,supplySite})
+
+// Prologue decisions are never made by offline progression.
+const trailChoices=[
+ [
+  {title:'Выслать патруль',trust:6,icon:'people',result:'Стража заметила разведчиков и вывела караван на безопасную дорогу.'},
+  {title:'Укрепить мост',key:'boards',cost:4,trust:4,icon:'boards',result:'Плотники поставили ворота у моста. Гоблины ушли за реку.'},
+  {title:'Созвать ночной дозор',trust:1,icon:'bridge',result:'Жители выставили дозор. Увидев факелы, гоблины отступили.'}
+ ],
+ [
+  {title:'Заплатить монетой',key:'cash',cost:30,trust:3,icon:'chest',result:'Сборщик принял монеты и выдал расписку с печатью барона.'},
+  {title:'Отдать зерно',key:'grain',cost:18,trust:2,icon:'sack',result:'Сборщик отправил зерно в замок. Весь сбор зачтён.'},
+  {title:'Зачесть защиту тракта',trust:-4,icon:'bridge',result:'Барон зачёл охрану дороги вместо дани. Часть жителей недовольна бесплатной службой.'}
+ ]
+]
+function validTrail(v){
+ const a=v.trail
+ if(a===undefined)return true
+ const decision=(p,i)=>p&&naturalNumber(p.day)&&p.day<=v.days&&naturalNumber(p.choice)&&p.choice<trailChoices[i].length
+ return !!(a&&v.bridge===1&&v.finance?.delivery&&decision(a.watch,0)&&
+  (a.tribute===undefined||decision(a.tribute,1)&&a.tribute.day>=a.watch.day+3))
+}
+function trailStage(v){
+ if(v.bridge!==1||!v.finance?.delivery)return -1
+ if(!v.trail)return 0
+ if(v.trail.tribute)return 3
+ return v.days<v.trail.watch.day+3?1:2
+}
+function trailBlock(v,chapter,index){
+ if((chapter!==0&&chapter!==1)||trailStage(v)!==chapter*2||!naturalNumber(index))return 'Дело недоступно'
+ const a=trailChoices[chapter][index]
+ if(!a)return 'Нет такого решения'
+ if(!chapter&&!index){
+  const guard=v.service?.[1]
+  if(!guard||guard.ready>v.days)return 'Нужен готовый сторожевой пост'
+  if(guard.id<0)return 'Найми начальника стражи'
+  if(guard.due<=v.days)return 'Сначала выплати жалованье'
+  if(patient(v,guard.id))return 'Начальник стражи на больничном'
+ }
+ if(a.key&&v[a.key]<a.cost)return 'Не хватает · '+(a.cost-v[a.key])
+ return ''
+}
+function settleTrail(v,chapter,index){
+ if(trailBlock(v,chapter,index))return false
+ const a=trailChoices[chapter][index],decision={day:v.days,choice:index}
+ if(a.key)v[a.key]-=a.cost
+ const previous=v.trust
+ v.trust=Math.max(0,Math.min(100,v.trust+a.trust))
+ if(chapter===0)v.trail={watch:decision}
+ else v.trail.tribute=decision
+ record(v,(chapter?'Дань':'Дозор')+' · '+a.title+(a.key?' −'+a.cost+' '+({boards:'дос.',grain:'зерна',cash:'мон.'})[a.key]:'')+' · доверие '+previous+' → '+v.trust)
+ return true
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{trailStage,trailBlock,settleTrail})

@@ -72,6 +72,8 @@ function counsel(){
  if(f.hunger)return ['Голод через '+f.hunger+' дн. Нужна еда.','К амбару',warehouse]
  if(v.service?.some(p=>p?.id>=0&&p.due<=v.days))return ['Есть долг по жалованью. Служба приостановлена.','К штату',civilList]
  if(f.miss)return ['На этой неделе не хватит денег на выплаты.','В казну',treasuryView]
+ if(trailStage(v)===0)return ["За мостом видели гоблинов. Тарвен ждёт распоряжений.","К мосту",()=>trailView(0)]
+ if(trailStage(v)===2)return ["В деревню прибыл сборщик дани. Как рассчитаемся с бароном?","На приём",()=>trailView(1)]
  if(h.patients.some(p=>!p.care&&p.left>2)){
   if(!h.level)return ['Болеют жители. Сильвэн может открыть лечебницу.','К лекарю',healthView]
   if(occupied(h)<h.level)return [h.medicine?'В лечебнице есть место. Кого принять?':'Нужно приготовить лекарство.','К лекарю',healthView]
