@@ -20,7 +20,7 @@ function createVillage(sold){
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===households(v)&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===population(v)&&v.people.every(p=>p&&naturalNumber(p.spent??0)&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -108,6 +108,7 @@ function nextDay(v,reserve=false,crown,personal){
  v.days++
  housingDay(v)
  districtDay(v)
+ finishFounder(v)
  businessDay(v)
  const output=production(v,(v.days-1)%7+1)
  const total=v.food+output.food
@@ -993,9 +994,9 @@ function expansionQuote(v,a,target){
  const before=plans14[a.kind],after=plans14[target],crew=builder(v)
  const cost=Math.ceil((after.cost-before.cost)*(crew ? .9 : 1))
  const boards=after.boards-before.boards,days=Math.max(1,after.days-before.days+1-(crew?1:0))
- const busy=v.district.sites.filter(o=>o.ready>v.days).map(o=>o.ready-v.days).sort((a,b)=>a-b)
+ const busy=crewWait(v)
  const problems=[]
- if(busy.length>=(crew?2:1))problems.push('Бригада занята ещё '+busy[busy.length-(crew?2:1)]+' дн.')
+ if(busy)problems.push('Бригада занята ещё '+busy+' дн.')
  if(cost>v.cash)problems.push('Не хватает монет · '+(cost-v.cash))
  if(boards>v.boards)problems.push('Не хватает досок · '+(boards-v.boards))
  return {cost,boards,days,extra:after.cap-before.cap,problems}
@@ -1016,11 +1017,11 @@ function estimateSite(v,kind,id,move){
  const crew=builder(v),days=move?0:Math.max(s.days?1:0,s.days-(crew?1:0))
  const bill=(move||kind>=11)?12:Math.ceil(s.cost*(crew&&!privatePay&&kind<6 ? .9 : 1))
  const cost=bill+(clear?5:0),boards=privatePay?0:move?2:s.boards
- const pending=d.sites.filter(a=>a.ready>v.days).length
+ const wait=crewWait(v)
  let reason=''
  if(b.outer&&!d.expanded)reason='Земля короны'
  else if(d.sites.some(a=>a.id===id))reason='Участок занят'
- else if(days&&pending>=(crew?2:1))reason='Бригада занята'
+ else if(days&&wait)reason='Бригада занята ещё '+wait+' дн.'
  else if(v.boards<boards)reason='Нужны доски'
  else if(!privatePay&&v.cash<cost)reason='Не хватает в казне'
  return {clear,privatePay,cost,boards,days,reason}
@@ -1159,3 +1160,44 @@ function districtDay(v){
  }
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{district,blocks,placeSite,houseContract,demolish,estimateSite,capacity,siteOf,expansionQuote,expandHome,vacancies,leaseDue,mortgageTerms})
+
+// The original plot stays in the old village even after the manor opens.
+const founderStages=['Хижина','Добротный дом','Особняк']
+function validFounder(v){
+ const f=v.founder
+ if(f===undefined)return true
+ if(!f||!Array.isArray(f.completed)||f.completed.length>2||!naturalNumber(f.ready)||typeof f.primary!=='boolean')return false
+ if(f.look!==undefined&&(!naturalNumber(f.look)||f.look>f.completed.length))return false
+ if(!f.completed.every((day,i)=>naturalNumber(day)&&day<=v.days&&(!i||day>f.completed[i-1])))return false
+ return !f.ready||f.completed.length<2&&f.ready>v.days&&f.ready<=v.days+plans[f.completed.length].days
+}
+function founderQuote(v){
+ const level=v.founder?.completed.length??0,p=plans[level]
+ if(!p||v.founder?.ready)return null
+ return {level,cost:p.boards*3+p.labor,days:Math.max(1,p.days-(builder(v)?1:0)),busy:crewWait(v)}
+}
+function crewWait(v){
+ const waits=(v.district?.sites??[]).map(a=>a.ready-v.days).filter(n=>n>0)
+ if(v.founder?.ready>v.days)waits.push(v.founder.ready-v.days)
+ return waits.sort((a,b)=>a-b)[waits.length-(builder(v)?2:1)]??0
+}
+function startFounder(v,t,level){
+ const q=founderQuote(v)
+ if(!q||q.level!==level||q.busy||t.wallet<q.cost)return false
+ t.wallet-=q.cost
+ v.founder??={completed:[],ready:0,primary:false}
+ v.founder.ready=v.days+q.days
+ record(v,'Дом основателя · '+founderStages[level+1]+' · кошелёк −'+q.cost)
+ return true
+}
+function finishFounder(v){
+ const f=v.founder
+ if(!f?.ready||f.ready>v.days)return
+ f.completed.push(v.days);f.ready=0
+ record(v,'Дом основателя · '+founderStages[f.completed.length]+' · работы завершены')
+}
+function manorPrimary(v){
+ const a=siteOf(v,6)
+ return !!a&&a.ready<=v.days&&!v.founder?.primary
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{startFounder,founderQuote,manorPrimary})

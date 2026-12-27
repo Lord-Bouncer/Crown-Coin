@@ -161,3 +161,9 @@ body.placing #parcelBox{max-height:calc(100dvh - 12px);overflow-y:auto}
 .forecast .dayInfo{padding:9px 10px;overflow-wrap:anywhere}
 .forecast .dayInfo .band{margin:4px 0}
 .forecast .dayInfo .line{margin:0;padding:6px 0}
+.housePair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.houseStage{background:#ffedc5;border:1px solid #bb884f;border-radius:8px;padding:4px;font:bold 16px Georgia;overflow-wrap:anywhere}
+.houseStage .stamp{display:block;width:84px;height:84px;margin:0 auto 5px}
+.houseStage:last-child{background:#dbe6b9;border-color:#548161}
+.book .work[aria-pressed=true]{background:#dbe6b9;border-color:#548161}
+.book .work[aria-pressed=true]:after{content:'✓';color:#185440}

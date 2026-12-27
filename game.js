@@ -84,7 +84,11 @@ for(let y=-690;y<730;y+=46)for(let x=-700;x<740;x+=57){
 }
 const plots=[[-82,9],[82,9],[0,53]]
 let owned=-1,selected=-1,focus=null,ready=false
-function install(){add(1,...plots[owned],84,'Твой дом','Первая хижина старосты · год основания деревни')}
+function install(){
+ const f=town().founder,level=f?.look??f?.completed.length??0
+ add(1,...plots[owned],84+level*3,'Дом основателя',founderStages[level])
+ Object.assign(objects.at(-1),{founder:true,facade:level?facadeFor(2,level):undefined,building:!!f?.ready})
+}
 
 let W,H,dpr,z=1,X=0,Y=-24
 const cameraLayers=[canvas,$('#walkers')]
@@ -181,6 +185,22 @@ function sprite({t,x,y,w,level=1,facade,building},maskOnly=false,ctx=terrainCont
   ctx.restore()
  }
 }
+// A small roadside standard marks the current residence without covering the roof.
+function residenceBanner(o){
+ ctx.save()
+ ctx.translate(o.x+o.w*.37,o.y-3)
+ ctx.fillStyle='#45241b';ctx.fillRect(-2,-30,4,30)
+ ctx.fillStyle='#e3a23f';ctx.fillRect(-1,-30,1,29)
+ ctx.fillStyle='#4e301d';ctx.fillRect(-3,-34,6,6)
+ ctx.fillStyle='#ffdc73';ctx.fillRect(-2,-33,4,4)
+ ctx.fillStyle='#583314';ctx.fillRect(1,-28,14,18)
+ ctx.fillStyle='#ffc65a';ctx.fillRect(1,-27,13,16)
+ ctx.fillStyle='#0f5949';ctx.fillRect(2,-26,11,14)
+ ctx.fillStyle='#ffdc73';ctx.fillRect(4,-20,7,3)
+ for(const x of [4,7,10])ctx.fillRect(x,-23,1,4)
+ ctx.fillRect(4,-16,7,1)
+ ctx.restore()
+}
 function draw(){
  if(!ready)return
 
@@ -233,6 +253,7 @@ function draw(){
    if(o.t===11)drawService(ctx,o.civil,o.x,o.y,o.w,o.building)
    else sprite(o)
    if(o.store!==undefined&&!o.building)awning(o)
+   if(!o.building&&(o.founder?!manorPrimary(town()):o.parcel?.kind===6&&manorPrimary(town())))residenceBanner(o)
   }
  }
  if(current){ctx.imageSmoothingEnabled=false;ctx.fillStyle="#44221a";ctx.fillRect(-24,-53,3,4);ctx.fillRect(-19,-53,3,4);ctx.drawImage(portraitOnMap,-29,-70,18,18);ctx.imageSmoothingEnabled=true}
@@ -282,7 +303,8 @@ function tap(a,b){
   if(focus.t===1&&focus.name==='Старый дом Фэрроу'){
    focus.desc='Семья переехала на новый участок. Старый дом пустует.';panel();return
   }
-  if(focus.t===1&&focus.name!=='Твой дом'){
+  if(focus.founder){focus=null;founderView();return}
+  if(focus.t===1){
    const family=focus.family??original.filter(o=>o.t===1).indexOf(focus)
    focus=null;roster(family<0?0:family);return
   }
@@ -324,7 +346,7 @@ canvas.onwheel=e=>{e.preventDefault();const p=[e.clientX-W/2,e.clientY-H/2];move
 function center(){
  z=Math.min(W/370,H/670,1.6)
  X=0;Y=-27
- if(owned>=0&&!visiting){const a=siteOf(town(),6);[X,Y]=a&&a.ready<=town().days?sitePoint(a):plots[owned];Y-=22}
+ if(owned>=0&&!visiting){const a=siteOf(town(),6);[X,Y]=manorPrimary(town())?sitePoint(a):plots[owned];Y-=22}
  focus=null;panel()
 }
 

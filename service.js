@@ -187,6 +187,7 @@ function portfolio(){
  rules.innerHTML='<summary>Как начисляются налоги</summary>За дом — ставка семьи. За каждое предприятие и собственный участок лавки — по 1 монете в неделю. Остаток переносится на следующий расчёт. Аренду оплачивает лавка.'
  $('article').append(rules)
  if(v.lastPersonal!==undefined)lineText('Последний платёж · '+v.lastPersonal+' мон.','good')
+ founderLink(portfolio)
  lineText('Личный бизнес · '+count+' из 3','band')
  for(const i of [2,0,1]){
   const p=enterprise(v,i)

@@ -208,6 +208,7 @@ function personalBuild(){
  const v=town()
  boxMenu('Личная стройка','Кошелёк · '+current.clock.wallet+' мон.','purse',construction)
  const home=siteOf(v,6)
+ founderLink(personalBuild)
  actionRow(1,'Усадьба',home?address(home):'115 мон. · 5 дней',()=>home?siteDetails(home):startPlan(6))
  lineText('Усадьба станет основной резиденцией. Материалы входят в личные расходы.','hint')
  for(const k of [11,12,13]){
@@ -274,6 +275,11 @@ function siteDetails(a,back=siteRegistry){
   leaveTown();[X,Y]=k===10?[226,94]:servicePoint(k-7);Y-=40;z=1.5;draw()
  })
  if(a.ready>v.days){lineText(siteStatus(v,a),'band');if(a.upgrade===undefined)return}
+ if(k===6){
+  residenceChoice(false,()=>siteDetails(a,back))
+  founderLink(()=>siteDetails(a,back))
+  return
+ }
  if(k===5){
   lineText('Аванс за 7 дней. Мастер открывает вторую бригаду. Стройки на день быстрее, новое муниципальное жильё дешевле на 10%.','hint')
   if(d.master<0){
@@ -427,4 +433,91 @@ function expansionConfirm(a,k){
   return now&&now.cost===q.cost&&now.days===q.days&&expandHome(v,a,k)
  },()=>siteDetails(a)),'primary').disabled=!!q.problems.length
 
+}
+
+function founderIcon(level){
+ if(level)return model(2,level)
+ const c=document.createElement('canvas')
+ c.width=c.height=144;c.className='stamp'
+ c.getContext('2d').drawImage(atlas,...rects[1],3,0,138,144)
+ return c
+}
+function founderLink(back){
+ const v=town(),f=v.founder,level=f?.completed.length??0
+ const status=f?.ready?'Работы · ещё '+(f.ready-v.days)+' дн.':founderStages[level]
+ const b=actionRow(1,'Дом основателя',streets[owned]+' · '+status,()=>founderView(back))
+ b.firstChild.replaceWith(founderIcon(f?.look??level))
+}
+function residenceChoice(first,refresh){
+ const v=town()
+ if(first!==manorPrimary(v)){
+  lineText('Основная резиденция','good')
+  return
+ }
+ button('Сделать резиденцией',()=>{
+  if(siteOf(v,6)?.ready<=v.days){
+   v.founder??={completed:[],ready:0,primary:false}
+   v.founder.primary=first
+   record(v,'Резиденция · '+(first?streets[owned]:address(siteOf(v,6))))
+   persist();refresh()
+  }
+ })
+}
+function founderView(back=portfolio,confirm=false){
+ const v=town(),f=v.founder,level=f?.completed.length??0,t=current.clock
+ const q=founderQuote(v),manor=siteOf(v,6)
+ const refresh=()=>founderView(back)
+ if(!q)confirm=false
+ boxMenu(confirm?'Перестройка':'Дом основателя',streets[owned],1,confirm?refresh:back)
+ $('.mast .stamp').replaceWith(founderIcon(f?.look??level))
+ $('article').refresh=()=>founderView(back,confirm)
+ if(confirm){
+  const next=level+1
+  const pair=lineText('','housePair')
+  for(const n of [level,next]){
+   const card=lineText('','houseStage',pair)
+   card.append(founderIcon(n))
+   lineText(founderStages[n],'',card)
+  }
+  lineText('Срок · '+q.days+' дн.','band')
+  lineText('Материалы и работа · '+q.cost+' мон. Деньги и доски поселения останутся в запасе.','hint')
+  if(q.busy)lineText('Бригада занята ещё '+q.busy+' дн.','warn')
+  if(t.wallet<q.cost)lineText('Не хватает '+(q.cost-t.wallet)+' мон. в кошельке.','warn')
+  else lineText('Кошелёк · '+t.wallet+' → '+(t.wallet-q.cost)+' мон.','good')
+  button('Оплатить из кошелька',()=>commitDeal(()=>startFounder(v,t,level),refresh),'primary').disabled=!!q.busy||t.wallet<q.cost
+  button('Отмена',refresh)
+  return
+ }
+ lineText(founderStages[level]+' · кошелёк '+t.wallet+' мон.','band')
+ residenceChoice(true,refresh)
+ if(f?.ready){
+  lineText('Строится · '+founderStages[level+1],'band')
+  lineText('До завершения · '+(f.ready-v.days)+' дн.','hint')
+ }else if(q)button('Улучшить дом · '+q.cost+' мон.',()=>founderView(back,true),'primary')
+ button('На карте',()=>{leaveTown();[X,Y]=plots[owned];Y-=32;z=1.8;draw()})
+ if(level)button('Облик дома',()=>founderLooks(refresh))
+ if(manor)actionRow(1,'Усадьба',address(manor),()=>siteDetails(manor,refresh)).firstChild.replaceWith(siteIcon(6))
+ lineText('История дома','band')
+ lineText('День 1 · Хижина · основание деревни','line')
+ f?.completed.forEach((day,i)=>lineText('День '+(day+1)+' · '+founderStages[i+1],'line'))
+ lineText('Дом остаётся в твоей собственности после переезда. Налог за жильё взимается один раз в неделю.','hint')
+}
+function founderLooks(back){
+ const v=town(),f=v.founder
+ boxMenu('Облик дома',streets[owned],1,back)
+ $('article').refresh=()=>founderLooks(back)
+ const level=f.completed.length
+ $('.mast .stamp').replaceWith(founderIcon(f.look??level))
+ lineText('Можно вернуть прежний фасад. Это бесплатно. Уровень дома и его история сохранятся.','hint')
+ for(let i=level;i>=0;i--){
+  const selected=(f.look??level)===i
+  const b=actionRow(1,founderStages[i],(selected?'Выбрано · ':'')+(i===level?'Текущий уровень':'Старинный фасад'),()=>{
+   if(i===level)delete f.look
+   else f.look=i
+   persist();updateTown();founderLooks(back)
+  })
+  b.setAttribute('aria-pressed',String(selected))
+  b.firstChild.replaceWith(founderIcon(i))
+ }
+ button('На карте',()=>{leaveTown();[X,Y]=plots[owned];Y-=32;z=1.8;draw()},'primary')
 }

@@ -30,7 +30,7 @@ function heroView(){
  tiles(['Личные деньги',t.wallet,'purse'],['Жалованье',onPayroll(t)?'12 / нед.':'—','chest'])
  button('Внести в казну',()=>contribute(heroView),'primary')
  actionRow(0,'Король Эдрик','Жалованье и решения',kingMenu)
- actionRow(1,'Мой дом',owned>=0?(siteOf(town(),6)?.ready<=town().days?address(siteOf(town(),6)):streets[owned]):'Выбрать участок',()=>{leaveTown();center()})
+ actionRow(1,'Мой дом',owned>=0?(manorPrimary(town())?address(siteOf(town(),6)):streets[owned]):'Выбрать участок',()=>{leaveTown();center()})
  button('Календарь',timeMenu)
  const row=lineText('','row')
  button('− Масштаб',()=>{leaveTown();z/=1.28;draw()},'',row)
@@ -52,6 +52,7 @@ function nextWeek(detailed=false){
  for(let i=1;i<=7;i++){
   const start=cash,received=income,spent=cost,misses=v.missed+v.finance.misses
   const builds=detailed?(v.district?.sites??[]).filter(a=>a.ready===v.days+1).map(a=>plans14[a.upgrade??a.kind].name+' · '+address(a)):[]
+  if(detailed&&v.founder?.ready===v.days+1)builds.push('Дом основателя')
   if(detailed)v.events=[] // Only collect the simulated day’s journal entries.
   advance(clock,clock.at,false,1)
   nextDay(v,current.marta===-1,clock.crown,clock)
