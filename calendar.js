@@ -15,7 +15,7 @@ function newClock(now){
 function validClock(t){
  if(t===undefined)return true
  const natural=x=>Number.isSafeInteger(x)&&x>=0
- return t&&natural(t.at)&&Number.isFinite(t.elapsed)&&t.elapsed>=0&&t.elapsed<DAY*1e7&&
+ return t&&(t.awayMode===undefined||['normal','pause','safe'].includes(t.awayMode))&&natural(t.at)&&Number.isFinite(t.elapsed)&&t.elapsed>=0&&t.elapsed<DAY*1e7&&
   [0,1,2].includes(t.speed)&&[t.wallet,t.paid,t.treatmentEnd,t.crown?.balance,t.crown?.arrears].every(natural)&&
   [0,1,2].includes(t.crown.policy)&&typeof t.titled==='boolean'&&typeof t.independent==='boolean'
 }
@@ -68,3 +68,23 @@ function dateParts(t){
   year:Math.floor(d/YEAR)+1,time:pad(Math.floor(mins/60))+':'+pad(mins%60)}
 }
 if(typeof module!=='undefined')module.exports={newClock,advance,daysDone,treatHero,dateParts,census,DAY,validClock}
+
+// Simulate complete days before committing any offline time. Leave the real
+// clock at the same time of day on the last safe day if the next one is risky.
+function awayLimit(v,clock,now,reserve,step){
+ const dt=Math.max(0,now-clock.at)
+ if(!clock.speed||clock.awayMode==='pause')return {ms:0}
+ if(clock.awayMode!=='safe')return {ms:dt}
+ const days=Math.floor((clock.elapsed%DAY+Math.min(dt,MAX_AWAY)/20)/DAY)
+ if(!days)return {ms:dt}
+ const town=JSON.parse(JSON.stringify(v)),t=JSON.parse(JSON.stringify(clock))
+ const before=town.missed+town.finance.misses
+ for(let d=0;d<days;d++){
+  advance(t,t.at,false,1)
+  step(town,reserve,t.crown,t)
+  const hunger=town.unfed>0,late=town.missed+town.finance.misses>before
+  if(hunger||late)return {ms:d*DAY*20,reason:hunger&&late?'both':hunger?'food':'pay'}
+ }
+ return {ms:dt}
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{awayLimit})

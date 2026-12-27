@@ -25,15 +25,21 @@ function tick(away=false,save=false,skipTown=false){
  const v=current.town,track=away&&!skipTown&&current.home>=0
  const previousStage=trailStage(v)
  const from=track?awaySnapshot(v,t):null,missed=track?v.missed+v.finance.misses:0
+ const limit=track?awayLimit(v,t,now,current.marta===-1,nextDay):null
+ if(limit)t.at=now-limit.ms
  let hungry=0
  const report=advance(t,now,away,0,()=>{
   if(skipTown||current.home<0)return
   nextDay(v,current.marta===-1,t.crown,t)
   if(v.unfed)hungry++
  })
- if(track&&report.days){
+ if(limit?.reason){
+  t.previous=t.speed
+  t.speed=0
+ }
+ if(track&&(report.days||limit.reason)){
   const events=v.events.filter(e=>Number(/^День (\d+)/.exec(e)?.[1])>from.day).slice(0,12)
-  current.absence={from,to:awaySnapshot(v,t),capped:report.capped,income:report.income,hungry,
+  current.absence={from,stop:limit.reason,to:awaySnapshot(v,t),capped:report.capped,income:report.income,hungry,
    missed:v.missed+v.finance.misses-missed,events}
  }
  if(!skipTown&&report.days&&current.home>=0){
@@ -49,6 +55,7 @@ function tick(away=false,save=false,skipTown=false){
  if(screenBox.hidden&&typeof lightLevel==='function'&&lastLight!==lightLevel())draw()
  if(away||save||report.days||now-lastWrite>=5000){persist();lastWrite=now}
  const text=[]
+ if(limit?.reason)text.push('Пауза · '+absenceRisk(limit.reason)+'. Открой календарь.')
  if(previousStage!==trailStage(v)&&[0,2].includes(trailStage(v)))text.push(trailStage(v)===0?'Гоблины у моста. Открой прошения.':'В прошениях ждёт сборщик дани.')
  if(away&&report.days)text.push('Прошло дней · '+report.days+(track?'. Отчёт в календаре.':'.'))
  if(report.income)text.push('Жалованье от столицы +'+report.income+' мон.')
@@ -77,11 +84,12 @@ $('#speed').onclick=()=>{
 function timeMenu(){
  tick()
  const t=current.clock
- view('Календарь','<small id="clockSeason"></small><h2 id="clockDate"></h2><div class="row"></div><p>День длится 2 минуты на ×1. Вне игры время идёт в 20 раз медленнее, до суток отсутствия. Пауза действует и после выхода.</p><div class="line" id="payInfo"></div>')
+ view('Календарь','<small id="clockSeason"></small><h2 id="clockDate"></h2><div class="row"></div><p>День длится 2 минуты на ×1. Пауза действует и после выхода.</p><div class="line" id="payInfo"></div>')
  for(const [i,label] of ['Пауза','×1','×2'].entries()){
   button(label,()=>{changeSpeed(i);screenBox.hidden=true},i===t.speed?'primary':'',$('.row'))
  }
  clockLabel(t)
+ if(owned>=0)button('Вне игры · '+awayModes[t.awayMode??'normal'].title,awayOptions)
  if(current.absence)button('Отчёт за время отъезда',()=>absenceView(),'primary')
  if(owned>=0)button('Прогноз по дням',()=>weekView(),'primary')
  button('Король и жалованье',kingMenu)
@@ -173,7 +181,12 @@ function awaySnapshot(v,t){
 function absenceView(back=timeMenu){
  const r=current.absence
  if(!r)return timeMenu()
- boxMenu('За время отъезда','Дни поселения · '+r.from.day+'–'+r.to.day,'chest',back)
+ boxMenu('За время отъезда',r.from.day===r.to.day?'День поселения · '+r.from.day:'Дни поселения · '+r.from.day+'–'+r.to.day,'chest',back)
+ if(r.stop){
+  lineText('Во время отъезда сработала пауза. На следующий день ожидалась '+absenceRisk(r.stop)+'.','warn')
+  if(r.stop!=='pay')button('Открыть амбар',warehouse,'primary')
+  if(r.stop!=='food')button('Проверить бюджет',treasuryView,'primary')
+ }
  const grid=lineText('','awayLedger')
  for(const title of ['Запасы','Было','Стало','Итог'])lineText(title,'awayHead',grid)
  for(const [k,label] of [['cash','Казна'],['wallet','Кошелёк'],['food','Рационы'],['boards','Доски'],['people','Жители'],['trust','Доверие']]){
@@ -192,4 +205,27 @@ function absenceView(back=timeMenu){
   for(const e of r.events)lineText(e)
  }
  button('К календарю',timeMenu)
+}
+const awayModes={
+ normal:{title:'Обычный',icon:'sack',info:'Вне игры день проходит за 40 минут. Возможны голод и просрочки.'},
+ safe:{title:'Спокойный',icon:'meal',info:'Тот же темп. Игра встанет на паузу до первого дня нехватки еды или пропуска выплаты.'},
+ pause:{title:'Пауза',icon:'chest',info:'За время отъезда ничего не изменится. При возвращении восстановится выбранная скорость.'}
+}
+function absenceRisk(reason){
+ return {food:'нехватка еды',pay:'задержка выплаты',both:'нехватка еды и задержка выплаты'}[reason]
+}
+function awayOptions(){
+ const t=current.clock
+ boxMenu('Вне игры',saveName(current),'chest',timeMenu)
+ lineText('Выбери режим для этой партии. Он сохранится сразу.','hint')
+ for(const [key,mode] of Object.entries(awayModes)){
+  const b=actionRow(mode.icon,mode.title,mode.info,()=>{
+   t.awayMode=key;persist();awayOptions()
+  })
+  const chosen=(t.awayMode??'normal')===key
+  b.setAttribute('aria-pressed',String(chosen))
+  if(chosen)b.classList.add('stepDone')
+ }
+ lineText('Учитываются первые 24 часа отсутствия. Обычная пауза на карте останавливает время при любом режиме.','hint')
+ button('К календарю',timeMenu,'primary')
 }

@@ -12,7 +12,7 @@ function clean(s){return typeof s==='string'&&s.trim()&&s.length<=24&&!/[<>\x00-
 function validAbsence(r){
  if(r===undefined)return true
  const validPoint=p=>p&&['day','cash','wallet','food','boards','people','trust'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0)
- return !!r&&validPoint(r.from)&&validPoint(r.to)&&r.to.day>r.from.day&&r.to.day-r.from.day<=37&&
+ return !!r&&validPoint(r.from)&&validPoint(r.to)&&(r.stop===undefined?r.to.day>r.from.day:['food','pay','both'].includes(r.stop)&&r.to.day>=r.from.day)&&r.to.day-r.from.day<=37&&
   typeof r.capped==='boolean'&&naturalNumber(r.income)&&naturalNumber(r.hungry)&&naturalNumber(r.missed)&&
   Array.isArray(r.events)&&r.events.length<=12&&r.events.every(e=>typeof e==='string'&&e.length<180)
 }
@@ -83,7 +83,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.34</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.35</small><h2>Crown &amp; Coin</h2>','cover')
  storageWarning()
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
@@ -106,7 +106,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.34</small><p>Справочник старосты</p>','guide')
+ view('Crown &amp; Coin','<small>Версия 0.0.35</small><p>Справочник старосты</p>','guide')
  guideList()
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
@@ -131,7 +131,7 @@ function library(){
   if(g.town&&g.clock){
    const v=g.town
    lineText('День '+(v.days+1)+' · '+population(v)+' чел. · '+v.cash+' мон.','saveFacts',div)
-   lineText((g.clock.speed?'×'+g.clock.speed:'Пауза')+' · '+new Date(g.clock.at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}),'saveSub',div)
+   lineText((g.clock.speed?'×'+g.clock.speed:'Пауза')+(g.clock.awayMode==='pause'?' · Стоп вне игры':g.clock.awayMode==='safe'?' · Спокойный':'')+' · '+new Date(g.clock.at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}),'saveSub',div)
   }
   $('article').append(div)
   const row=document.createElement('div');row.className='row';div.append(row)
@@ -148,7 +148,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.34.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.35.');file.value=''}
  }
  $('article').insertBefore(button('Загрузить из файла',()=>file.click()),($('.storageWarning')||$('article p')).nextSibling)
  button('Назад',mainMenu,'plain')
