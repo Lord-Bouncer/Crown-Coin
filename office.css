@@ -167,3 +167,15 @@ body.placing #parcelBox{max-height:calc(100dvh - 12px);overflow-y:auto}
 .houseStage:last-child{background:#dbe6b9;border-color:#548161}
 .book .work[aria-pressed=true]{background:#dbe6b9;border-color:#548161}
 .book .work[aria-pressed=true]:after{content:'✓';color:#185440}
+.awayLedger{display:grid;grid-template-columns:1.55fr repeat(3,minmax(0,1fr));font:600 clamp(14px,4vw,16px)/1.35 system-ui;text-align:right;font-variant-numeric:tabular-nums;margin:10px 0}
+.awayLedger>div{padding:7px 2px;border-bottom:1px solid #c09661;overflow-wrap:anywhere}
+.awayLedger>div:nth-child(4n+1){text-align:left}
+.awayLedger .awayHead{color:#fff3cb;background:#145347;padding:7px 5px}
+.awayLedger .gain{color:#155033}
+.awayLedger .loss{color:#962b1c}
+.saves article>p{margin:4px 0;font:15px/1.35 system-ui}
+.saves .slot{margin:12px 0 0;padding:10px;border:1px solid #b9864c;border-radius:10px;background:#23130fb0;text-align:left}
+.saveTitle{display:flex;align-items:center;gap:8px;font:bold 20px Georgia;color:#ffdf92}
+.saveTitle canvas{width:42px;height:42px;flex-shrink:0;border:1px solid #ad7940;border-radius:7px}
+.saveSub,.saveFacts{font:14px/1.4 system-ui;margin-top:3px}
+.saveFacts{font-weight:bold;color:#ffdb97}

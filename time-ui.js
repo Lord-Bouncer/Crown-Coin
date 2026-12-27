@@ -22,7 +22,19 @@ function clockLabel(t){
 function tick(away=false,save=false,skipTown=false){
  if(!running)return
  const now=Date.now(),t=current.clock
- const report=advance(t,now,away,0,()=>{if(!skipTown&&current.home>=0)nextDay(current.town,current.marta===-1,t.crown,t)})
+ const v=current.town,track=away&&!skipTown&&current.home>=0
+ const from=track?awaySnapshot(v,t):null,missed=track?v.missed+v.finance.misses:0
+ let hungry=0
+ const report=advance(t,now,away,0,()=>{
+  if(skipTown||current.home<0)return
+  nextDay(v,current.marta===-1,t.crown,t)
+  if(v.unfed)hungry++
+ })
+ if(track&&report.days){
+  const events=v.events.filter(e=>Number(/^День (\d+)/.exec(e)?.[1])>from.day).slice(0,12)
+  current.absence={from,to:awaySnapshot(v,t),capped:report.capped,income:report.income,hungry,
+   missed:v.missed+v.finance.misses-missed,events}
+ }
  if(!skipTown&&report.days&&current.home>=0){
   updateTown();draw()
   if(placing)selectParcel(placing.id)
@@ -34,7 +46,7 @@ function tick(away=false,save=false,skipTown=false){
  clockLabel(t)
  if(away||save||report.days||now-lastWrite>=5000){persist();lastWrite=now}
  const text=[]
- if(away&&report.days)text.push('Пока тебя не было, сменилось дней — '+report.days+'.')
+ if(away&&report.days)text.push('Прошло дней · '+report.days+(track?'. Отчёт в календаре.':'.'))
  if(report.income)text.push('Жалованье от столицы +'+report.income+' мон.')
  if(report.capped&&t.speed)text.push('Учтены первые 24 часа отсутствия.')
  for(const [name,stage] of report.changes)text.push(name+' — '+stage+'.')
@@ -66,6 +78,7 @@ function timeMenu(){
   button(label,()=>{changeSpeed(i);screenBox.hidden=true},i===t.speed?'primary':'',$('.row'))
  }
  clockLabel(t)
+ if(current.absence)button('Отчёт за время отъезда',()=>absenceView(),'primary')
  if(owned>=0)button('Прогноз по дням',()=>weekView(),'primary')
  button('Король и жалованье',kingMenu)
  button('Жители · взросление',familyMenu)
@@ -148,4 +161,31 @@ function weekView(back=timeMenu,openDay=null){
   if(d.miss)button('Проверить бюджет',treasuryView,'primary',info)
  }
  lineText('Прогноз учитывает текущие решения. После покупки, найма или смены налогов цифры изменятся.','hint')
+}
+
+function awaySnapshot(v,t){
+ return {day:v.days+1,cash:v.cash,wallet:t.wallet,food:v.food,boards:v.boards,people:population(v),trust:v.trust}
+}
+function absenceView(back=timeMenu){
+ const r=current.absence
+ if(!r)return timeMenu()
+ boxMenu('За время отъезда','Дни поселения · '+r.from.day+'–'+r.to.day,'chest',back)
+ const grid=lineText('','awayLedger')
+ for(const title of ['Запасы','Было','Стало','Итог'])lineText(title,'awayHead',grid)
+ for(const [k,label] of [['cash','Казна'],['wallet','Кошелёк'],['food','Рационы'],['boards','Доски'],['people','Жители'],['trust','Доверие']]){
+  const n=r.to[k]-r.from[k]
+  lineText(label,'',grid)
+  lineText(r.from[k],'',grid)
+  lineText(r.to[k],'',grid)
+  lineText(signedAmount(n),n>0?'gain':n<0?'loss':'',grid)
+ }
+ if(r.income)lineText('Жалованье от короны · +'+r.income+' мон. Уже учтено в кошельке.','hint')
+ if(r.capped)lineText('Учтены первые 24 часа отсутствия.','hint')
+ if(r.hungry)actionRow('meal','Дней без полной порции · '+r.hungry,'Проверить амбар',warehouse)
+ if(r.missed)actionRow('purse','Пропущено выплат · '+r.missed,'Проверить бюджет',treasuryView)
+ if(r.events.length){
+  lineText('Последние события отъезда','band')
+  for(const e of r.events)lineText(e)
+ }
+ button('К календарю',timeMenu)
 }

@@ -9,8 +9,15 @@ function note(text,calendarNotice=false){
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.hidden=true,4200)
 }
 function clean(s){return typeof s==='string'&&s.trim()&&s.length<=24&&!/[<>\x00-\x1f]/.test(s)}
+function validAbsence(r){
+ if(r===undefined)return true
+ const validPoint=p=>p&&['day','cash','wallet','food','boards','people','trust'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0)
+ return !!r&&validPoint(r.from)&&validPoint(r.to)&&r.to.day>r.from.day&&r.to.day-r.from.day<=37&&
+  typeof r.capped==='boolean'&&naturalNumber(r.income)&&naturalNumber(r.hungry)&&naturalNumber(r.missed)&&
+  Array.isArray(r.events)&&r.events.length<=12&&r.events.every(e=>typeof e==='string'&&e.length<180)
+}
 function valid(g){
- return g?.version===2&&validClock(g.clock)&&validVillage(g.town)&&['name','surname','village'].every(k=>clean(g[k]))&&
+ return g?.version===2&&validAbsence(g.absence)&&validClock(g.clock)&&validVillage(g.town)&&['name','surname','village'].every(k=>clean(g[k]))&&
  Object.keys(choices).every(k=>Number.isInteger(g[k])&&choices[k][g[k]])&&
  [-1,0,1,2].includes(g.home)&&[-2,-1,0,1,2].includes(g.marta)&&
  (g.town?.moveIn===undefined||g.marta>=0)&&
@@ -45,7 +52,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.20</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.21</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
  if(g?.home>=0&&!g.legacy)button('Читы для тестов',()=>openTests(g))
@@ -66,7 +73,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.20</small><p>Дом основателя</p><p>Коснись первого дома или открой «Мои владения», чтобы улучшить хижину. Зелёное знамя отмечает резиденцию. В календаре появился прогноз на неделю.</p><p>Открой «Строительство → Жильё», выбери готовый муниципальный дом и нажми «Расширить дом». Жильцы останутся по прежнему адресу.</p><p>Канцелярия → Строительство → Жильё. Для выбора адреса коснись участка на карте. Улицы и подъезды появятся сами.</p><p>Портрет → Мои владения. Здесь можно купить школу или лавку за личные деньги. Открывай государственные учреждения в разделе «Госслужба».</p><p>Открой «Канцелярия → Земли → Земли и владения». Через семь дней можно разметить землю под лавки. В семейных бюджетах видны расходы на дом и покупки. Каждую неделю семьи оплачивают еду, раз в четыре недели покупают товары у соседей. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.21</small><p>Дом основателя</p><p>Коснись первого дома или открой «Мои владения», чтобы улучшить хижину. Зелёное знамя отмечает резиденцию. В календаре появился прогноз на неделю.</p><p>Открой «Строительство → Жильё», выбери готовый муниципальный дом и нажми «Расширить дом». Жильцы останутся по прежнему адресу.</p><p>Канцелярия → Строительство → Жильё. Для выбора адреса коснись участка на карте. Улицы и подъезды появятся сами.</p><p>Портрет → Мои владения. Здесь можно купить школу или лавку за личные деньги. Открывай государственные учреждения в разделе «Госслужба».</p><p>Открой «Канцелярия → Земли → Земли и владения». Через семь дней можно разметить землю под лавки. В семейных бюджетах видны расходы на дом и покупки. Каждую неделю семьи оплачивают еду, раз в четыре недели покупают товары у соседей. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -74,16 +81,23 @@ function about(){
  button('Назад',mainMenu)
 }
 function library(){
- view('Сохранения','<p>Новые партии и загруженные файлы сохраняются отдельно.</p>')
+ view('Сохранения','<p>Загруженная партия появится первой. Исходная сохранится отдельно.</p>','saves')
  for(const g of games){
   const div=document.createElement('div');div.className='slot'
-  div.textContent=saveName(g)+' · '+(g.legacy?'Из версии 0.0.1':g.name+' '+g.surname)+' · '+stage(g)
+  const title=lineText(saveName(g),'saveTitle',div)
+  if(g.clock&&!g.legacy)title.prepend(portrait(g))
+  lineText((g.legacy?'Из версии 0.0.1':g.name+' '+g.surname)+' · '+stage(g),'saveSub',div)
+  if(g.town&&g.clock){
+   const v=g.town
+   lineText('День '+(v.days+1)+' · '+population(v)+' чел. · '+v.cash+' мон.','saveFacts',div)
+   lineText((g.clock.speed?'×'+g.clock.speed:'Пауза')+' · '+new Date(g.clock.at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}),'saveSub',div)
+  }
   $('article').append(div)
   const row=document.createElement('div');row.className='row';div.append(row)
   button('Открыть',()=>resume(g),'primary',row)
   button('В файл',()=>{
    const url=URL.createObjectURL(new Blob([JSON.stringify(g)],{type:'application/json'}))
-   const a=document.createElement('a');a.href=url;a.download='Crown-Coin-'+Date.now()+'.json';a.click()
+   const a=document.createElement('a');a.href=url;a.download='Crown-Coin-'+(g.testCopy?'test-':'')+'day-'+((g.town?.days??0)+1)+'-'+Date.now()+'.json';a.click()
    setTimeout(()=>URL.revokeObjectURL(url),60000)
   },'',row)
  }
@@ -97,9 +111,9 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.20.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.21.');file.value=''}
  }
- button('Загрузить из файла',()=>file.click())
+ $('article').insertBefore(button('Загрузить из файла',()=>file.click()),$('article p').nextSibling)
  button('Назад',mainMenu,'plain')
 }
 function stage(g){return g.home<0?'Прибытие':g.marta===-1?'Приём':g.marta===-2?'Отказ':g.town?.moveIn?'Стройка Эйлин':'Дом Эйлин'}

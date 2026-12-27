@@ -114,6 +114,7 @@ function stats(){
 function ledger(){
  boxMenu('Журнал','Последние 24 операции')
  button('К состоянию',stats,'primary')
+ if(current.absence)button('Отчёт за время отъезда',()=>absenceView(ledger))
  for(const e of town().events)lineText(e)
  button('К деревне',leaveTown,'plain')
 }
