@@ -93,6 +93,8 @@ function drawWalkers(reset=false){
  const t=current.clock.elapsed+(document.hidden?0:Math.min(500,Math.max(0,Date.now()-current.clock.at))*current.clock.speed)
  const night=t%DAY<DAY/4||t%DAY>DAY*.86
  visiblePeople=[]
+ const cart=cartAt(town(),Math.min(t,(daysDone(current.clock)+1)*DAY-.01))
+ if(cart&&Math.abs(cart.x-X)<W/2/z+40&&Math.abs(cart.y-Y)<H/2/z+50)visiblePeople.push(cart)
  for(let n=0;n<population(town());n++){
   const i=(n+13)%population(town())
   if(patient(town(),i))continue
@@ -104,17 +106,20 @@ function drawWalkers(reset=false){
   visiblePeople.push(p)
  }
  for(const p of visiblePeople.sort((a,b)=>a.y-b.y)){
-  const scale=z*dpr, size=villagers[p.i][4]!==undefined&&job(p.i)!=='взрослый'?.78:.97
+  const scale=z*dpr, size=!p.cart&&villagers[p.i][4]!==undefined&&job(p.i)!=='взрослый'?.78:.97
   const x=Math.round((W/2+(p.x-X)*z)*dpr),y=Math.round((H/2+(p.y-Y)*z)*dpr)
   brush.setTransform(scale*size*(p.dx<0?-1:1),0,0,scale*size,x,y)
-  brush.fillStyle='#42220d60';brush.fillRect(-6,-2,13,3)
-  const dir=p.dy<-.6?2:Math.abs(p.dx)>.85?1:0
-  brush.drawImage(walkFrames[p.i][dir][Math.floor(t/145+p.i)%4],-11,-30)
+  if(p.cart)drawCart(p)
+  else{
+   brush.fillStyle='#42220d60';brush.fillRect(-6,-2,13,3)
+   const dir=p.dy<-.6?2:Math.abs(p.dx)>.85?1:0
+   brush.drawImage(walkFrames[p.i][dir][Math.floor(t/145+p.i)%4],-11,-30)
+  }
   // Remove only pixels covered by foreground scenery. Later walkers are nearer.
   brush.setTransform(scale,0,0,scale,Math.round((W/2-X*z)*dpr),Math.round((H/2-Y*z)*dpr))
   brush.globalCompositeOperation='destination-out'
   for(const o of objects){
-   if(o.y<=p.y||o.y>p.y+o.w*1.24||Math.abs(o.x-p.x)>o.w*.5+12)continue
+   if(o.y<=p.y||o.y>p.y+o.w*1.24||Math.abs(o.x-p.x)>o.w*.5+(p.cart?34:12))continue
    sprite(o,true,brush)
   }
   brush.globalCompositeOperation='source-over'
@@ -123,6 +128,7 @@ function drawWalkers(reset=false){
 function personAt(x,y){
  let id=-1,best=Infinity
  for(const p of visiblePeople){
+  if(p.cart)continue
   const dist=Math.hypot(x-p.x,y-p.y+13)
   if(dist<Math.max(13,15/z)&&dist<best){
    if(objects.some(o=>o.y>p.y&&Math.abs(o.x-x)<o.w*.38&&y<o.y-4&&y>o.y-o.w*.73))continue

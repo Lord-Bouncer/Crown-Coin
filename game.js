@@ -288,6 +288,7 @@ function tap(a,b){
   if(i>=0){selected=i;panel();return}
  }
  if(owned>=0&&!visiting){
+  if(cartHit(x,y)){caravanView();return}
   if(tapStore(x,y)||tapLot(x,y))return
   const who=personAt(x,y)
   if(who>=0){resident(who);return}

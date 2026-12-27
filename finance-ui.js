@@ -68,19 +68,22 @@ function loanView(id){
  button('В казну',treasuryView)
  footer()
 }
-function shipmentInfo(){
+function shipmentInfo(back=marketView){
  const v=town(),c=v.finance.caravan
  if(c){
   const r=routes[c.id]
   lineText(goods[r.key][0]+' · через '+c.days+' дн. '+(r.buy?'+'+r.qty+' шт.':'+'+c.price+' мон.'),'good')
  }else if(v.order)lineText('Обмен · 6 руды через '+v.order+' дн.','good')
  else lineText('Караван свободен · путь 2 дня','good')
+ if(c||v.order)button('Где караван?',()=>caravanView(back))
+ deliveryReceipt()
 }
 function marketView(east=false){
  east=east===true
  const v=town(),f=v.finance
  financeHead('Рынок',5,3)
- shipmentInfo()
+ $('article').refresh=()=>marketView(east)
+ shipmentInfo(()=>marketView(east))
  const row=lineText('','row')
  button('Авто · '+(f.auto?'вкл':'выкл'),autoView,f.auto?'primary':'',row)
  button('Заказ короны',commissionView,'',row)
@@ -101,6 +104,7 @@ function marketView(east=false){
 function tradeView(id){
  const v=town(),f=v.finance,r=routes[id],price=priceAt(v.days,id),[name,art]=goods[r.key],n=available(v,r.key)
  boxMenu(id===0?'Пища · 54 рациона':name+' × '+r.qty,r.east?'Каменный Лог':'Листвейл',art,()=>marketView(r.east))
+ $('article').refresh=()=>tradeView(id)
  if(id===0)lineText('Жителей · '+population(v)+' · полных дней питания · '+Math.floor(54/population(v)),'hint')
  lineText(['Первая необходимость','Поддержание хозяйства','Развитие'][id===0?0:[4,5].includes(id)?2:1],'band')
  tiles(['Цена короны',r.base,'purse'],['Цена партии',price,'chest'])
@@ -112,7 +116,11 @@ function tradeView(id){
  else{
   if(r.buy&&v.cash-price<weeklyCosts(v))lineText('Останется меньше резерва на выплаты.','warn')
   if(id===2&&n-r.qty<f.stock)lineText('Продажа затронет запас досок.','warn')
-  button(r.buy?'Купить за '+price:'Продать за '+price,()=>commitDeal(()=>dispatch(v,id,price),marketView),'primary')
+  button(r.buy?'Купить за '+price:'Продать за '+price,()=>commitDeal(()=>{
+   if(!dispatch(v,id,price))return false
+   f.departure=(current.clock.elapsed%DAY)/DAY
+   return true
+  },()=>marketView(r.east)),'primary')
  }
  if(r.east&&v.bridge!==1)button('К проекту моста',()=>project('bridge'))
  button('На рынок',()=>marketView(r.east))

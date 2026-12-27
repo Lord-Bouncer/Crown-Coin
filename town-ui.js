@@ -120,6 +120,7 @@ function ledger(){
 }
 function execute(k,back){
  if(!transact(town(),k)){note('Условия изменились. Проверь запасы и казну.');back();return}
+ if(k==='send')town().finance.departure=(current.clock.elapsed%DAY)/DAY
  updateTown();persist();draw();back()
 }
 function rationCount(n){
@@ -166,11 +167,11 @@ function warehouse(){
  tiles(['Зерно',v.grain,'sack'],['Брёвна',v.logs,3],['Доски',v.boards,'boards'],['Руда',v.ore,8],['Инструменты',v.finance.tools,'tools'])
  $('.tiles').lastElementChild.classList.add('wideTile')
  if(v.bridge!==1&&v.boards<12)button('Купить 12 досок · 72 мон.',()=>execute('boards',warehouse)).disabled=v.cash<72
- lineText('Обмен · Каменный Лог','band')
- if(v.finance.caravan)shipmentInfo()
+ lineText(v.finance.caravan?'Текущая поставка':'Обмен · Каменный Лог','band')
+ if(v.finance.caravan||v.order)shipmentInfo(warehouse)
+ else deliveryReceipt()
  if(v.bridge!==1)actionRow('bridge','Проект моста','Откроет торговый путь',()=>project('bridge'))
- else if(v.order)lineText('Караван в пути · до поставки руды '+v.order+' дн.')
- else if(!v.finance.caravan)button('12 зерна → 6 руды за 2 дня',()=>execute('send',warehouse),'primary').disabled=v.grain<12
+ else if(!v.order&&!v.finance.caravan)button('12 зерна → 6 руды за 2 дня',()=>execute('send',warehouse),'primary').disabled=v.grain<12
  if(v.ore>=6)button('Продать 6 руды короне · +42',()=>execute('sell',warehouse))
  button('К состоянию',stats);button('К деревне',leaveTown,'plain')
 }

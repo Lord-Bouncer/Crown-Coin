@@ -1,0 +1,45 @@
+from playwright.sync_api import sync_playwright
+import sys
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ for w,h in [(360,780),(320,568),(412,915),(780,360),(568,320),(1366,768)]:
+  t=b.new_page(viewport={'width':w,'height':h},is_mobile=w<1000,has_touch=True,device_scale_factor=1,ignore_https_errors=True)
+  errors=[]
+  t.set_default_timeout(30000);t.on('pageerror',lambda e: (errors.append(e),print(e,flush=True)));t.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8215');t.wait_for_function('ready')
+  def tap(s):t.locator('article button:visible').filter(has_text=s).last.tap()
+  def hit(s):t.locator('#'+s).tap()
+  def shot(s):t.screenshot(path='/tmp/'+s+'.png',scale='css')
+  def days(n):t.evaluate(f'current.clock.speed=1;current.clock.at-={n}*DAY;tick(false,true);changeSpeed(0)')
+  tap('Новая игра');tap('Стать старостой')
+  t.touchscreen.tap(*t.evaluate('[W/2+(plots[0][0]-X)*z,H/2+(plots[0][1]-14-Y)*z]'))
+  hit('action')
+  assert t.evaluate('owned===0')
+  t.set_default_timeout(7000)
+  hit('speed')
+  if w==320:t.evaluate("document.documentElement.style.setProperty('--font','20px')")
+  def check(s):
+   shot(s+str(w))
+   assert t.evaluate("Array.from(document.querySelectorAll('article,article button,.mast,.tile,.band')).every(e=>e.scrollWidth<=e.clientWidth+1)")
+  t.evaluate("transact(town(),'mill');town().boards=20;transact(town(),'bridge');current.clock.elapsed=DAY*.25;updateTown()")
+  hit('food');tap('12 зерна');tap('Где караван');check('caravan')
+  t.evaluate("current.clock.elapsed=DAY*.32;tick()")
+  assert t.locator(".gauge").first.evaluate("e=>parseFloat(e.style.getPropertyValue('--level'))>0")
+  tap('Показать на карте');shot('depart'+str(w))
+  t.evaluate("current.clock.elapsed=DAY*.68;locateCart()")
+  shot('road'+str(w))
+  t.touchscreen.tap(*t.evaluate("(()=>{const p=cartAt(town(),current.clock.elapsed);return [W/2+(p.x-X)*z,H/2+(p.y-12-Y)*z]})()"))
+  assert t.locator('.mast h2').inner_text()=='Караван'
+  days(1);t.evaluate("current.clock.elapsed=DAY*1.52;locateCart()")
+  shot('crossing'+str(w))
+  t.evaluate("current.clock.elapsed=DAY*1.68;locateCart()")
+  shot('arrival'+str(w))
+  days(1);assert t.evaluate("town().ore===6&&!cartAt(town(),current.clock.elapsed)&&valid(current)")
+  hit('food');tap('Торговля');t.locator('summary').first.tap();check('barter')
+  tap('Пища');tap('Купить за');tap('Где караван');tap('Показать на карте')
+  t.evaluate("current.clock.elapsed=DAY*2.7;locateCart()")
+  shot('west'+str(w))
+  t.reload();tap('Продолжить');days(2)
+  assert t.evaluate("!town().finance.caravan&&town().finance.delivery.id===0&&valid(current)")
+  assert not errors,errors
+  print(w,'OK',flush=True)
+  t.close()

@@ -123,7 +123,7 @@ function nextDay(v,reserve=false,crown,personal){
  v.logs+=output.logs
  v.boards+=output.boards
  for(const id of workers(v))v.work.earned[crew.indexOf(id)]+=v.wage
- if(v.order>0&&--v.order===0){v.ore+=6;record(v,'Доставка из Каменного Лога · +6 медной руды')}
+ if(v.order>0&&--v.order===0){v.ore+=6;f.delivery={id:-1,day:v.days,price:0};delete f.departure;record(v,'Доставка из Каменного Лога · +6 медной руды')}
  if(v.days%7===0){
   if(v.bridge===1&&!patient(v,13)&&[1,2].includes(v.driver)){
    const share=v.driver===1?Math.min(v.debt,4):2
@@ -325,7 +325,10 @@ function validFinance(v){
  if(!f||![1,2,3].includes(f.tax)||typeof f.auto!=='boolean'||![0,12,24,48].includes(f.stock)||
   ![0,1,2].includes(f.oven)||![0,1,2].includes(f.forge)||![f.misses,f.relief,f.again,f.tools].every(naturalNumber)||
   !(f.contract===-1||naturalNumber(f.contract)&&f.contract<=Math.floor(v.days/14))||f.relief>3)return false
- const l=f.loan,c=f.caravan
+ const l=f.loan,c=f.caravan,d=f.delivery
+ if(f.departure!==undefined&&(!Number.isFinite(f.departure)||f.departure<0||f.departure>=1||!c&&!v.order))return false
+ if(d!==undefined&&(!d||!naturalNumber(d.day)||d.day>v.days||!naturalNumber(d.price)||
+  !(d.id===-1?d.price===0:naturalNumber(d.id)&&routes[d.id]&&Math.abs(routes[d.id].base-d.price)<=3)))return false
  if(l!==null&&(!l||![0,1].includes(l.id)||!naturalNumber(l.left)||l.left<1||l.left>lenders[l.id].count||
   !naturalNumber(l.due)||l.due<=v.days||l.due>v.days+7))return false
  return c===null||!!(c&&!v.order&&naturalNumber(c.id)&&routes[c.id]&&(!routes[c.id].east||v.bridge===1)&&
@@ -399,6 +402,7 @@ function businessDay(v){
   if(r.buy)changeGoods(v,r.key,r.qty)
   else v.cash+=c.price
   record(v,'Прибытие · '+goods[r.key][0]+(r.buy?' +'+r.qty:' · казна +'+c.price))
+  f.delivery={day:v.days,id:c.id,price:c.price};delete f.departure
   f.caravan=null
  }
  if(f.relief&&--f.relief===0){
