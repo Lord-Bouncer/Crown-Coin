@@ -215,3 +215,4 @@ main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;c
 .book button.notReady{background:#f4dfb8}
 .book .notReady .detail{color:#8e301b}
 @media(max-width:350px){.trailArt{width:calc(100% + 18px);margin-inline:-9px}}
+.book .ruleOptions button{font-size:clamp(15px,4vw,17px)}

@@ -92,7 +92,7 @@ function marketView(east=false){
  shipmentInfo(()=>marketView(east))
  actionRow('sack','Местный рынок','Еда, доски и лекарства без ожидания',()=>localMarket(()=>marketView(east)))
  const row=lineText('','row')
- button('Авто · '+(f.auto?'вкл':'выкл'),autoView,f.auto?'primary':'',row)
+ button('Авто · '+(f.auto?'вкл':'выкл'),()=>autoView(null,east),f.auto?'primary':'',row)
  button('Заказ короны',commissionView,'',row)
  const tabs=lineText('','row roadsTabs')
  button('Листвейл',()=>marketView(false),east?'':'primary',tabs)
@@ -134,20 +134,49 @@ function tradeView(id){
  button('На рынок',()=>marketView(r.east))
  footer()
 }
-function autoView(){
- const v=town(),f=v.finance
- boxMenu('Автоторговля','Один караван · два дня','bridge',()=>marketView())
- lineText('1 · Сначала еда','band')
- lineText('Если запасы убывают и осталось меньше чем на 4 дня, купим 54 рациона. На зарплаты, цеха и долг оставим '+weeklyCosts(v)+' мон.','hint')
- lineText('2 · Затем продажа 12 досок','band')
- lineText('Сколько досок оставить для строек?','hint')
- const row=lineText('','row')
- for(const count of [0,12,24,48])button(String(count),()=>{f.stock=count;persist();autoView()},count===f.stock?'primary':'',row)
- lineText('В амбаре '+v.boards+' · продажа от '+(12+f.stock),'band')
- button(f.auto?'Выключить':'Включить с завтра',()=>{f.auto=!f.auto;record(v,'Автоторговля · '+(f.auto?'вкл':'выкл'));persist();marketView()},'primary')
- lineText('Ручная отправка может использовать резерв. Отправленный груз нельзя отозвать.','hint')
- button('На рынок',marketView)
- footer()
+function autoView(draft=null,east=false){
+ const v=town(),f=v.finance,back=()=>marketView(east)
+ const rules=draft&&validTradeRules(draft)?draft:tradeRules(v)
+ const p=autoPlan(v,rules)
+ boxMenu('Автоторговля',f.auto?'Работает':'Выключена','bridge',back)
+ $('article').refresh=()=>autoView(rules,east)
+ function pick(label,key,values){
+  lineText(label,'band')
+  const row=lineText('','row financeTabs ruleOptions')
+  row.setAttribute('role','group');row.setAttribute('aria-label',label)
+  for(const [text,value] of values){
+   const b=button(text,()=>{
+    const pos=screenBox.scrollTop
+    autoView({...rules,[key]:value},east)
+    screenBox.scrollTop=pos
+   },rules[key]===value?'primary':'',row)
+   b.setAttribute('aria-pressed',String(rules[key]===value))
+  }
+ }
+ pick('Закупить еду при запасе меньше','foodDays',[2,4,6,8].map(n=>[n+' дн.',n]))
+ lineText('Если жители съедают больше, чем производят, купим 54 рациона за '+p.foodPrice+' мон. На выплаты оставим '+p.reserve+' мон.','hint')
+ pick('Оставить досок для строек','stock',[0,12,24,48].map(n=>[n,n]))
+ pick('Беречь доски для заказа короны','keepOrder',[['Нет',false],['Да',true]])
+ lineText('Продажа от '+p.threshold+' дос. · в амбаре '+v.boards+(p.held?' · короне '+p.held:''),'hint')
+ pick('Мин. цена за 12 досок, мон.','floorPrice',[['Любая',25],['28',28],['30',30],['31',31]])
+ const status=f.caravan||v.order?'Караван в пути. Следующая проверка после доставки.':
+  p.route===0?'Приоритет у еды · покупка за '+p.foodPrice+' мон.':
+  p.route===2?'Продажа досок · +'+p.sale+' мон.':
+  p.low?'Для покупки еды с резервом не хватает '+(p.reserve+p.foodPrice-v.cash)+' мон.':
+  v.boards<p.threshold?'До продажи нужно ещё досок · '+(p.threshold-v.boards):
+  'Предложение ниже минимума · '+p.sale+' мон.'
+ lineText('Предложение · '+p.sale+' мон.','band')
+ lineText(status,'hint')
+ function save(enabled){
+  if(!validTradeRules(rules))return
+  Object.assign(f,rules,{auto:enabled})
+  record(v,'Автоторговля · '+(enabled?'вкл · запас '+rules.stock+' дос.':'выкл'))
+  persist();back()
+ }
+ button(f.auto?'Сохранить настройки':'Включить с завтрашнего дня',()=>save(true),'primary')
+ if(f.auto)button('Выключить',()=>save(false))
+ button('Отмена',back,'plain')
+ lineText('Проверка раз в день. Правила действуют после сохранения. Ручная торговля может использовать резерв.','hint')
 }
 function commissionView(){
  const v=town(),period=Math.floor(v.days/14),c=commissions[period%3]

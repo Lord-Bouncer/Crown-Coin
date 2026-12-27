@@ -326,7 +326,7 @@ function initFinance(v){
 function validFinance(v){
  const f=v.finance
  if(f===undefined)return true
- if(!f||![1,2,3].includes(f.tax)||typeof f.auto!=='boolean'||![0,12,24,48].includes(f.stock)||
+ if(!f||!validTradeRules(f)||![1,2,3].includes(f.tax)||typeof f.auto!=='boolean'||
   ![0,1,2].includes(f.oven)||![0,1,2].includes(f.forge)||![f.misses,f.relief,f.again,f.tools].every(naturalNumber)||
   !(f.contract===-1||naturalNumber(f.contract)&&f.contract<=Math.floor(v.days/14))||f.relief>3)return false
  const l=f.loan,c=f.caravan,d=f.delivery
@@ -391,14 +391,36 @@ function weeklyCosts(v){
  return payroll(v).bill+serviceBill(v)+(l?lenders[l.id].payment:0)+
   7*shops.reduce((s,p)=>s+(f[p.key]===1?p.reward:0),0)
 }
+function validTradeRules(f){
+ return [0,12,24,48].includes(f.stock)&&
+  (f.foodDays===undefined||[2,4,6,8].includes(f.foodDays))&&
+  (f.floorPrice===undefined||[25,28,30,31].includes(f.floorPrice))&&
+  (f.keepOrder===undefined||typeof f.keepOrder==='boolean')
+}
+function tradeRules(v){
+ const f=v.finance
+ return {stock:f.stock,foodDays:f.foodDays??4,floorPrice:f.floorPrice??25,keepOrder:f.keepOrder??false}
+}
+function autoPlan(v,rules=tradeRules(v)){
+ const f=v.finance,period=Math.floor(v.days/14),c=commissions[period%commissions.length]
+ const held=rules.keepOrder&&f.contract!==period&&c.key==='boards'?c.qty:0
+ const reserve=weeklyCosts(v),threshold=rules.stock+held+12
+ const low=v.food<rules.foodDays*population(v)&&foodRate(v)<population(v)
+ const foodPrice=priceAt(v.days,0),sale=priceAt(v.days,2)
+ let route=-1
+ if(!v.order&&!f.caravan){
+  if(low&&v.cash>=reserve+foodPrice)route=0
+  else if(v.boards>=threshold&&sale>=rules.floorPrice)route=2
+ }
+ return {route,held,threshold,reserve,low,foodPrice,sale}
+}
 function autoTrade(v){
  const f=v.finance
  if(!f.auto||v.order||f.caravan)return
- if(v.food<4*population(v)&&foodRate(v)<population(v)&&v.cash>=weeklyCosts(v)+priceAt(v.days,0)){
-  dispatch(v,0,priceAt(v.days,0));return
- }
- if(v.boards>=12+f.stock)dispatch(v,2,priceAt(v.days,2))
+ const {route}=autoPlan(v)
+ if(route>=0)dispatch(v,route,priceAt(v.days,route))
 }
+if(typeof module!=='undefined')Object.assign(module.exports,{autoPlan,tradeRules,validTradeRules})
 function businessDay(v){
  const f=v.finance,c=f.caravan
  if(c&&--c.days===0){
