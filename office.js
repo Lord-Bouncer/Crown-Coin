@@ -112,6 +112,8 @@ function office(){
   const badge=i===8?petitions().filter(p=>p.pending).length:i===7?town().health.patients.filter(p=>!p.care).length:0
   if(badge)lineText(badge,'count',b)
  })
+ const mast=$('.mast')
+ mast.prepend(button('Первые шаги',stepsView,'guideLink',mast))
 }
 function moneyTabs(active){
  const row=lineText('','row financeTabs moneyTabs')
