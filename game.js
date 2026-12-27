@@ -257,6 +257,7 @@ function draw(){
   }
  }
  if(current){ctx.imageSmoothingEnabled=false;ctx.fillStyle="#44221a";ctx.fillRect(-24,-53,3,4);ctx.fillRect(-19,-53,3,4);ctx.drawImage(portraitOnMap,-29,-70,18,18);ctx.imageSmoothingEnabled=true}
+ if(current?.town&&typeof drawLighting==='function')drawLighting()
  if(typeof drawPlan==='function')drawPlan()
  if(selected>=0&&owned<0){ctx.globalAlpha=.77;sprite({t:1,x:plots[selected][0],y:plots[selected][1],w:84});ctx.globalAlpha=1}
 }

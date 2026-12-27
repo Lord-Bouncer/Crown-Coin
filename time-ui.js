@@ -45,6 +45,7 @@ function tick(away=false,save=false,skipTown=false){
  }
  clockLabel(t)
  if(!screenBox.hidden)$('article')?.updateCart?.()
+ if(screenBox.hidden&&typeof lightLevel==='function'&&lastLight!==lightLevel())draw()
  if(away||save||report.days||now-lastWrite>=5000){persist();lastWrite=now}
  const text=[]
  if(away&&report.days)text.push('Прошло дней · '+report.days+(track?'. Отчёт в календаре.':'.'))
