@@ -13,6 +13,7 @@ function valid(g){
  return g?.version===2&&validClock(g.clock)&&validVillage(g.town)&&['name','surname','village'].every(k=>clean(g[k]))&&
  Object.keys(choices).every(k=>Number.isInteger(g[k])&&choices[k][g[k]])&&
  [-1,0,1,2].includes(g.home)&&[-2,-1,0,1,2].includes(g.marta)&&
+ (g.town?.moveIn===undefined||g.marta>=0)&&
  (g.marta===-1||g.home>=0&&g.marta!==g.home)
 }
 function persist(){
@@ -44,7 +45,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.19</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.20</small><h2>Crown &amp; Coin</h2>','cover')
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
  if(g?.home>=0&&!g.legacy)button('Читы для тестов',()=>openTests(g))
@@ -65,7 +66,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.19</small><p>Дом основателя</p><p>Коснись первого дома или открой «Мои владения», чтобы улучшить хижину. Зелёное знамя отмечает резиденцию. В календаре появился прогноз на неделю.</p><p>Открой «Строительство → Жильё», выбери готовый муниципальный дом и нажми «Расширить дом». Жильцы останутся по прежнему адресу.</p><p>Канцелярия → Строительство → Жильё. Для выбора адреса коснись участка на карте. Улицы и подъезды появятся сами.</p><p>Портрет → Мои владения. Здесь можно купить школу или лавку за личные деньги. Открывай государственные учреждения в разделе «Госслужба».</p><p>Открой «Канцелярия → Земли → Земли и владения». Через семь дней можно разметить землю под лавки. В семейных бюджетах видны расходы на дом и покупки. Каждую неделю семьи оплачивают еду, раз в четыре недели покупают товары у соседей. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
+ view('Crown &amp; Coin','<small>Версия 0.0.20</small><p>Дом основателя</p><p>Коснись первого дома или открой «Мои владения», чтобы улучшить хижину. Зелёное знамя отмечает резиденцию. В календаре появился прогноз на неделю.</p><p>Открой «Строительство → Жильё», выбери готовый муниципальный дом и нажми «Расширить дом». Жильцы останутся по прежнему адресу.</p><p>Канцелярия → Строительство → Жильё. Для выбора адреса коснись участка на карте. Улицы и подъезды появятся сами.</p><p>Портрет → Мои владения. Здесь можно купить школу или лавку за личные деньги. Открывай государственные учреждения в разделе «Госслужба».</p><p>Открой «Канцелярия → Земли → Земли и владения». Через семь дней можно разметить землю под лавки. В семейных бюджетах видны расходы на дом и покупки. Каждую неделю семьи оплачивают еду, раз в четыре недели покупают товары у соседей. После постройки дома прими Сильвэн. Очередь на лечение найдёшь в разделе «Состояние → Здоровье». В «Казне» доступны налоги и займы. На рынке можно продавать доски даже без моста. В «Цехах» доступны пекарня и кузница. Двигай карту пальцем и меняй масштаб двумя пальцами.</p><p>Прогресс хранится в этом браузере. Для переноса используй «Сохранения».</p>')
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
   button('Назад',about,'primary',$('.paper'))
@@ -96,12 +97,12 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.19.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.20.');file.value=''}
  }
  button('Загрузить из файла',()=>file.click())
  button('Назад',mainMenu,'plain')
 }
-function stage(g){return g.home<0?'Прибытие':g.marta===-1?'Приём':g.marta===-2?'Отказ':'Дом Эйлин'}
+function stage(g){return g.home<0?'Прибытие':g.marta===-1?'Приём':g.marta===-2?'Отказ':g.town?.moveIn?'Стройка Эйлин':'Дом Эйлин'}
 function portrait(g){
  const a=document.createElement('canvas');a.width=a.height=24
  const c=a.getContext('2d')
@@ -173,8 +174,11 @@ function updateTown(){
  objects.length=0;objects.push(...original)
  if(owned>=0)install()
  refreshInbox()
- const sold=current.marta>=0
- if(sold)add(1,...plots[current.marta],84,'Дом Эйлин',streets[current.marta]+' · Куплен участок за 5 монет.')
+ const sold=current.marta>=0&&!town().moveIn
+ if(current.marta>=0){
+  add(1,...plots[current.marta],84,'Дом Эйлин',streets[current.marta]+' · Куплен участок за 5 монет.')
+  Object.assign(objects.at(-1),{family:0,facade:facadeFor(0,0),building:!!town().moveIn,firstPlot:true})
+ }
  houses.forEach((o,j)=>{
   // The original cottage stays in the village when the weaver moves out.
   const active=j===0&&sold?objects.at(-1):o
@@ -209,7 +213,10 @@ function court(){
  $('.line').textContent=streets[proposal]+' · 5 монет'
  $('.line').append(document.createElement('br'),'Семья '+town().funds[0]+' → '+(town().funds[0]-5)+' · Казна '+town().cash+' → '+(town().cash+5))
  button('Посмотреть или сменить участок',inspectPlots,'',paper)
- button('Подписать прошение',()=>decision(true),'primary',paper)
+ const existing=tenancy(town(),0)
+ if(existing)lineText('Семья уже живёт по адресу '+address(existing)+'. Покупка второго дома недоступна.','warn',paper)
+ else lineText('Стройка займёт 2 дня. До переезда семья живёт в старом доме.','hint',paper)
+ button('Подписать прошение',()=>decision(true),'primary',paper).disabled=!!existing||town().funds[0]<5
  const row=document.createElement('div');row.className='row';paper.append(row)
  button('Отложить',inbox,'',row)
  button('Отказать',()=>decision(false),'',row)
@@ -218,23 +225,40 @@ function decision(yes){
  view(yes?'Грамота на землю':'Отказ в продаже','<small>Решение старосты</small><p></p>')
  $('article').prepend(portrait(current))
  $('article p').textContent=current.name+' '+current.surname+' · '+current.village
- const line=document.createElement('p');line.textContent=yes?streets[proposal]+'. Семья Эйлин покупает землю у общины за 5 монет и строит дом.':'Эйлин останется в прежнем доме. Деньги и участок останутся у владельцев.'
+ const line=document.createElement('p');line.textContent=yes?streets[proposal]+'. Семья Эйлин покупает землю у общины за 5 монет. Дом будет готов через 2 дня.':'Эйлин останется в прежнем доме. Деньги и участок останутся у владельцев.'
  $('article').append(line)
  button(yes?'Поставить печать':'Подтвердить отказ',()=>{
   if(current.marta!==-1||owned<0||proposal===owned)return
   if(yes){
-   if(town().funds[0]<5){note('Недостаточно денег у семьи');return}
-   town().funds[0]-=5;town().cash+=5;record(town(),'Эйлин · земля +5')
+   if(!buyFirstPlot(town())){note('Условия изменились. Проверь бюджет и жильё семьи.');court();return}
   }
   current.marta=yes?proposal:-2
   updateTown();persist();screenBox.hidden=true;center()
-  if(yes){X=plots[proposal][0];Y=plots[proposal][1]-22;draw()}
+  if(yes){showFirstPlot();note('Земля продана · казна +5 · переезд через 2 дня',true)}
  },'seal')
  button('Вернуться к прошению',court,'plain')
+}
+function showFirstPlot(){
+ leaveTown();[X,Y]=plots[current.marta];Y-=32;z=1.65;draw()
+}
+function firstPlotView(){
+ const v=town(),left=v.moveIn-v.days
+ boxMenu('Дом Эйлин',streets[current.marta],1,()=>roster(0))
+ $('article').refresh=firstPlotView
+ $('.mast .stamp').replaceWith(model(0,v.homes[0]))
+ if(left>0){
+  gauge('Дни стройки',2-left,2)
+  lineText('Переезд через '+left+' дн. Пока семья Фэрроу живёт в прежнем доме.','hint')
+ }else lineText('Строительство завершено. Семья переехала.','good')
+ lineText('Продажа земли · 5 монет','band')
+ tiles(['Семья','−5','purse'],['Казна','+5','chest'])
+ button('Бюджет семьи',()=>familyBook(0,firstPlotView),'primary')
+ button('На карте',showFirstPlot)
 }
 function audiencePanel(){
  if(visiting)return [streets[proposal],'Выбери свободный участок для Эйлин. Твой дом уже занят.','К прошению']
  if(current.marta===-1)return ["Дом построен","Открой «Прошения», чтобы принять жителей.",""]
+ if(town().moveIn)return ['Дом Эйлин строится',streets[current.marta]+' · до переезда '+(town().moveIn-town().days)+' дн.','']
  return current.marta===-2?['В продаже отказано','Земля осталась у общины. Казна без изменений.','']:
  ['Дом Эйлин построен',streets[current.marta]+' · Казна получила 5 монет.','']
 }
@@ -246,7 +270,7 @@ function petitions(){
  if(current.home>=0)list.push({
   id:0,title:'Эйлин · Земля под дом',
   pending:current.marta===-1,
-  result:current.marta===-2?'Отказано · без оплаты':'Подписано · '+streets[current.marta]+' · +5 монет',
+  result:current.marta===-2?'Отказано · без оплаты':streets[current.marta]+' · +5 монет · '+(town().moveIn?'стройка ещё '+(town().moveIn-town().days)+' дн.':'семья переехала'),
   open:court
  })
  if(current.home>=0)for(const [k,p] of Object.entries(projects)){

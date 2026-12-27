@@ -52,6 +52,7 @@ function nextWeek(detailed=false){
  for(let i=1;i<=7;i++){
   const start=cash,received=income,spent=cost,misses=v.missed+v.finance.misses
   const builds=detailed?(v.district?.sites??[]).filter(a=>a.ready===v.days+1).map(a=>plans14[a.upgrade??a.kind].name+' · '+address(a)):[]
+  if(detailed&&v.moveIn===v.days+1)builds.push('Переезд семьи Эйлин')
   if(detailed&&v.founder?.ready===v.days+1)builds.push('Дом основателя')
   if(detailed)v.events=[] // Only collect the simulated day’s journal entries.
   advance(clock,clock.at,false,1)

@@ -327,7 +327,7 @@ function roster(family=-1){
   button('Дома и доходы',estateList,'primary')
   button("Семейные бюджеты",budgets)
   button('К деревне',leaveTown,'plain')
- }else homeSummary(family)
+ }else{homeSummary(family);$('article').refresh=()=>roster(family)}
  families.slice(0,households(town())).forEach((f,j)=>{
   if(family!==-1&&j!==family)return
   lineText(f+" · "+town().funds[j]+" мон.","band")
@@ -406,6 +406,7 @@ function model(j,level){
  return el
 }
 function progressLabel(j){
+ if(!j&&town().moveIn)return 'Переезд через '+(town().moveIn-town().days)+' дн.'
  const a=tenancy(town(),j);if(a)return address(a)+' · '+leaseTypes[a.leases.find(l=>l.j===j).mode]
  const v=town(),p=planFor(v,j)
  if(v.buildUntil[j])return 'Стройка · ещё '+(v.buildUntil[j]-v.days)+' дн.'
@@ -432,6 +433,7 @@ function homeSummary(j){
  const a=tenancy(v,j)
  $('.mast small').textContent=a?address(a):homeNames[v.homes[j]]
  $('.mast .stamp').replaceWith(a?siteIcon(a.kind):model(j,v.homes[j]))
+ if(!j&&current.marta>=0&&!a)button(v.moveIn?'Стройка · '+streets[current.marta]:'Дом Эйлин · '+streets[current.marta],firstPlotView)
  if(a)button('Жилищный договор',()=>siteDetails(a),'primary')
  button("Бюджет семьи",()=>familyBook(j))
  lineText(trades[j]+' · за неделю','band')

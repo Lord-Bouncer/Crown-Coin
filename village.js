@@ -222,13 +222,14 @@ function initHomes(v){
  v.retry=[0,0,0,0,0]
 }
 function validHomes(v){
+ if(v.moveIn!==undefined&&(!naturalNumber(v.moveIn)||v.moveIn&&(v.moveIn<=v.days||v.moveIn>v.days+2||v.buildUntil?.[0]||tenancy(v,0))))return false
  if(v.homes===undefined)return v.buildUntil===undefined&&v.retry===undefined
  const sameSize=a=>Array.isArray(a)&&a.length===households(v)&&a.every(naturalNumber)
  return sameSize(v.homes)&&sameSize(v.buildUntil)&&sameSize(v.retry)&&
   v.homes.every((n,j)=>n<=2&&(!v.buildUntil[j]||n<2&&v.buildUntil[j]>v.days&&v.buildUntil[j]<=v.days+4))
 }
 function planFor(v,j){
- if(tenancy(v,j))return null
+ if(tenancy(v,j)||!j&&v.moveIn)return null
  const level=v.homes[j],p=plans[level]
  if(!p)return null
  const materials=p.boards*3,total=materials+p.labor,goal=total+p.reserve
@@ -252,7 +253,19 @@ function permit(v,j,level,yes){
  record(v,families[j]+' · стройка, казна +'+p.materials+', доски −'+p.boards)
  return true
 }
+function buyFirstPlot(v){
+ if(v.moveIn!==undefined||v.funds[0]<5||tenancy(v,0)||v.buildUntil[0])return false
+ v.funds[0]-=5;v.cash+=5
+ v.moveIn=v.days+2
+ housingExpense(v,0,'landPaid',5)
+ record(v,'Эйлин · земля +5 · стройка на 2 дня')
+ return true
+}
 function housingDay(v){
+ if(v.moveIn&&v.days>=v.moveIn){
+  v.moveIn=0
+  record(v,'Фэрроу · семья Эйлин переехала в новый дом')
+ }
  if(v.days%7===0){
   const shops=v.funds.map((_,j)=>workshop(v,j))
   const profits=shops.map(s=>s.net)
@@ -273,7 +286,7 @@ function finishHomes(v,instant=false){
   record(v,families[j]+' · '+homeNames[v.homes[j]]+' готов, доверие +2')
  })
 }
-if(typeof module!=='undefined')Object.assign(module.exports,{initHomes,workshop,planFor,permit})
+if(typeof module!=='undefined')Object.assign(module.exports,{buyFirstPlot,initHomes,workshop,planFor,permit})
 
 // Trade contracts quote whole lots. Cash and cargo in transit are never spendable.
 const lenders=[
@@ -528,7 +541,7 @@ function initAccounts(v){
   start:v.funds[j],rations:0,shares:0,level:0,debt:0,again:0,result:0,last:null
  }))
 }
-const housingKeys=['downPayment','rentPaid','mortgagePaid']
+const housingKeys=['landPaid','downPayment','rentPaid','mortgagePaid']
 function validAccounts(v){
  if(v.accounts===undefined)return true
  return Array.isArray(v.accounts)&&v.accounts.length===households(v)&&v.accounts.every((a,j)=>a&&
@@ -1081,6 +1094,7 @@ function demolish(v,a){
  record(v,'Снос · '+address(a)+' · доски +'+n);return true
 }
 function needsHouse(v,j){
+ if(!j&&v.moveIn)return false
  if(j===households(v))return admissionOpen(v)
  return !(v.district?.refused?.[j]>v.days)&&j>=0&&j<households(v)&&!tenancy(v,j)&&!v.buildUntil[j]&&v.homes[j]===0&&v.funds[j]<25
 }

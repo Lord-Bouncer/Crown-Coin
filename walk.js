@@ -3,7 +3,7 @@ const layer=$('#walkers'),brush=layer.getContext('2d')
 const houses=original.filter(o=>o.t===1)
 function residentHome(i){
  const a=tenancy(town(),villagers[i][1]);if(a)return sitePoint(a)
- if(i<3&&current.marta>=0)return plots[current.marta]
+ if(i<3&&current.marta>=0&&!town().moveIn)return plots[current.marta]
  if(i>=18)return northLots[town().growth.lots[villagers[i][1]-5]]
  const house=houses[villagers[i][1]]
  return [house.x,house.y]

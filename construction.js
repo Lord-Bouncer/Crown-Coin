@@ -316,14 +316,14 @@ function siteDetails(a,back=siteRegistry){
  }else lineText('Здание используется. Перенос и снос закрыты.','hint')
 }
 function applicantsForHousing(v){
- return Array.from({length:households(v)+1},(_,j)=>j).filter(j=>needsHouse(v,j))
+ return Array.from({length:households(v)+1},(_,j)=>j).filter(j=>(j!==0||current.marta!==-1)&&needsHouse(v,j))
 }
 function housingList(){
  const v=town(),d=district(v),homes=d.sites.filter(a=>a.kind<5)
  boxMenu('Жилищный фонд',v.cash+' мон. · '+v.boards+' досок',1,construction)
  $('article').refresh=housingList
 
- tiles(['Свободно мест',homes.reduce((n,a)=>n+vacancies(v,a),0),1],['В очереди',d.queue.filter(j=>needsHouse(v,j)).length,'people'])
+ tiles(['Свободно мест',homes.reduce((n,a)=>n+vacancies(v,a),0),1],['В очереди',d.queue.filter(j=>(j!==0||current.marta!==-1)&&needsHouse(v,j)).length,'people'])
  const row=lineText('','row financeTabs')
  button('Строить',housingCatalog,'primary',row)
  button('Отчёт',housingReport,'',row)

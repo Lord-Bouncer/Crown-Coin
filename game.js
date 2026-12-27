@@ -295,6 +295,7 @@ function tap(a,b){
  }
  focus=objects.slice().reverse().find(o=>o.name&&Math.abs(x-o.x)<o.w*.46&&y<o.y&&y>o.y-o.w*(o.t===9?.48:.88))
  if(focus&&owned>=0){
+  if(focus.firstPlot&&town().moveIn){focus=null;firstPlotView();return}
   if(focus.parcel){const a=focus.parcel;focus=null;siteDetails(a);return}
   if(focus.t===11){const i=focus.civil;focus=null;if(i===3)enterpriseView(2);else civilView(i);return}
   if(focus.t===10){focus=null;healthView();return}

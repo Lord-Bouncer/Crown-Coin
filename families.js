@@ -56,6 +56,7 @@ function familyBook(j,back=budgets){
   if(l.sales)entry('Продажи соседям',l.sales)
   entry('Еда · '+l.meals+' рац.',-l.food)
   entry('Сбор',-l.tax)
+  if(l.landPaid)entry('Земля под дом',-l.landPaid)
   if(l.downPayment)entry('Первый взнос',-l.downPayment)
   if(l.mortgagePaid)entry('Ипотека',-l.mortgagePaid)
   if(l.rentPaid)entry('Аренда',-l.rentPaid)
