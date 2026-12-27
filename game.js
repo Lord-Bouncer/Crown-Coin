@@ -119,6 +119,7 @@ function resize(){
   layer.style.width=W+2*pad+'px';layer.style.height=H+2*pad+'px'
   layer.width=Math.round((W+2*pad)*dpr);layer.height=Math.round((H+2*pad)*dpr)
  }
+ if(ready&&placing)frameParcel()
  draw()
 }
 const clinicArt=new Image()
@@ -222,6 +223,7 @@ function draw(){
  for(const o of objects){
   if(Math.abs(o.x-X)>(W/2+pad)/z+o.w||Math.abs(o.y-Y)>(H/2+pad)/z+o.w*1.5)continue
   if(o.t===6||o.t===7){
+   if(o.woodLot!==undefined&&placing?.id===o.woodLot&&freeParcel(town(),o.woodLot))continue
    const size=o.w*s,px=size<=148?128:size<=292?256:448
    const tile=forest.get(o.t*1000+px)
    ctx.imageSmoothingQuality='low'

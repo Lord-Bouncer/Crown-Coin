@@ -130,3 +130,13 @@ body.placing #parcelBox{position:fixed;display:block;bottom:6px;left:50%;transfo
  .expansionQuote .line{display:inline-block;width:50%;margin:0 0 4px;padding:3px 0;font-size:14px}
  .expansionQuote .hint{font-size:14px}
 }
+#parcelBox .parcelNav{display:flex;align-items:center;justify-content:space-between;font:700 18px Georgia;margin:4px 0}
+#parcelBox .parcelNav button{margin:0;width:46px;height:44px;font:26px Georgia;color:#ffde94;background:#072e28;box-shadow:none;border-width:1px}
+#parcelBox .remaining{color:#c3efc9}
+body.placing #parcelBox{max-height:calc(100dvh - 12px);overflow-y:auto}
+@media(orientation:landscape) and (max-height:500px){
+ body.placing #parcelBox{width:min(96%,440px);left:50%;transform:translateX(-50%);padding:4px 8px;line-height:1.2}
+ #parcelBox .parcelName{font-size:16px}
+ #parcelBox .parcelNav{margin:2px 0;font-size:16px}
+ #parcelBox .row button{height:42px}
+}

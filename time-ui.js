@@ -25,6 +25,7 @@ function tick(away=false,save=false,skipTown=false){
  const report=advance(t,now,away,0,()=>{if(!skipTown&&current.home>=0)nextDay(current.town,current.marta===-1,t.crown,t)})
  if(!skipTown&&report.days&&current.home>=0){
   updateTown();draw()
+  if(placing)selectParcel(placing.id)
   if(!screenBox.hidden&&$("article")?.refresh){
    const at=screenBox.scrollTop
    $("article").refresh();screenBox.scrollTop=at

@@ -22,7 +22,8 @@ function attachDistrict(){
  }
  blocks.forEach((b,id)=>{
   if(b.wood&&!d.cleared.includes(id)){
-   add(6,b.x-17,b.y,70);add(7,b.x+23,b.y-7,84)
+   add(6,b.x-17,b.y,70);objects.at(-1).woodLot=id
+   add(7,b.x+23,b.y-7,84);objects.at(-1).woodLot=id
   }
  })
  for(const a of d.sites){
@@ -91,7 +92,7 @@ function drawPlan(){
    ctx.strokeRect(b.x-56+k*28,b.y-108,0,112);ctx.strokeRect(b.x-56,b.y-108+k*28,112,0)
   }
   ctx.lineWidth=i===id?4:2;ctx.strokeStyle=i===id?'#fff5b4':c;ctx.strokeRect(b.x-56,b.y-108,112,112)
-  if(i===id&&!a){
+  if(i===id&&!a&&(!b.outer||d.expanded)){
    ctx.globalAlpha=.87
    const s=plans14[kind]
    if(kind>=7&&kind<=9||kind===11)drawService(ctx,kind===11?3:kind-7,b.x,b.y,s.w,false)
@@ -104,27 +105,55 @@ function drawPlan(){
  }
  ctx.restore()
 }
+function freeParcel(v,i){
+ const d=district(v)
+ return (d.expanded||!blocks[i].outer)&&!d.sites.some(a=>a.id===i)
+}
 function startPlan(kind,move=null){
- const v=town(),d=district(v)
- const free=[14,15,13,16,12,17,4,5,3,6,2,7,11,18,10,19,1,8,0,9].filter(i=>!d.sites.some(a=>a.id===i)&&(d.expanded||!blocks[i].outer))
- if(!free.length){note('Нет свободных участков. Проверь границы поселения.');return}
- placing={kind,move,id:free[0],camera:[X,Y,z]}
+ const v=town()
+ const free=[14,15,13,16,12,17,4,5,3,6,2,7,11,18,10,19,1,8,0,9].filter(i=>freeParcel(v,i))
+ if(!free.length){note(district(v).expanded?'Все участки заняты.':'Все участки заняты. В разделе «Строительство» можно купить землю у короны.');return}
+ const id=free.find(i=>!estimateSite(v,kind,i,move).clear)??free[0]
+ placing={kind,move,id,camera:[X,Y,z],scroll:screenBox.scrollTop}
  screenBox.hidden=true;focus=null;visiting=false;$('section').hidden=true
  document.body.classList.add('placing')
- selectParcel(free[0],true)
+ selectParcel(id,true)
+}
+function nextParcel(step){
+ for(let n=1;n<blocks.length;n++){
+  const i=(placing.id+step*n+blocks.length)%blocks.length
+  if(freeParcel(town(),i))return i
+ }
+ return -1
+}
+function frameParcel(){
+ const b=blocks[placing.id],available=parcelBox.getBoundingClientRect().top
+ z=Math.min(1.18,W/320,available/142)
+ X=b.x+(placing.id%10<5?54:-54)
+ Y=b.y-52+(H-available)/(2*z)
 }
 function selectParcel(id,recenter=false){
- const v=town(),b=blocks[id],{kind,move}=placing
+ const v=town(),{kind,move}=placing
  placing.id=id
  const q=estimateSite(v,kind,id,move),s=plans14[kind],money=q.privatePay?current.clock.wallet:v.cash
- if(recenter){X=b.x+(id%10<5?54:-54);Y=b.y+45;z=Math.min(1.18,W/320)}
  parcelBox.replaceChildren()
  lineText((move?'Перенос · ':'')+s.name,'parcelName',parcelBox)
- lineText('Коснись участка · передвигай карту пальцем','mapHelp',parcelBox)
- lineText(address({id})+' · '+(q.privatePay?'Кошелёк ':'Казна ')+money,'',parcelBox)
+ lineText('Выбери участок на карте или стрелками','mapHelp',parcelBox)
+ const nav=lineText('','parcelNav',parcelBox)
+ for(const step of [-1,1]){
+  const i=nextParcel(step)
+  const arrow=button(step<0?'‹':'›',()=>selectParcel(i,true),'',nav)
+  arrow.disabled=i<0
+  arrow.setAttribute('aria-label',(step<0?'Предыдущий':'Следующий')+' свободный участок')
+  if(step<0)lineText(address({id}),'',nav).setAttribute('aria-live','polite')
+ }
  lineText(q.cost+' мон. · '+q.boards+' дос. · '+(q.days?q.days+' дн.':'сразу'),'price',parcelBox)
- const reason=q.reason||(money<q.cost?'Не хватает денег':'')
- if(reason||q.clear)lineText(reason||'Расчистка включена · 5 мон.'+ ' · +4 бревна','caution',parcelBox)
+ let reason=q.reason
+ if(reason==='Нужны доски')reason='Не хватает досок · '+(q.boards-v.boards)
+ if(reason==='Не хватает в казне'||(!reason&&money<q.cost))reason=(q.privatePay?'В кошельке':'В казне')+' не хватает '+(q.cost-money)+' мон.'
+ if(reason==='Участок занят')reason='Занято · '+plans14[district(v).sites.find(a=>a.id===id).kind].name
+ if(!reason)lineText((q.privatePay?'Кошелёк':'Казна')+' после · '+(money-q.cost)+' мон.'+(q.boards?' · '+(v.boards-q.boards)+' дос.':''),'remaining',parcelBox)
+ if(reason||q.clear)lineText(reason||'Расчистка включена · 5 мон. · +4 бревна','caution',parcelBox)
  const row=lineText('','row',parcelBox)
  button('Отмена',()=>endPlan(false),'',row)
  button(move?'Перенести':'Подтвердить',()=>{
@@ -132,13 +161,19 @@ function selectParcel(id,recenter=false){
   if(q.cost!==updated.cost||q.days!==updated.days||!placeSite(v,current.clock,kind,id,move)){selectParcel(id);return}
   persist();updateTown();endPlan(true)
  },'primary',row).disabled=!!reason
+ if(recenter)frameParcel()
  draw()
 }
 function endPlan(done){
- const {camera,id}=placing;placing=null
+ const {camera,id,scroll}=placing;placing=null
  document.body.classList.remove('placing');parcelBox.replaceChildren()
  if(done){showAddress({id})}
- else{[X,Y,z]=camera;draw();construction()}
+ else{
+  [X,Y,z]=camera;draw()
+  screenBox.hidden=false
+  $('article').refresh?.()
+  screenBox.scrollTop=scroll
+ }
 }
 function planTap(x,y){
  const i=blocks.findIndex(b=>Math.abs(b.x-x)<65&&y>=b.y-118&&y<=b.y+12)
