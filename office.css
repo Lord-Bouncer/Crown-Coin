@@ -140,3 +140,7 @@ body.placing #parcelBox{max-height:calc(100dvh - 12px);overflow-y:auto}
  #parcelBox .parcelNav{margin:2px 0;font-size:16px}
  #parcelBox .row button{height:42px}
 }
+.leaseCard{background:#ffedc5;border:1px solid #bb884f;border-radius:8px;margin:8px 0;padding:8px 10px 0}
+.leaseCard .band{margin:0 0 4px}
+.leaseCard .gauge{margin:4px 0}
+.book .leaseCard button.plain{color:#155449;margin:6px 0 0;border-top:1px solid #d5ab71;border-radius:0}

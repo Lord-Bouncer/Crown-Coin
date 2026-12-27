@@ -527,9 +527,11 @@ function initAccounts(v){
   start:v.funds[j],rations:0,shares:0,level:0,debt:0,again:0,result:0,last:null
  }))
 }
+const housingKeys=['downPayment','rentPaid','mortgagePaid']
 function validAccounts(v){
  if(v.accounts===undefined)return true
  return Array.isArray(v.accounts)&&v.accounts.length===households(v)&&v.accounts.every((a,j)=>a&&
+  housingKeys.every(k=>naturalNumber(a[k]??0)&&naturalNumber(a.last?.[k]??0))&&
   ['start','rations','shares','level','debt','again','result'].every(k=>naturalNumber(a[k]))&&
   a.rations<=familySize[j]*7&&a.shares<=a.level&&a.level<=2&&a.debt<=27&&a.result<=3&&
   (a.last===null||a.last&&naturalNumber(a.last.local??0)&&naturalNumber(a.last.shop??0)&&naturalNumber(a.last.upkeep??0)&&naturalNumber(a.last.extras??0)&&['start','end','meals','food','bill','tax','paid','goods','sales','invest','profit'].every(k=>naturalNumber(a.last[k]))))
@@ -546,6 +548,7 @@ function foodAccounts(v,reserve){
  v.accounts.forEach((a,j)=>{
   const bill=Math.floor(a.rations*2/7),food=Math.min(bill,spendable(v,j,reserve))
   a.last={local:0,shop:0,start:a.start,end:0,meals:a.rations,food,bill,tax:0,paid:0,goods:0,sales:0,invest:0,profit:workshop(v,j).net}
+  for(const key of housingKeys){a.last[key]=a[key]??0;a[key]=0}
   v.funds[j]-=food
   // Prepared meals are paid to the miller, baker and grocer personally.
   for(let k=0;k<food;k++)v.people[[1,15,17][(j+k+v.days)%3]].money++
@@ -1083,6 +1086,19 @@ function needsHouse(v,j){
 function canHouse(v,a,j){
  return v.district?.sites.includes(a)&&needsHouse(v,j)&&vacancies(v,a)>=familySize[j]
 }
+function leaseDue(l){
+ if(l.mode===2)return Math.min(l.left,l.rate+l.late)
+ return l.mode===1?l.rate+l.late:0
+}
+function housingExpense(v,j,key,n){
+ if(!n)return
+ const a=initAccounts(v)[j]
+ a[key]=(a[key]??0)+n
+}
+function mortgageTerms(cost,deposit,weeks,interest){
+ const left=Math.ceil((cost-deposit)*(100+interest)/100)
+ return {left,rate:Math.ceil(left/weeks),total:deposit+left}
+}
 function houseContract(v,a,j,mode,deposit=0,weeks=14,interest=0){
  if(!canHouse(v,a,j)||!Number.isInteger(mode)||!leaseTypes[mode])return false
  const s=plans14[a.kind],newcomer=j===households(v)
@@ -1092,9 +1108,10 @@ function houseContract(v,a,j,mode,deposit=0,weeks=14,interest=0){
   const g=v.growth
   g.site=g.lots.includes(0)?1:0;g.until=v.days;g.refused=false;arrivalDay(v)
  }
- const left=mode===2?Math.ceil((s.cost-deposit)*(100+interest)/100):0
+ const left=mode===2?mortgageTerms(s.cost,deposit,weeks,interest).left:0
  const paid=mode===2?deposit:0
  v.funds[j]-=paid;v.cash+=paid
+ housingExpense(v,j,'downPayment',paid)
  a.leases.push({j,mode,due:v.days+7,end:mode===4?v.days+28:0,term:mode===2?weeks:0,left,rate:mode===1?2:Math.ceil(left/weeks),paid,late:0})
  v.district.queue=v.district.queue.filter(n=>n!==j)
  housingRecord(v,families[j]+' · '+address(a)+' · '+leaseTypes[mode]+(paid?' +'+paid:''))
@@ -1125,9 +1142,10 @@ function districtDay(v){
    }
    if(l.mode===3||v.days<l.due)continue
    l.due+=7
-   const j=l.j,owed=l.mode===2?Math.min(l.left,l.rate+l.late):l.rate+l.late
+   const j=l.j,owed=leaseDue(l)
    if(l.term)l.term--
    const pay=Math.min(owed,Math.max(0,v.funds[j]-familySize[j]*2))
+   housingExpense(v,j,l.mode===2?'mortgagePaid':'rentPaid',pay)
    v.funds[j]-=pay;v.cash+=pay;l.paid+=pay;l.late=owed-pay
    if(l.mode===2){
     l.left-=pay
@@ -1140,4 +1158,4 @@ function districtDay(v){
   }
  }
 }
-if(typeof module!=='undefined')Object.assign(module.exports,{district,blocks,placeSite,houseContract,demolish,estimateSite,capacity,siteOf,expansionQuote,expandHome,vacancies})
+if(typeof module!=='undefined')Object.assign(module.exports,{district,blocks,placeSite,houseContract,demolish,estimateSite,capacity,siteOf,expansionQuote,expandHome,vacancies,leaseDue,mortgageTerms})

@@ -18,20 +18,29 @@ function budgets(){
  families.slice(0,households(v)).forEach((name,j)=>{
   const l=v.accounts[j].last
   const b=actionRow(1,name+' · '+v.funds[j]+' мон.',familyStatus(j)+(l?'  ·  '+signedAmount(l.end-l.start)+' за неделю':''),()=>familyBook(j))
-  b.firstChild.replaceWith(model(j,v.homes[j]))
+  const home=tenancy(v,j)
+  b.firstChild.replaceWith(home?siteIcon(home.kind):model(j,v.homes[j]))
  })
  button('Дома и доходы',estateList)
  footer()
 }
-function familyBook(j){
+function familyBook(j,back=budgets){
  const v=town(),a=v.accounts[j],l=a.last
- boxMenu(families[j],familyStatus(j)+' · '+familySize[j]+' чел.',1,budgets)
- $('.mast .stamp').replaceWith(model(j,v.homes[j]))
- $('article').refresh=()=>familyBook(j)
+ boxMenu(families[j],familyStatus(j)+' · '+familySize[j]+' чел.',1,back)
+ const home=tenancy(v,j)
+ $('.mast .stamp').replaceWith(home?siteIcon(home.kind):model(j,v.homes[j]))
+ $('article').refresh=()=>familyBook(j,back)
  tiles(['В семье',v.funds[j],'purse'],['На еду',2*familySize[j],'meal'])
  lineText('За полную неделю · 2 мон. на человека. До расчёта '+(7-v.days%7)+' дн.','hint')
  if(needsHelp(v,j,current.marta===-1))button('На приём · помощь',()=>familyCase(j),'primary')
  if(a.debt)lineText('Осталось вернуть '+a.debt+' мон. Платёж до 3 в неделю.','warn')
+ if(home){
+  const lease=home.leases.find(l=>l.j===j)
+  const paid=housingKeys.reduce((n,k)=>n+(a[k]??0),0)
+  const b=actionRow(1,address(home)+' · '+leaseLabel(lease),leaseSummary(v,lease),()=>siteDetails(home,()=>familyBook(j,back)))
+  b.firstChild.replaceWith(siteIcon(home.kind))
+  if(paid)lineText('С начала недели за жильё внесено '+paid+' мон.','hint')
+ }
  const ledger=lineText('','houseLedger')
  function entry(label,n){
   const row=lineText(label,'band',ledger)
@@ -42,11 +51,14 @@ function familyBook(j){
  if(l){
   entry('Прошлая неделя',l.end-l.start)
   entry('Промысел',l.profit)
-  const other=-(l.shop??0)+(l.upkeep??0)+(l.extras??0)+l.end-l.start-l.profit-l.sales+l.food+l.tax+l.paid+l.goods+l.invest
+  const other=housingKeys.reduce((n,k)=>n+(l[k]??0),0)-(l.shop??0)+(l.upkeep??0)+(l.extras??0)+l.end-l.start-l.profit-l.sales+l.food+l.tax+l.paid+l.goods+l.invest
   if(other)entry('Зарплаты и прочее',other)
   if(l.sales)entry('Продажи соседям',l.sales)
   entry('Еда · '+l.meals+' рац.',-l.food)
   entry('Сбор',-l.tax)
+  if(l.downPayment)entry('Первый взнос',-l.downPayment)
+  if(l.mortgagePaid)entry('Ипотека',-l.mortgagePaid)
+  if(l.rentPaid)entry('Аренда',-l.rentPaid)
   if(l.upkeep)entry('Содержание дома',-l.upkeep)
   if(l.shop)entry('Доход лавки',l.shop)
   if(l.local)entry('В местных лавках',-l.local)

@@ -224,9 +224,9 @@ function siteStatus(v,a){
  if(familyOwned(a))return families[a.leases[0].j]+' · '+(a.leases[0].mode===2?'ипотека':'в собственности')
  return plans14[a.kind].cap?'Свободно мест · '+capacity(a):'Готово'
 }
-function siteRow(a){
+function siteRow(a,back=siteRegistry){
  const s=plans14[a.kind]
- const b=actionRow(1,s.name+' · '+address(a),siteStatus(town(),a),()=>siteDetails(a))
+ const b=actionRow(1,s.name+' · '+address(a),siteStatus(town(),a),()=>siteDetails(a,back))
  b.firstChild.replaceWith(siteIcon(a.kind))
 }
 function siteIcon(k){
@@ -242,11 +242,33 @@ function siteRegistry(){
  for(const a of district(town()).sites)siteRow(a)
  button('К стройке',construction)
 }
-function siteDetails(a){
+function leaseLabel(l){
+ return l.mode===3?'Собственность':leaseTypes[l.mode]
+}
+function leaseSummary(v,l){
+ if(l.mode===3)return l.paid?'Ипотека погашена':'Дом передан семье'
+ if(l.end)return 'Возврат домой через '+(l.end-v.days)+' дн.'
+ if(!leaseDue(l))return 'Без платы за проживание'
+ return 'Через '+(l.due-v.days)+' дн. · '+leaseDue(l)+' мон.'+(l.late?' с учётом долга':'')
+}
+function leaseCard(v,a,l,back){
+ const card=lineText('','leaseCard')
+ lineText(families[l.j]+' · '+leaseLabel(l),'band',card)
+ lineText(leaseSummary(v,l),'hint',card)
+ if(l.mode===2){
+  lineText('Внесено '+l.paid+' из '+(l.paid+l.left)+' мон.','hint',card)
+  const bar=lineText('','gauge',card)
+  bar.style.setProperty('--level',100*l.paid/Math.max(1,l.left+l.paid)+'%')
+  lineText('Осталось выплатить '+l.left+' мон.','hint',card)
+ }
+ if(l.late)lineText('Просрочено · '+l.late+' мон.','warn',card)
+ button('Бюджет семьи',()=>familyBook(l.j,()=>siteDetails(a,back)),'plain',card)
+}
+function siteDetails(a,back=siteRegistry){
  const v=town(),d=district(v),s=plans14[a.kind],k=a.kind
- boxMenu(s.name,address(a),1,siteRegistry)
+ boxMenu(s.name,address(a),1,back)
  $('.mast .stamp').replaceWith(siteIcon(k))
- $('article').refresh=()=>siteDetails(a)
+ $('article').refresh=()=>siteDetails(a,back)
  button('На карте',()=>{
   if(a.id!==-1)return showAddress(a)
   leaveTown();[X,Y]=k===10?[226,94]:servicePoint(k-7);Y-=40;z=1.5;draw()
@@ -268,12 +290,7 @@ function siteDetails(a){
  }
  if(s.cap){
   gauge('Занято мест',s.cap-capacity(a),s.cap)
-  for(const l of a.leases){
-   lineText(families[l.j]+' · '+leaseTypes[l.mode],'band')
-   lineText('Внесено '+l.paid+' · долг '+l.left+' · просрочено '+l.late,'hint')
-   if((l.rate||l.late)&&l.mode!==3)lineText('Платёж '+(l.rate+l.late)+' через '+(l.due-v.days)+' дн.','hint')
-   if(l.end)lineText('До возвращения домой · '+(l.end-v.days)+' дн.','hint')
-  }
+  for(const l of a.leases)leaseCard(v,a,l,back)
   if(a.upgrade!==undefined)return
   if(familyOwned(a)){lineText('Дом закреплён за семьёй. Подселение и перестройка недоступны.','hint');return}
   if(vacancies(v,a)>0)button('К прошениям о жилье',housingList,'primary')
@@ -305,7 +322,7 @@ function housingList(){
  button('Строить',housingCatalog,'primary',row)
  button('Отчёт',housingReport,'',row)
  for(const j of applicantsForHousing(v))actionRow('people',families[j],(d.queue.includes(j)?'В очереди · ':'Прошение · ')+familySize[j]+' чел.',()=>housingHearing(j))
- for(const a of homes)siteRow(a)
+ for(const a of homes)siteRow(a,housingList)
  if(!homes.length)lineText('Построй дом, затем выбери семью и условия заселения.','hint')
 }
 function housingReport(){
@@ -347,18 +364,28 @@ function housingHearing(j){
 function leaseView(j,a,mode=0,deposit=0,weeks=14,interest=0){
  const v=town(),s=plans14[a.kind],incoming=j===households(v)
  boxMenu(families[j],address(a),1,()=>housingHearing(j))
- const again=(m=mode,n=deposit,w=weeks,p=interest)=>leaseView(j,a,m,n,w,p)
+ $('article').refresh=()=>canHouse(v,a,j)?leaseView(j,a,mode,deposit,weeks,interest):housingList()
+ const again=(m=mode,n=deposit,w=weeks,p=interest)=>{
+  const scroll=screenBox.scrollTop
+  leaseView(j,a,m,n,w,p)
+  if(m===mode)screenBox.scrollTop=scroll
+ }
  const choices=leaseTypes.map((name,i)=>({name,i})).filter(({i})=>!((i===2||i===3)&&(a.kind>2||a.leases.length)||i===4&&incoming))
  const grid=lineText('','contractGrid')
  for(const {name,i} of choices)button(name,()=>again(i,0),mode===i?'primary':'',grid)
  if(mode===2){
-  for(const [name,values,selected,change] of [['Взнос',[0,5,10],deposit,n=>again(mode,n)],['Недель',[7,14,28],weeks,n=>again(mode,deposit,n)],['Процент за весь срок',[0,5,10],interest,n=>again(mode,deposit,weeks,n)]]){
+  for(const [name,values,selected,change] of [['Взнос, мон.',[0,5,10],deposit,n=>again(mode,n)],['Недель',[7,14,28],weeks,n=>again(mode,deposit,n)],['Ставка за весь срок, %',[0,5,10],interest,n=>again(mode,deposit,weeks,n)]]){
    lineText(name,'hint')
    const row=lineText('','row')
-   for(const n of values)button(n,()=>change(n),n===selected?'primary':'',row)
+   row.setAttribute('role','group');row.setAttribute('aria-label',name)
+   for(const n of values)button(n,()=>change(n),n===selected?'primary':'',row).setAttribute('aria-pressed',String(n===selected))
   }
-  const total=Math.ceil((s.cost-deposit)*(100+interest)/100)
-  lineText('Остаток '+total+' · до '+Math.ceil(total/weeks)+' мон./нед. Затем дом перейдёт семье.','band')
+  const q=mortgageTerms(s.cost,deposit,weeks,interest)
+  lineText('Всего '+q.total+' мон. · переплата '+(q.total-s.cost),'band')
+  lineText('Сейчас '+deposit+' мон. Затем до '+q.rate+' мон. в неделю в течение '+weeks+' нед. После расчёта дом перейдёт семье.','hint')
+  const spare=(incoming?20:v.funds[j])-deposit
+  if(spare<0)lineText('Для взноса не хватает '+(-spare)+' мон.','warn')
+  else lineText('После взноса у семьи '+spare+' мон. На еду нужно '+familySize[j]*2+' мон. в неделю.',spare<familySize[j]*2?'warn':'good')
  }else lineText(['Бесплатное проживание без передачи собственности.','Семья вносит 2 монеты в неделю.','','Дом сразу переходит семье.','Бесплатно на 28 дней, затем семья вернётся домой.'][mode],'band')
  if(mode!==3)lineText('Казна платит за содержание 1 мон./нед.','hint')
  button('Подписать договор',()=>commitDeal(()=>houseContract(v,a,j,mode,deposit,weeks,interest),housingList),'primary').disabled=deposit>(incoming?20:v.funds[j])
