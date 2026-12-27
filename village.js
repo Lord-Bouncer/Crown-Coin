@@ -1317,3 +1317,27 @@ function buyLocal(v,key,n,price,day){
  return true
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{localOffer,localQuote,buyLocal})
+
+// A combined construction order is only charged after the site accepts the work.
+function siteOrder(v,kind,id,move){
+ const q=estimateSite(v,kind,id,move)
+ if(q.reason!=='Нужны доски')return null
+ const qty=q.boards-v.boards
+ const price=qty*6
+ return {qty,price,total:q.cost+price,days:q.days}
+}
+function supplySite(v,t,kind,id,move,offer){
+ const fresh=siteOrder(v,kind,id,move)
+ if(!fresh||!offer||fresh.total>v.cash||fresh.total!==offer.total||fresh.qty!==offer.qty||fresh.days!==offer.days)return false
+ const stock=v.boards
+ v.boards+=fresh.qty
+ if(!placeSite(v,t,kind,id,move)){
+  v.boards=stock
+  return false
+ }
+ v.cash-=fresh.price
+ give(v,4,fresh.price)
+ record(v,'Плотники · доски для стройки +'+fresh.qty+' · −'+fresh.price+' мон.')
+ return true
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{siteOrder,supplySite})

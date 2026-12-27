@@ -156,13 +156,37 @@ function selectParcel(id,recenter=false){
  if(reason||q.clear)lineText(reason||'Расчистка включена · 5 мон. · +4 бревна','caution',parcelBox)
  const row=lineText('','row',parcelBox)
  button('Отмена',()=>endPlan(false),'',row)
- button(move?'Перенести':'Подтвердить',()=>{
+ if(q.reason==='Нужны доски'){
+  const offer=siteOrder(v,kind,id,move)
+  button('Доски за '+offer.price+' мон. ›',()=>confirmSupply(id,offer),'primary',row)
+ }else button(move?'Перенести':'Подтвердить',()=>{
   const updated=estimateSite(v,kind,id,move)
   if(q.cost!==updated.cost||q.days!==updated.days||!placeSite(v,current.clock,kind,id,move)){selectParcel(id);return}
   persist();updateTown();endPlan(true)
  },'primary',row).disabled=!!reason
  if(recenter)frameParcel()
  draw()
+}
+function confirmSupply(id,offer){
+ const v=town(),{kind,move}=placing
+ const q=estimateSite(v,kind,id,move)
+ parcelBox.replaceChildren()
+ lineText(plans14[kind].name+' · '+address({id}),'parcelName',parcelBox)
+ lineText((move?'Перенос':'Стройка')+(q.clear?' с расчисткой':'')+' · '+q.cost+' мон.','price',parcelBox)
+ lineText('Плотники · '+offer.qty+' дос. × 6 = '+offer.price+' мон.','caution',parcelBox)
+ lineText('Со склада · '+v.boards+' дос. · всего нужно '+q.boards,'',parcelBox)
+ const enough=v.cash>=offer.total
+ lineText('Итого '+offer.total+' мон. · '+(enough?'останется '+(v.cash-offer.total):'не хватает '+(offer.total-v.cash)),enough?'remaining':'caution',parcelBox)
+ const row=lineText('','row',parcelBox)
+ button('Назад',()=>selectParcel(id,true),'',row)
+ const commit=button(move?'Купить и перенести':'Купить и строить',()=>{
+  if(!commit.isConnected||commit.disabled)return
+  commit.disabled=true
+  if(!supplySite(v,current.clock,kind,id,move,offer)){selectParcel(id,true);return}
+  persist();updateTown();endPlan(true)
+ },'primary',row)
+ commit.disabled=!enough
+ frameParcel();draw()
 }
 function endPlan(done){
  const {camera,id,scroll}=placing;placing=null
