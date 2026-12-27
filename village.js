@@ -20,7 +20,7 @@ function createVillage(sold){
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validTrail(v)&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validMine(v)&&validTrail(v)&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===households(v)&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===population(v)&&v.people.every(p=>p&&naturalNumber(p.spent??0)&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -123,7 +123,8 @@ function nextDay(v,reserve=false,crown,personal){
  v.logs+=output.logs
  v.boards+=output.boards
  for(const id of workers(v))v.work.earned[crew.indexOf(id)]+=v.wage
- if(v.order>0&&--v.order===0){v.ore+=6;f.delivery={id:-1,day:v.days,price:0};delete f.departure;record(v,'Доставка из Каменного Лога · +6 медной руды')}
+ mineDay(v)
+ if(v.order>0&&--v.order===0)deliverBarter(v)
  if(v.days%7===0){
   if(v.bridge===1&&!patient(v,13)&&[1,2].includes(v.driver)){
    const share=v.driver===1?Math.min(v.debt,4):2
@@ -330,6 +331,7 @@ function validFinance(v){
   ![0,1,2].includes(f.oven)||![0,1,2].includes(f.forge)||![f.misses,f.relief,f.again,f.tools].every(naturalNumber)||
   !(f.contract===-1||naturalNumber(f.contract)&&f.contract<=Math.floor(v.days/14))||f.relief>3)return false
  const l=f.loan,c=f.caravan,d=f.delivery
+ if(d?.mine!==undefined&&(d.id!==-1||![10,13,16].includes(d.mine)))return false
  if(f.departure!==undefined&&(!Number.isFinite(f.departure)||f.departure<0||f.departure>=1||!c&&!v.order))return false
  if(d!==undefined&&(!d||!naturalNumber(d.day)||d.day>v.days||!naturalNumber(d.price)||
   !(d.id===-1?d.price===0:naturalNumber(d.id)&&routes[d.id]&&Math.abs(routes[d.id].base-d.price)<=3)))return false
@@ -1417,3 +1419,54 @@ function settleTrail(v,chapter,index){
  return true
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{trailStage,trailBlock,settleTrail})
+
+// The mine has its own granary and ore yard. A contracted load leaves the yard
+// immediately. The first day closes the outward leg and the second the return.
+function mineStocks(v){return v.mine??{grain:30,ore:24,load:0,trips:0}}
+function validMine(v){
+ const m=v.mine
+ return m===undefined||!!(m&&v.bridge===1&&naturalNumber(m.grain)&&m.grain<=60&&naturalNumber(m.ore)&&m.ore<=40&&
+  naturalNumber(m.trips)&&[0,10,13,16].includes(m.load)&&
+  (!m.load||v.order>0&&!v.finance?.caravan&&(v.order!==2||m.grain<=30)))
+}
+function mineQuote(v){
+ const m=mineStocks(v),ore=m.grain<12?16:m.grain<24?13:10
+ let reason=''
+ if(v.bridge!==1)reason='Нужен мост'
+ else if(v.order||v.finance.caravan)reason='Караван в пути'
+ else if(m.grain>30)reason='У соседей достаточно зерна'
+ else if(m.ore<ore)reason='На руднике не хватает руды · '+(ore-m.ore)
+ else if(v.grain<30)reason='Нужно ещё зерна · '+(30-v.grain)
+ return {ore,reason}
+}
+function mineDispatch(v,qty){
+ const offer=mineQuote(v)
+ if(offer.reason||qty!==offer.ore)return false
+ const m=v.mine=mineStocks(v)
+ v.grain-=30;m.ore-=qty;m.load=qty;v.order=2
+ record(v,'Рудник · отправлено 30 зерна, ждём руду +'+qty)
+ return true
+}
+function mineDay(v){
+ if(v.bridge!==1)return
+ const m=v.mine=mineStocks(v)
+ if(v.order===2&&m.load){
+  m.grain+=30
+  record(v,'Каменный Лог получил зерно · повозка возвращается')
+ }
+ const fed=m.grain>=2
+ m.grain=Math.max(0,m.grain-2)
+ m.ore=Math.min(40,m.ore+(fed?2:1))
+}
+function deliverBarter(v){
+ const m=v.mine,load=m?.load||6
+ v.ore+=load
+ v.finance.delivery={id:-1,day:v.days,price:0}
+ if(m?.load){
+  v.finance.delivery.mine=load
+  m.load=0;m.trips++
+ }
+ delete v.finance.departure
+ record(v,'Доставка из Каменного Лога · +'+load+' медной руды')
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{mineQuote,mineDispatch,mineStocks})

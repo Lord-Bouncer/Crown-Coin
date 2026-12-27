@@ -97,7 +97,7 @@ function caravanView(back=marketView){
  const c=f.caravan,r=c&&routes[c.id]
  boxMenu('Караван',p.east?'Каменный Лог':'Листвейл',r?goods[r.key][1]:'sack',back)
  $('article').refresh=()=>caravanView(back)
- lineText(r?goods[r.key][0]+' × '+r.qty:'Обмен · 12 зерна на 6 руды','band')
+ lineText(r?goods[r.key][0]+' × '+r.qty :v.mine?.load?'Рудник · 30 зерна на '+v.mine.load+' руды':'Обмен · 12 зерна на 6 руды','band')
  if(c)lineText((r.buy?'Оплачено · ':'К получению · ')+c.price+' мон. Цена зафиксирована.','hint')
  const label=lineText('','band'),bar=lineText('','gauge')
  $('article').updateCart=()=>{
@@ -119,7 +119,9 @@ function deliveryReceipt(){
  const title=document.createElement('summary')
  title.textContent='Последняя доставка · день '+(d.day+1)
  details.append(title);$('article').append(details)
- if(d.id===-1){
+ if(d.mine){
+  lineText('Рудник Каменного Лога · отдали 30 зерна, получили '+d.mine+' руды.','hint',details)
+ }else if(d.id===-1){
   lineText('Каменный Лог · отдали 12 зерна, получили 6 руды.','hint',details)
   lineText('Цена 12 зерна на восточном рынке · '+priceAt(Math.max(0,d.day-2),6)+' → '+priceAt(d.day,6)+' мон.','hint',details)
  }else{

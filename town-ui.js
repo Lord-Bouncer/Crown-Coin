@@ -173,6 +173,7 @@ function warehouse(){
  if(v.bridge===1)actionRow('bridge','Переправа','Показать мост на карте',locateCrossing)
  if(v.bridge!==1)actionRow('bridge','Проект моста','Откроет торговый путь',()=>project('bridge'))
  else if(!v.order&&!v.finance.caravan)button('12 зерна → 6 руды за 2 дня',()=>execute('send',warehouse),'primary').disabled=v.grain<12
+ if(v.bridge===1)mineLink(warehouse)
  if(v.ore>=6)button('Продать 6 руды короне · +42',()=>execute('sell',warehouse))
  button('К состоянию',stats);button('К деревне',leaveTown,'plain')
 }

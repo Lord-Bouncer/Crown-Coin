@@ -79,7 +79,7 @@ function shipmentInfo(back=marketView){
  if(c){
   const r=routes[c.id]
   lineText(goods[r.key][0]+' · через '+c.days+' дн. '+(r.buy?'+'+r.qty+' шт.':'+'+c.price+' мон.'),'good')
- }else if(v.order)lineText('Обмен · 6 руды через '+v.order+' дн.','good')
+ }else if(v.order)lineText('Обмен · '+(v.mine?.load||6)+' руды через '+v.order+' дн.','good')
  else lineText('Караван свободен · путь 2 дня','good')
  if(c||v.order)button('Где караван?',()=>caravanView(back))
  deliveryReceipt()
@@ -98,6 +98,7 @@ function marketView(east=false){
  button('Листвейл',()=>marketView(false),east?'':'primary',tabs)
  button('Каменный Лог',()=>marketView(true),east?'primary':'',tabs)
  lineText(east?(v.bridge===1?'Мост открыт':'Мост закрыт · нужен ремонт'):'Западный тракт · открыт',east&&v.bridge!==1?'warn':'band')
+ if(east&&v.bridge===1)mineLink(()=>marketView(true))
  routes.forEach((r,id)=>{
   if(!!r.east!==east)return
   const [name,art]=goods[r.key],price=priceAt(v.days,id)
@@ -287,6 +288,7 @@ function decisionView(title,apply,back){
  row('Казна на 7-й день',normal.cash,plan.cash)
  row('Запас еды',normal.food,plan.food)
  row('Запас досок',normal.boards,plan.boards)
+ for(const key of ['grain','ore','tools','logs'])if(normal[key]!==plan[key])row(goods[key][0],normal[key],plan[key])
  row('Доверие',normal.trust+'%',plan.trust+'%')
  if(normal.loan||plan.loan)row('Осталось платежей',normal.loan,plan.loan)
  const risk=(f,key)=>f.days.filter(d=>d[key]).length
@@ -312,4 +314,44 @@ function decisionView(title,apply,back){
   for(const value of [d.day,normal.days[i].cash,d.cash])tr.insertCell().textContent=value
  })
  button('Вернуться к условиям',back,'primary')
+}
+function mineLink(back){
+ const v=town(),m=mineStocks(v),quote=mineQuote(v)
+ actionRow(8,'Рудник Каменного Лога',m.load?'В пути · '+m.load+' руды':quote.reason||'30 зерна → '+quote.ore+' руды',()=>mineView(back))
+}
+function mineView(back){
+ const v=town(),m=mineStocks(v),q=mineQuote(v),again=()=>mineView(back)
+ boxMenu('Медный рудник','Каменный Лог · рейсов '+m.trips,8,back)
+ $('article').refresh=again
+ lineText('Запасы соседей','band')
+ tiles(['Зерно',m.grain+' / 60','sack'],['Руда',m.ore+' / 40',8])
+ lineText('Расход до 2 зерна в день. Добыча · '+(m.grain>=2?2:1)+' руды в день до заполнения склада.','hint')
+ if(m.load){
+  lineText(v.order===2?'Везём 30 мешков зерна':'Зерно доставлено. Везём руду домой.','band')
+  lineText('Получим '+m.load+' руды через '+v.order+' дн.','good')
+  button('Где караван?',()=>caravanView(again),'primary')
+ }else{
+  lineText(m.grain>30?'Приём зерна приостановлен':'30 зерна → '+q.ore+' руды за 2 дня','band')
+  lineText('Наш амбар · зерно '+v.grain+' · руда '+v.ore,'hint')
+  if(q.reason){
+   lineText(q.reason,'warn')
+   if(v.order||v.finance.caravan)button('Где караван?',()=>caravanView(again))
+   else if(m.grain>30)lineText('Следующий приём через '+Math.ceil((m.grain-30)/2)+' дн.','hint')
+   else if(v.grain<30)button('Купить зерно в Листвейле',()=>tradeView(1))
+  }else{
+   lineText('После отправки останется '+(v.grain-30)+' зерна. Условия фиксируются сразу.','hint')
+   if(v.finance.oven===1&&v.grain<44)lineText('Пекарне останется меньше 14 зерна на неделю.','warn')
+   compareDecision('Обмен · рудник',copy=>mineDispatch(copy,q.ore),again)
+   button('Отправить 30 зерна',()=>commitDeal(()=>{
+    if(!mineDispatch(v,q.ore))return false
+    v.finance.departure=(current.clock.elapsed%DAY)/DAY
+    return true
+   },again),'primary')
+  }
+ }
+ const help=document.createElement('details')
+ help.innerHTML='<summary>Как меняется курс</summary>За 30 мешков зерна рудник предлагает 10 руды при запасе от 24 до 30 мешков, 13 при запасе от 12 до 23 и 16 при меньшем запасе. При нехватке еды добыча снижается до одной единицы в день. В амбаре по-прежнему есть малый обмен с купцами.'
+ $('article').append(help)
+ deliveryReceipt()
+ button('В амбар',warehouse)
 }

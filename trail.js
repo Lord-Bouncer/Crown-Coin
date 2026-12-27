@@ -185,6 +185,7 @@ function crossingView(){
  lineText('Торговый путь','band')
  if(v.order||v.finance.caravan)shipmentInfo(crossingView)
  else lineText('Караван свободен · доставка за 2 дня','good')
+ mineLink(crossingView)
  button('Рынок Каменного Лога',()=>marketView(true),'primary')
  button('Амбар и обмен зерна',warehouse)
  button('К карте',leaveTown,'plain')
