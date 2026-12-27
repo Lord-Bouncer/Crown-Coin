@@ -39,9 +39,11 @@ function heroView(){
 }
 // Track every movement of treasury cash on a simulation copy, including multiple
 // payments on the same day. The real save and the crown's account are untouched.
-function nextWeek(detailed=false){
+function nextWeek(detailed=false,decision=null){
  const days=[]
  const v=JSON.parse(JSON.stringify(town())),clock=JSON.parse(JSON.stringify(current.clock))
+ if(decision&&!decision(v,clock))return null
+ const initial={cash:v.cash,food:v.food,boards:v.boards}
  let cash=v.cash,income=0,cost=0,hunger=0
  const missed=v.missed,late=v.finance.misses
  Object.defineProperty(v,'cash',{enumerable:true,get:()=>cash,set:n=>{
@@ -63,7 +65,7 @@ function nextWeek(detailed=false){
    settlement:v.days%7===0,builds,events:v.events.map(e=>e.replace(/^День [0-9]+ · /,'')).reverse()
   })
  }
- return {days,income,cost,cash,hunger,food:v.food,miss:v.missed>missed||v.finance.misses>late}
+ return {initial,days,income,cost,cash,hunger,food:v.food,boards:v.boards,trust:v.trust,loan:v.finance.loan?.left??0,miss:v.missed>missed||v.finance.misses>late}
 }
 function counsel(){
  const v=town(),f=nextWeek(),h=v.health

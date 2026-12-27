@@ -56,11 +56,17 @@ function treasuryView(){
 function loanView(id){
  const v=town(),crown=current.clock.crown,l=v.finance.loan,b=lenders[id],due=(l?.left??b.count)*b.payment
  boxMenu(b.name,l?'Текущий заём':'Договор займа',id?1:0,treasuryView)
+ $('article').refresh=()=>l&&!v.finance.loan?treasuryView():loanView(id)
  tiles(['Казна',v.cash,'chest'],[l?'Остаток':'Получим',l?due:'+'+b.amount,'purse'])
  lineText('Всего к возврату · '+b.count*b.payment+' мон.','band')
  lineText('Включая '+(b.count*b.payment-b.amount)+' мон. процентов за весь срок. При досрочном погашении сумма не меняется.','hint')
  for(let i=0;i<(l?.left??b.count);i++)lineText('Через '+((l?l.due-v.days:7)+7*i)+' дн.     −'+b.payment+' мон.','instalment')
  lineText('Сначала зарплаты. При просрочке доверие −3, повтор через 7 дней.','warn')
+ if(l?v.cash>=due:id||crown.balance>=b.amount){
+  compareDecision(l?'Досрочное погашение':'Заём · '+b.name,
+   (copy,t)=>l?copy.finance.loan?.id===id&&payDebt(copy,t.crown,true):borrow(copy,id,t.crown),
+   ()=>l&&!v.finance.loan?treasuryView():loanView(id))
+ }
  if(!l){
   if(!id&&crown.balance<b.amount)lineText('Короне не хватает денег.','warn')
   button('Подписать · +'+b.amount,()=>commitDeal(()=>borrow(v,id,crown),treasuryView),'seal').disabled=!id&&crown.balance<b.amount
@@ -117,6 +123,7 @@ function tradeView(id){
  else{
   if(r.buy&&v.cash-price<weeklyCosts(v))lineText('Останется меньше резерва на выплаты.','warn')
   if(id===2&&n-r.qty<f.stock)lineText('Продажа затронет запас досок.','warn')
+  compareDecision((r.buy?'Купить · ':'Продать · ')+name+' × '+r.qty,copy=>dispatch(copy,id,price),()=>tradeView(id))
   button(r.buy?'Купить за '+price:'Продать за '+price,()=>commitDeal(()=>{
    if(!dispatch(v,id,price))return false
    f.departure=(current.clock.elapsed%DAY)/DAY
@@ -145,12 +152,14 @@ function autoView(){
 function commissionView(){
  const v=town(),period=Math.floor(v.days/14),c=commissions[period%3]
  boxMenu(c.name,'Заказ короны · ещё '+(14-v.days%14)+' дн.',0,()=>marketView())
+ $('article').refresh=commissionView
  const n=available(v,c.key)
  if(v.finance.contract===period)lineText('Заказ выполнен. Дождись следующего указа.','good')
  else{
   gauge(goods[c.key][0],Math.min(n,c.qty),c.qty)
   tiles(['Награда','+'+c.pay,'purse'],['Доверие','+2','people'])
   lineText('Покупатель заберёт заказ сам. В амбаре '+n+' шт.','hint')
+  if(n>=c.qty)compareDecision(c.name,copy=>fulfill(copy,period),commissionView)
   button('Передать '+c.qty+' шт.',()=>commitDeal(()=>fulfill(v,period),marketView),'seal').disabled=n<c.qty
  }
  button('На рынок',marketView)
@@ -214,4 +223,64 @@ function shopsView(){
  })
  button('Заказ короны',commissionView)
  footer()
+}
+
+// Both timelines start from the same real save. The action only touches a clone.
+function compareDecision(title,apply,back){
+ button('Сравнить прогнозы на неделю',()=>decisionView(title,apply,back),'plain forecastLink')
+}
+function decisionView(title,apply,back){
+ const normal=nextWeek(true),plan=nextWeek(true,apply)
+ boxMenu('Два прогноза',title,'chest',back)
+ $('article').refresh=()=>decisionView(title,apply,back)
+ if(!plan){
+  lineText('Условия изменились. Проверь цену и запасы.','warn')
+  button('Вернуться к условиям',back)
+  return
+ }
+ lineText('Итоги через семь дней при текущих настройках. Сделка ещё не заключена.','hint')
+ const table=document.createElement('table')
+ table.className='scenario'
+ $('article').append(table)
+ function row(label,a,b,head=false){
+  const tr=table.insertRow()
+  for(const [i,text] of [label,a,b].entries()){
+   const cell=document.createElement(head||!i?'th':'td')
+   if(head||!i)cell.scope=head?'col':'row'
+   cell.textContent=text
+   if(!head&&i===2&&a!==b)cell.className='changed'
+   if(i&&label.startsWith('Дни ')&&Number(text)>0)cell.className='riskValue'
+   tr.append(cell)
+  }
+ }
+ row('Показатель','Без сделки','Со сделкой',true)
+ row('Казна сразу',normal.initial.cash,plan.initial.cash)
+ row('Казна на 7-й день',normal.cash,plan.cash)
+ row('Запас еды',normal.food,plan.food)
+ row('Запас досок',normal.boards,plan.boards)
+ row('Доверие',normal.trust+'%',plan.trust+'%')
+ if(normal.loan||plan.loan)row('Осталось платежей',normal.loan,plan.loan)
+ const risk=(f,key)=>f.days.filter(d=>d[key]).length
+ row('Дни нехватки еды',risk(normal,'unfed'),risk(plan,'unfed'))
+ row('Дни пропуска выплат',risk(normal,'miss'),risk(plan,'miss'))
+ const first=plan.days.findIndex(d=>d.unfed||d.miss)
+ if(plan.miss)lineText('Пропущенные выплаты остаются в казне и увеличивают остаток.','warn')
+ if(first>=0){
+  const d=plan.days[first]
+  lineText('Со сделкой через '+(first+1)+' дн. · '+[d.unfed?'не хватит еды для '+d.unfed+' чел.':'',d.miss?'пропуск выплаты':''].filter(Boolean).join(' · '),'warn')
+ }else lineText('В ближайшие семь дней со сделкой хватает еды и денег на выплаты.','good')
+ const details=document.createElement('details')
+ details.innerHTML='<summary>Казна по дням</summary>'
+ $('article').append(details)
+ const trend=document.createElement('table')
+ trend.className='scenario';details.append(trend)
+ const head=trend.insertRow()
+ for(const name of ['День','Без сделки','Со сделкой']){
+  const th=document.createElement('th');th.textContent=name;th.scope='col';head.append(th)
+ }
+ plan.days.forEach((d,i)=>{
+  const tr=trend.insertRow()
+  for(const value of [d.day,normal.days[i].cash,d.cash])tr.insertCell().textContent=value
+ })
+ button('Вернуться к условиям',back,'primary')
 }

@@ -201,3 +201,12 @@ main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;c
  .orderForm .quantity{margin:4px auto 8px}
  .book .orderBill button{margin-top:4px}
 }
+.book .scenario{width:100%;border-collapse:collapse;table-layout:fixed;margin:10px 0;font:calc(var(--font) - 2px)/1.28 system-ui}
+.scenario th,.scenario td{padding:7px 4px;border-bottom:1px solid #cb955d;text-align:center;overflow-wrap:anywhere}
+.scenario th:first-child,.scenario td:first-child{text-align:left;width:42%}
+.scenario tr:first-child th{background:#154f40;color:#fff4d1;font-size:15px}
+.scenario tr:not(:first-child) th{font-weight:500}
+.scenario tr:nth-child(even){background:#fff4d170}
+.scenario .changed{background:#fbd88c;font-weight:bold}
+.scenario+details summary{min-height:44px}
+.scenario .riskValue{font-weight:bold;background:#ffd1aa;color:#8f260b}
