@@ -39,7 +39,8 @@ function heroView(){
 }
 // Track every movement of treasury cash on a simulation copy, including multiple
 // payments on the same day. The real save and the crown's account are untouched.
-function nextWeek(){
+function nextWeek(detailed=false){
+ const days=[]
  const v=JSON.parse(JSON.stringify(town())),clock=JSON.parse(JSON.stringify(current.clock))
  let cash=v.cash,income=0,cost=0,hunger=0
  const missed=v.missed,late=v.finance.misses
@@ -49,11 +50,19 @@ function nextWeek(){
   cash=n
  }})
  for(let i=1;i<=7;i++){
+  const start=cash,received=income,spent=cost,misses=v.missed+v.finance.misses
+  const builds=detailed?(v.district?.sites??[]).filter(a=>a.ready===v.days+1).map(a=>plans14[a.upgrade??a.kind].name+' · '+address(a)):[]
+  if(detailed)v.events=[] // Only collect the simulated day’s journal entries.
   advance(clock,clock.at,false,1)
   nextDay(v,current.marta===-1,clock.crown,clock)
   if(!hunger&&v.unfed)hunger=i
+  if(detailed)days.push({
+   date:dateParts(clock),day:v.days+1,start,cash,income:income-received,cost:cost-spent,
+   food:v.food,boards:v.boards,unfed:v.unfed,miss:v.missed+v.finance.misses>misses,
+   settlement:v.days%7===0,builds,events:v.events.map(e=>e.replace(/^День [0-9]+ · /,'')).reverse()
+  })
  }
- return {income,cost,cash,hunger,food:v.food,miss:v.missed>missed||v.finance.misses>late}
+ return {days,income,cost,cash,hunger,food:v.food,miss:v.missed>missed||v.finance.misses>late}
 }
 function counsel(){
  const v=town(),f=nextWeek(),h=v.health
@@ -132,6 +141,7 @@ function economy(){
  const total=lineText('Итого','band',box)
  lineText(signedAmount(f.cash-v.cash),f.cash<v.cash?'warn':'good',total)
  if(f.miss)lineText('Риск пропуска выплаты','warn',box)
+ button('Прогноз по дням',()=>weekView(economy),'plain forecastLink',box)
  const actions=lineText('','row')
  button('Внести в казну',()=>contribute(economy),'primary',actions)
  button('Госслужба',civilList,'',actions)

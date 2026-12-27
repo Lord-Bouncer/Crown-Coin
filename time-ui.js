@@ -66,6 +66,7 @@ function timeMenu(){
   button(label,()=>{changeSpeed(i);screenBox.hidden=true},i===t.speed?'primary':'',$('.row'))
  }
  clockLabel(t)
+ if(owned>=0)button('Прогноз по дням',()=>weekView(),'primary')
  button('Король и жалованье',kingMenu)
  button('Жители · взросление',familyMenu)
  button('К деревне',()=>screenBox.hidden=true,'plain')
@@ -98,3 +99,53 @@ function visibility(hidden){
 document.addEventListener('visibilitychange',()=>visibility(document.hidden))
 window.addEventListener('pagehide',()=>visibility(true))
 window.addEventListener('pageshow',()=>visibility(document.hidden))
+function weekView(back=timeMenu,openDay=null){
+ const f=nextWeek(true),v=town()
+ boxMenu('Ближайшие дни','Прогноз на неделю','chest',back)
+ const article=$('article')
+ article.classList.add('forecast')
+ article.refresh=()=>weekView(back,openDay)
+ tiles(['Казна сейчас',v.cash,'chest'],['Через неделю',f.cash,'chest'])
+ lineText('Остатки к концу дня. Выбери дату, чтобы увидеть расчёт и события.','hint')
+ const labels=lineText('','dayHead')
+ for(const label of ['Дата','Казна','Еда',''])lineText(label,'',labels)
+ for(const d of f.days){
+  const alert=d.miss||d.unfed
+  const group=lineText('','dayGroup'+(alert?' atRisk':''))
+  const btn=button('',toggleDay,'dayLine',group)
+  const date=d.date.day+'.'+String(d.date.month).padStart(2,'0')
+  lineText(date,'',btn)
+  lineText(shortCount(d.cash),'',btn)
+  lineText(shortCount(d.food),'',btn)
+  lineText('›','chevron',btn).setAttribute('aria-hidden','true')
+  const risk=[d.unfed?'Не хватит еды · '+d.unfed+' чел.':'',d.miss?'Пропуск выплаты':''].filter(Boolean)
+  const highlights=[d.settlement?'Расчёт недели':'',...d.builds].filter(Boolean)
+  const summary=[...risk,...highlights].join(' · ')
+  if(summary)lineText(summary,'dayNote',btn)
+  btn.setAttribute('aria-label',date+' · казна '+d.cash+' · еда '+d.food+' · '+summary)
+  const info=lineText('','dayInfo',group)
+  info.id='forecast-'+d.day
+  btn.setAttribute('aria-controls',info.id)
+  function show(visible){
+   info.hidden=!visible
+   btn.setAttribute('aria-expanded',String(visible))
+  }
+  show(openDay===d.day)
+  function toggleDay(){
+   const visible=info.hidden
+   for(const el of article.querySelectorAll('.dayLine[aria-expanded=true]')){
+    el.setAttribute('aria-expanded','false');el.nextElementSibling.hidden=true
+   }
+   show(visible);openDay=visible?d.day:null
+   if(visible)btn.scrollIntoView({block:'start'})
+  }
+  lineText(d.date.season+' · год '+d.date.year+' · день поселения '+d.day,'hint',info)
+  lineText('Казна · '+d.start+' + '+d.income+' − '+d.cost+' = '+d.cash,'band',info)
+  lineText('Еда · '+d.food+' рац. · Доски · '+d.boards,'hint',info)
+  for(const event of d.events)lineText(event,'line',info)
+  if(!d.events.length)lineText('Записей в журнале нет.','hint',info)
+  if(d.unfed)button('Открыть амбар',warehouse,'primary',info)
+  if(d.miss)button('Проверить бюджет',treasuryView,'primary',info)
+ }
+ lineText('Прогноз учитывает текущие решения. После покупки, найма или смены налогов цифры изменятся.','hint')
+}
