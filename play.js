@@ -83,7 +83,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.42</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.43</small><h2>Crown &amp; Coin</h2>','cover')
  storageWarning()
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
@@ -102,11 +102,12 @@ function settings(){
   settings()
  },getComputedStyle(document.documentElement).getPropertyValue('--font').trim()===size?'primary':'')
  lightingOption()
+ button('Игра без сети',offlineView)
  button('Назад',mainMenu,'plain')
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.42</small><p>Справочник старосты</p>','guide')
+ view('Crown &amp; Coin','<small>Версия 0.0.43</small><p>Справочник старосты</p>','guide')
  guideList()
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
@@ -148,7 +149,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.42.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.43.');file.value=''}
  }
  $('article').insertBefore(button('Загрузить из файла',()=>file.click()),($('.storageWarning')||$('article p')).nextSibling)
  button('Назад',mainMenu,'plain')
