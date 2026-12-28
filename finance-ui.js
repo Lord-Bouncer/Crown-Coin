@@ -110,10 +110,10 @@ function marketView(east=false,back=office){
  lineText('Справа запас в амбаре. Цены сменятся через '+(7-v.days%7)+' дн.','hint')
  footer()
 }
-function tradeView(id){
+function tradeView(id,back=()=>marketView(routes[id].east)){
  const v=town(),f=v.finance,r=routes[id],price=priceAt(v.days,id),[name,art]=goods[r.key],n=available(v,r.key)
- boxMenu(id===0?'Пища · 54 рациона':name+' × '+r.qty,r.east?'Каменный Лог':'Листвейл',art,()=>marketView(r.east))
- $('article').refresh=()=>tradeView(id)
+ boxMenu(id===0?'Пища · 54 рациона':name+' × '+r.qty,r.east?'Каменный Лог':'Листвейл',art,back)
+ $('article').refresh=()=>tradeView(id,back)
  if(id===0)lineText('Жителей · '+population(v)+' · полных дней питания · '+Math.floor(54/population(v)),'hint')
  lineText(['Первая необходимость','Поддержание хозяйства','Развитие'][id===0?0:[4,5].includes(id)?2:1],'band')
  tiles(['Цена короны',r.base,'purse'],['Цена партии',price,'chest'])
@@ -125,7 +125,7 @@ function tradeView(id){
  else{
   if(r.buy&&v.cash-price<weeklyCosts(v))lineText('Останется меньше резерва на выплаты.','warn')
   if(id===2&&n-r.qty<f.stock)lineText('Продажа затронет запас досок.','warn')
-  compareDecision((r.buy?'Купить · ':'Продать · ')+name+' × '+r.qty,copy=>dispatch(copy,id,price),()=>tradeView(id))
+  compareDecision((r.buy?'Купить · ':'Продать · ')+name+' × '+r.qty,copy=>dispatch(copy,id,price),()=>tradeView(id,back))
   button(r.buy?'Купить за '+price:'Продать за '+price,()=>commitDeal(()=>{
    if(!dispatch(v,id,price))return false
    f.departure=(current.clock.elapsed%DAY)/DAY

@@ -62,7 +62,7 @@ function nextWeek(detailed=false,decision=null){
   if(!hunger&&v.unfed)hunger=i
   if(detailed)days.push({
    date:dateParts(clock),day:v.days+1,start,cash,income:income-received,cost:cost-spent,
-   food:v.food,boards:v.boards,unfed:v.unfed,miss:v.missed+v.finance.misses>misses,
+   grain:v.grain,logs:v.logs,ore:v.ore,tools:v.finance.tools,food:v.food,boards:v.boards,unfed:v.unfed,miss:v.missed+v.finance.misses>misses,
    settlement:v.days%7===0,builds,events:v.events.map(e=>e.replace(/^День [0-9]+ · /,'')).reverse()
   })
  }
