@@ -32,7 +32,10 @@ function heroView(){
  actionRow(0,'Король Эдрик','Жалованье и решения',kingMenu)
  actionRow(1,'Мой дом',owned>=0?(manorPrimary(town())?address(siteOf(town(),6)):streets[owned]):'Выбрать участок',()=>{leaveTown();center()})
  button('Календарь',timeMenu)
- if(owned>=0)button('Карта края',()=>regionView(heroView))
+ if(owned>=0){
+  button('Найти в деревне',()=>placesView(heroView))
+  button('Карта края',()=>regionView(heroView))
+ }
  const row=lineText('','row')
  button('− Масштаб',()=>{leaveTown();z/=1.28;draw()},'',row)
  button('+ Масштаб',()=>{leaveTown();z*=1.28;draw()},'',row)

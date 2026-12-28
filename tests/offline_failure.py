@@ -15,7 +15,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  context=b.new_context()
  t=context.new_page()
- t.goto(url+'?v=043');t.wait_for_function('ready')
+ t.goto(url+'?v=044');t.wait_for_function('ready')
  t.evaluate("offlineView()")
  t.route('**/healer.png',lambda r:r.abort())
  t.get_by_text('Скачать игру').click()

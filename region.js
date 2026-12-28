@@ -132,6 +132,7 @@ function regionView(back=heroView){
   lineText('Нажми на название, чтобы открыть рынок, проверить заказ короны или вернуться домой.','hint')
  }
  actionRow('bridge',open?'Переправа открыта':'Переправа закрыта',open?'Дозор, караван и торговля':'Для дороги на восток почини мост',()=>open?crossingView(again):project('bridge'))
+ button('Найти в деревне',()=>placesView(again))
  button('Вернуться в деревню',leaveTown,'plain')
  const info=lineText('','regionInfo')
  while(map.nextElementSibling!==info)info.append(map.nextElementSibling)

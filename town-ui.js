@@ -84,8 +84,8 @@ function gauge(title,value,max=100){
  const bar=lineText('','gauge')
  bar.style.setProperty('--level',value/max*100+'%')
 }
-function actionRow(id,label,detail,fn){
- const b=button('',fn,'work')
+function actionRow(id,label,detail,fn,parent=$('article')){
+ const b=button('',fn,'work',parent)
  b.append(stamp(id))
  const text=lineText(label,'',b)
  lineText(detail,'detail',text)
