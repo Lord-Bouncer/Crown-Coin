@@ -86,8 +86,9 @@ function drawWalkers(reset=false){
  brush.resetTransform()
  if(reset)brush.clearRect(0,0,layer.width,layer.height)
  else for(const p of visiblePeople){
-  const unit=z*dpr
-  brush.clearRect((W/2+(p.x-X)*z)*dpr-12*unit-2,(H/2+(p.y-Y)*z)*dpr-31*unit-2,24*unit+4,34*unit+4)
+  // The horse extends forward, and the vertical wagon straddles its anchor.
+  const unit=z*dpr,half=p.cart?34:12,top=p.cart?40:31,bottom=p.cart?18:3
+  brush.clearRect((W/2+(p.x-X)*z)*dpr-half*unit-2,(H/2+(p.y-Y)*z)*dpr-top*unit-2,2*half*unit+4,(top+bottom)*unit+4)
  }
  brush.imageSmoothingEnabled=false
  const t=current.clock.elapsed+(document.hidden?0:Math.min(500,Math.max(0,Date.now()-current.clock.at))*current.clock.speed)
