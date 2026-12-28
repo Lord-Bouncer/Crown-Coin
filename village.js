@@ -85,7 +85,7 @@ function production(v,day=v.days%7+1){
  const logs=!boards?0:v.logs<2?timber:-2
  const fruit=households(v)>5&&!patient(v,18)?3:0
  const wood=households(v)>6&&!patient(v,20)?1:0
- return {food:(v.fields===1?expanded:base)+store+fruit,grain:v.fields===1?grain:0,logs:logs+wood,boards:logs<0?boards:0}
+ return {food:(v.fields===1?expanded:base)+store+fruit,grain:v.fields===1?grain:0,logs:logs+wood,boards:logs<0?boards+facilityLevel(v,'mill'):0}
 }
 function foodRate(v){return production(v).food}
 function weekOutput(v,wage){
@@ -1476,18 +1476,19 @@ if(typeof module!=='undefined')Object.assign(module.exports,{mineQuote,mineDispa
 
 // Upgrades keep the original building, location and production during works.
 const facilities={
- well:{name:'Колодец',art:4,x:0,y:113,stages:['Деревянный ворот','Мощёная площадка','Каменный павильон'],prices:[[32,4,2],[68,6,3]]}
+ mill:{name:'Лесопилка',art:3,x:-210,y:267,place:'Берег реки',stages:['Деревянный навес','Крытый склад','Цех с двумя пилами'],prices:[[55,6,3],[95,12,4]]},
+ well:{place:'Центр деревни',name:'Колодец',art:4,x:0,y:113,stages:['Деревянный ворот','Мощёная площадка','Каменный павильон'],prices:[[32,4,2],[68,6,3]]}
 }
 function validFacilities(v){
  if(v.improvements===undefined)return true
  return !!v.improvements&&typeof v.improvements==='object'&&!Array.isArray(v.improvements)&&
-  Object.entries(v.improvements).every(([key,state])=>Object.hasOwn(facilities,key)&&state&&
+  Object.entries(v.improvements).every(([key,state])=>Object.hasOwn(facilities,key)&&(key!=='mill'||v.mill===1)&&state&&
    [0,1,2].includes(state.level)&&naturalNumber(state.ready)&&(!state.ready||
     state.level<2&&state.ready>v.days&&state.ready<=v.days+facilities[key].prices[state.level][2]))
 }
 function facilityLevel(v,key){return v.improvements?.[key]?.level??0}
 function facilityQuote(v,key){
- if(!Object.hasOwn(facilities,key))return null
+ if(!Object.hasOwn(facilities,key)||key==='mill'&&v.mill!==1)return null
  const level=facilityLevel(v,key),info=facilities[key]
  if(level===2||v.improvements?.[key]?.ready)return null
  const [price,boards,time]=info.prices[level],master=builder(v)

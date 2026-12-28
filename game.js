@@ -255,6 +255,7 @@ function draw(){
    ctx.imageSmoothingQuality='high'
    if(o.t===11)drawService(ctx,o.civil,o.x,o.y,o.w,o.building)
    else sprite(o)
+   if(o.t===3&&current?.town?.improvements?.mill)millDetail(ctx,town())
    if(o.t===4&&current?.town?.improvements?.well)wellDetail(ctx,town())
    if(o.store!==undefined&&!o.building)awning(o)
    if(!o.building&&(o.founder?!manorPrimary(town()):o.parcel?.kind===6&&manorPrimary(town())))residenceBanner(o)
@@ -294,6 +295,7 @@ function tap(a,b){
  }
  if(owned>=0&&!visiting){
   if(cartHit(x,y)){caravanView();return}
+  if(facilityLevel(town(),'mill')&&x>=mill.x-72&&x<mill.x-42&&y>=mill.y-58&&y<mill.y-7){facilityView('mill');return}
   if(tapStore(x,y)||tapLot(x,y))return
   const who=personAt(x,y)
   if(who>=0){resident(who);return}
@@ -307,7 +309,7 @@ function tap(a,b){
   if(focus.t===11){const i=focus.civil;focus=null;if(i===3)enterpriseView(2);else civilView(i);return}
   if(focus.t===10){focus=null;healthView();return}
   if(focus.t===5||focus.t===9){focus=null;warehouse();return}
-  if(focus.t===3){focus=null;if(town().mill===1)warehouse();else project('mill');return}
+  if(focus.t===3){focus=null;if(town().mill===1)facilityView('mill');else project('mill');return}
   if(focus.t===1&&focus.name==='Старый дом Фэрроу'){
    focus.desc='Семья переехала на новый участок. Старый дом пустует.';panel();return
   }

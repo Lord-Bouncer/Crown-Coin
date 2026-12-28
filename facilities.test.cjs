@@ -28,3 +28,33 @@ v.improvements.well={level:1,ready:0}
 v.health.patients=[];v.health.next=v.days;v.unfed=2
 healthDay(v)
 assert(v.health.patients.every(p=>p.left===8))
+
+const {production,weekOutput}=require('./village')
+const m=createVillage(false)
+assert.equal(facilityQuote(m,'mill'),null)
+m.mill=1
+m.boards=20
+assert(startFacility(m,'mill',facilityQuote(m,'mill')))
+assert(!startFacility(m,'well',facilityQuote(m,'well')))
+assert.equal(production(m).boards,5)
+assert.equal(nextDay(m).boards,5)
+assert.equal(nextDay(m).boards,5)
+assert.equal(nextDay(m).boards,6)
+assert(startFacility(m,'mill',facilityQuote(m,'mill')))
+finishFacilities(m,true)
+assert(validVillage(m))
+assert.equal(production(m,1).boards,7)
+assert.equal(production(m,6).boards,0)
+m.wage=25
+assert.equal(production(m,1).boards,9)
+m.logs=1
+assert.equal(production(m,1).boards,0)
+assert.equal(production(m,1).logs,8)
+m.wage=15
+assert.equal(production(m,1).boards,0)
+m.wage=20
+m.logs=100
+m.days=0
+assert.equal(weekOutput(m,20).boards,42)
+m.mill=0
+assert(!validVillage(m))

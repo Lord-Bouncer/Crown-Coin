@@ -216,6 +216,7 @@ function construction(){
  const jobs=activeWorks(v)
  if(jobs.length)actionRow('tools','Сроки работ · '+jobs.length,'Ближайшее завершение через '+(jobs[0].due-v.days)+' дн.',worksView)
  facilityRow('well',construction)
+ if(v.mill===1)facilityRow('mill',construction)
  for(const k of [7,8,9,10,5]){
   const s=plans14[k],a=siteOf(v,k),exists=a||(k===10?v.health.level:v.service?.[k-7])
   const open=()=>k===10?healthView():k===5?a?siteDetails(a):startPlan(k):civilView(k-7)
@@ -576,7 +577,7 @@ function worksView(){
    lineText('День '+(day+1)+' · через '+(day-v.days)+' дн.','band')
   }
   const a=job.type==='site'?v.district.sites.find(o=>o.id===job.id):null
-  const label=a?address(a):job.type==='facility'?'Центр деревни':job.type==='founder'?streets[owned]:job.type==='move'?streets[current.marta]:job.type==='arrival'?lotNames[job.id]:job.type==='store'?storeAddress(job.id):'Свои рабочие'
+  const label=a?address(a):job.type==='facility'?facilities[job.id].place:job.type==='founder'?streets[owned]:job.type==='move'?streets[current.marta]:job.type==='arrival'?lotNames[job.id]:job.type==='store'?storeAddress(job.id):'Свои рабочие'
   const b=actionRow(job.type==='facility'?facilities[job.id].art:1,job.name,label+(job.crew?' · бригада':''),()=>{
    const [x,y]=workPoint(job)
    leaveTown();X=x;Y=y-38;z=1.65;draw()

@@ -104,7 +104,7 @@ function stats(){
  landLink()
  familyLink()
  foodSummary(v)
- actionRow(3,'Лесопилка',v.mill!==1?'Остановлена':patient(v,3)?'Больничный':duty(v,3)==='rest'?'Выходной':workers(v).includes(3)?'Работает':'Нужна ставка от 20',()=>v.mill===1?manage():project('mill'))
+ actionRow(3,'Лесопилка',v.mill!==1?'Остановлена':patient(v,3)?'Больничный':duty(v,3)==='rest'?'Выходной':workers(v).includes(3)?'Работает':'Нужна ставка от 20',()=>v.mill===1?facilityView('mill',stats):project('mill'))
  actionRow('bridge','Мост',v.bridge===1?'Открыт · торговать':'Разрушен · нужен ремонт',()=>v.bridge===1?warehouse():project('bridge'))
  button('Амбар и торговля',warehouse,'primary')
  const row=lineText('','row')
@@ -167,6 +167,7 @@ function warehouse(){
  tiles(['Зерно',v.grain,'sack'],['Брёвна',v.logs,3],['Доски',v.boards,'boards'],['Руда',v.ore,8],['Инструменты',v.finance.tools,'tools'])
  $('.tiles').lastElementChild.classList.add('wideTile')
  actionRow('sack','Местный рынок',v.bridge!==1&&v.boards<12?'До ремонта моста нужно досок · '+(12-v.boards):'Еда и доски в нужном количестве',()=>localMarket(warehouse))
+ if(v.mill===1)facilityRow('mill',warehouse)
  lineText(v.finance.caravan?'Текущая поставка':'Обмен · Каменный Лог','band')
  if(v.finance.caravan||v.order)shipmentInfo(warehouse)
  else deliveryReceipt()
@@ -250,6 +251,7 @@ function territories(){
  if(owned>=0)facilityRow('well',territories)
  if(owned<0)lineText('Сначала построй свой дом.')
  else for(const [k,p] of Object.entries(projects)){
+  if(k==='mill'&&v.mill===1){facilityRow(k,territories);continue}
   const benefit={fields:'Больше еды и зерно',mill:'Доски для строек',bridge:'Торговля · 12 досок'}
   actionRow(worksArt[k],p.title,v[k]===1?'Готово':p.cost+' мон. · '+benefit[k],()=>project(k)).disabled=v[k]===1
  }
@@ -300,7 +302,7 @@ function project(k){
  }
  const terms={
   fields:'При ставке 20 за смену получим ещё 6 рационов и 2 мешка зерна.',
-  mill:(v.wage===25&&!v.work.unpaid?'2 бревна → 7 досок. Заготовка 8 брёвен за день.':'2 бревна → 5 досок за смену. Заготовка 6 брёвен занимает день.')+(v.wage<20?' Подними ставку до 20.':''),
+  mill:(v.wage===25&&!v.work.unpaid?'2 бревна → '+(7+facilityLevel(v,'mill'))+' досок. Заготовка 8 брёвен за день.':'2 бревна → '+(5+facilityLevel(v,'mill'))+' досок за смену. Заготовка 6 брёвен занимает день.')+(v.wage<20?' Подними ставку до 20.':''),
   bridge:'Доски · '+v.boards+' из 12  ·  Зерно в обмен на руду'
  }
  const paper=receive(p.id,terms[k],speech[k],()=>project(k))
