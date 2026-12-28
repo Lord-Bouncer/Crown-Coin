@@ -247,6 +247,7 @@ function territories(){
  landLink()
  button('Дома и доходы',estateList)
  lineText('Работы в деревне','band')
+ if(owned>=0)facilityRow('well',territories)
  if(owned<0)lineText('Сначала построй свой дом.')
  else for(const [k,p] of Object.entries(projects)){
   const benefit={fields:'Больше еды и зерно',mill:'Доски для строек',bridge:'Торговля · 12 досок'}

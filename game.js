@@ -233,6 +233,7 @@ function draw(){
   }
  }
  if(current?.town?.trail&&typeof paintWatch==='function')paintWatch(town().trail)
+ if(current?.town?.improvements?.well)wellSquare(ctx,town())
  if(current?.town?.growth&&owned>=0&&!visiting){paintLots();paintStores()}
  if(owned<0||visiting)plots.forEach(([x,y],i)=>{
   if(i===owned)return
@@ -254,6 +255,7 @@ function draw(){
    ctx.imageSmoothingQuality='high'
    if(o.t===11)drawService(ctx,o.civil,o.x,o.y,o.w,o.building)
    else sprite(o)
+   if(o.t===4&&current?.town?.improvements?.well)wellDetail(ctx,town())
    if(o.store!==undefined&&!o.building)awning(o)
    if(!o.building&&(o.founder?!manorPrimary(town()):o.parcel?.kind===6&&manorPrimary(town())))residenceBanner(o)
   }
@@ -301,6 +303,7 @@ function tap(a,b){
  if(focus&&owned>=0){
   if(focus.firstPlot&&town().moveIn){focus=null;firstPlotView();return}
   if(focus.parcel){const a=focus.parcel;focus=null;siteDetails(a);return}
+  if(focus.t===4){focus=null;facilityView('well');return}
   if(focus.t===11){const i=focus.civil;focus=null;if(i===3)enterpriseView(2);else civilView(i);return}
   if(focus.t===10){focus=null;healthView();return}
   if(focus.t===5||focus.t===9){focus=null;warehouse();return}

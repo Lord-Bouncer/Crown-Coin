@@ -20,7 +20,7 @@ function createVillage(sold){
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validMine(v)&&validTrail(v)&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validFacilities(v)&&validMine(v)&&validTrail(v)&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===households(v)&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===population(v)&&v.people.every(p=>p&&naturalNumber(p.spent??0)&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -109,6 +109,7 @@ function nextDay(v,reserve=false,crown,personal){
  housingDay(v)
  districtDay(v)
  finishFounder(v)
+ finishFacilities(v)
  businessDay(v)
  const output=production(v,(v.days-1)%7+1)
  const total=v.food+output.food
@@ -552,7 +553,7 @@ function healthDay(v){
    const id=pool[(n*5+i)%pool.length]
    if(patient(v,id))continue
    const type=v.unfed?2:[3,4,10,13,16].includes(id)?1:winter?2:0
-   const left=[6,8,9][type]
+   const left=[6,8,9][type]-(type===1?0:facilityLevel(v,"well"))
    h.patients.push({id,type,left,care:false})
    record(v,villagers[id][0]+' · '+ailments[type]+', отдых '+left+' дн.')
   }
@@ -1228,6 +1229,7 @@ function founderQuote(v){
 }
 function crewWait(v){
  const waits=(v.district?.sites??[]).map(a=>a.ready-v.days).filter(n=>n>0)
+ for(const a of Object.values(v.improvements??{}))if(a.ready>v.days)waits.push(a.ready-v.days)
  if(v.founder?.ready>v.days)waits.push(v.founder.ready-v.days)
  return waits.sort((a,b)=>a-b)[waits.length-(builder(v)?2:1)]??0
 }
@@ -1263,6 +1265,7 @@ function activeWorks(v){
   const name=plans14[a.upgrade??a.kind].name
   add('site',a.id,a.upgrade===undefined?name:'Расширение · '+name,a.ready,true)
  }
+ for(const [key,state] of Object.entries(v.improvements??{}))add("facility",key,facilities[key].name,state.ready,true)
  add('founder',0,'Дом основателя',v.founder?.ready,true)
  add('move',0,'Переезд семьи Эйлин',v.moveIn)
  v.buildUntil?.forEach((due,i)=>add('home',i,'Дом семьи '+families[i],due))
@@ -1470,3 +1473,41 @@ function deliverBarter(v){
  record(v,'Доставка из Каменного Лога · +'+load+' медной руды')
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{mineQuote,mineDispatch,mineStocks})
+
+// Upgrades keep the original building, location and production during works.
+const facilities={
+ well:{name:'Колодец',art:4,x:0,y:113,stages:['Деревянный ворот','Мощёная площадка','Каменный павильон'],prices:[[32,4,2],[68,6,3]]}
+}
+function validFacilities(v){
+ if(v.improvements===undefined)return true
+ return !!v.improvements&&typeof v.improvements==='object'&&!Array.isArray(v.improvements)&&
+  Object.entries(v.improvements).every(([key,state])=>Object.hasOwn(facilities,key)&&state&&
+   [0,1,2].includes(state.level)&&naturalNumber(state.ready)&&(!state.ready||
+    state.level<2&&state.ready>v.days&&state.ready<=v.days+facilities[key].prices[state.level][2]))
+}
+function facilityLevel(v,key){return v.improvements?.[key]?.level??0}
+function facilityQuote(v,key){
+ if(!Object.hasOwn(facilities,key))return null
+ const level=facilityLevel(v,key),info=facilities[key]
+ if(level===2||v.improvements?.[key]?.ready)return null
+ const [price,boards,time]=info.prices[level],master=builder(v)
+ return {level,cost:master?Math.ceil(price*.9):price,boards,days:master?time-1:time,busy:crewWait(v)}
+}
+function startFacility(v,key,quote){
+ const q=facilityQuote(v,key)
+ if(!q||!quote||q.busy||v.cash<q.cost||v.boards<q.boards||
+   ['level','days','cost','boards'].some(k=>q[k]!==quote[k]))return false
+ v.cash-=q.cost;v.boards-=q.boards
+ v.improvements??={}
+ v.improvements[key]={level:q.level,ready:v.days+q.days}
+ record(v,facilities[key].name+' · улучшение −'+q.cost+' мон. и '+q.boards+' дос.')
+ return true
+}
+function finishFacilities(v,instant=false){
+ for(const [key,state] of Object.entries(v.improvements??{})){
+  if(!state.ready||!instant&&state.ready>v.days)continue
+  state.level++;state.ready=0
+  record(v,facilities[key].name+' · готово · '+facilities[key].stages[state.level])
+ }
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{facilityLevel,facilityQuote,startFacility,finishFacilities})

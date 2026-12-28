@@ -68,6 +68,7 @@ function testPanel(){
 // Never run a whole day for this shortcut. Payments and health timers stay put.
 function finishTestWorks(v){
  finishHomes(v,true)
+ finishFacilities(v,true)
  finishFounder(v,true)
  if(v.moveIn){v.moveIn=0;record(v,'Фэрроу · семья Эйлин переехала в новый дом')}
  for(const p of v.land.parcels)p.until=0
