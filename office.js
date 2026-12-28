@@ -160,7 +160,7 @@ function economy(){
   const row=button(title,open,'work budgetRow')
   row.prepend(artwork('economy',43,y,239,130))
  }
- button('Журнал операций',ledger,'primary')
+ button('Журнал операций',()=>ledger(economy),'primary')
 }
 function dockIcon(i){
  const rect=[[43,1541,178,115],[272,1534,151,124],[466,1534,179,122],[680,1521,190,139]][i]

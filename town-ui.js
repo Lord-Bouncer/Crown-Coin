@@ -108,14 +108,7 @@ function stats(){
  actionRow('bridge','Мост',v.bridge===1?'Открыт · торговать':'Разрушен · нужен ремонт',()=>v.bridge===1?warehouse():project('bridge'))
  button('Амбар и торговля',warehouse,'primary')
  const row=lineText('','row')
- button('Зарплаты',manage,'',row);button('Журнал',ledger,'',row)
- button('К деревне',leaveTown,'plain')
-}
-function ledger(){
- boxMenu('Журнал','Последние 24 операции')
- button('К состоянию',stats,'primary')
- if(current.absence)button('Отчёт за время отъезда',()=>absenceView(ledger))
- for(const e of town().events)lineText(e)
+ button('Зарплаты',manage,'',row);button('Журнал',()=>ledger(stats),'',row)
  button('К деревне',leaveTown,'plain')
 }
 function execute(k,back){

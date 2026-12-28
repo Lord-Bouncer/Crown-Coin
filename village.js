@@ -20,7 +20,7 @@ function createVillage(sold){
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validFacilities(v)&&validMine(v)&&validTrail(v)&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validBalances(v)&&validFacilities(v)&&validMine(v)&&validTrail(v)&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===households(v)&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===population(v)&&v.people.every(p=>p&&naturalNumber(p.spent??0)&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -102,7 +102,15 @@ function weekOutput(v,wage){
  }
  return totals
 }
+// A day closes automatically. Purchases made between settlements stay in the event log.
+const balanceKeys=['cash','food','grain','logs','boards','ore']
+function validBalances(v){
+ return v.balances===undefined||Array.isArray(v.balances)&&v.balances.length<=7&&v.balances.every((entry,i)=>
+  entry&&entry.day===v.days+1-i&&entry.day>=2&&balanceKeys.every(k=>naturalNumber(entry.before?.[k])&&naturalNumber(entry.after?.[k])))
+}
+function balanceOf(v){return Object.fromEntries(balanceKeys.map(k=>[k,v[k]]))}
 function nextDay(v,reserve=false,crown,personal){
+ const before=balanceOf(v)
  const f=initFinance(v)
  initHomes(v);initWork(v);initHealth(v)
  v.days++
@@ -166,6 +174,9 @@ function nextDay(v,reserve=false,crown,personal){
  landDay(v)
  if(trailStage(v)===2&&v.trail.watch.day+3===v.days)record(v,"Сборщик дани ждёт в прошениях")
  autoTrade(v)
+ v.balances??=[]
+ v.balances.unshift({day:v.days+1,before,after:balanceOf(v)})
+ if(v.balances.length>7)v.balances.pop()
  return output
 }
 const projects={

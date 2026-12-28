@@ -236,3 +236,13 @@ main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;c
  .regionInfo .work{font-size:16px;margin-top:4px}
  .regionInfo .detail{font-size:14px}
 }
+.journalDays{overflow-wrap:anywhere}
+.journalDays .line{margin:0;padding:8px 0}
+.journalDays .line+.line,.balanceLine+.balanceLine{border-top:1px solid #b379433d}
+.balanceLine{display:grid;grid-template-columns:1fr 1.5fr .7fr;align-items:center;gap:4px;padding:6px 0;font-variant-numeric:tabular-nums}
+.balanceLine div:not(:first-child){text-align:right}
+.balanceLine .minus{color:#95321e;font-weight:bold}
+.balanceLine .plus{color:#146343;font-weight:bold}
+.book .journalDays details{margin:6px 0;background:#ffedc5;border:1px solid #d1a063;border-radius:8px;padding:0 10px}
+.journalDays summary{min-height:44px;padding:12px 0;border:0;font-weight:bold}
+.journalDays details[open] summary{color:#145344;border-bottom:1px solid #c89b5d}

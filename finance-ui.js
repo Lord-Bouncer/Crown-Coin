@@ -50,7 +50,7 @@ function treasuryView(){
   actionRow('purse',b.name+' · долг '+b.payment*l.left,b.payment+' мон. через '+(l.due-v.days)+' дн.',()=>loanView(l.id))
  }else lenders.forEach((b,id)=>actionRow(id?1:0,b.name+' · '+b.amount+' мон.',b.count+' нед. · '+b.fee+'% за весь срок',()=>loanView(id)))
  if(f.misses)lineText('Просрочек за всё время · '+f.misses,'warn')
- button('Журнал',ledger)
+ button('Журнал',()=>ledger(treasuryView))
  footer()
 }
 function loanView(id){

@@ -61,7 +61,7 @@ function healthView(){
   button('Показать на карте',()=>{leaveTown();X=226;Y=55;z=1.6;draw()})
  }
  if(h.recovered)lineText('Выздоровели · '+h.recovered+'  ·  Курсов лечения · '+h.treated,'caption')
- button('Журнал',ledger)
+ button('Журнал',()=>ledger(healthView))
  footer()
 }
 function expandClinic(){
