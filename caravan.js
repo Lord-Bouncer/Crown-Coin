@@ -5,7 +5,8 @@ function cartAt(v,time){
  if(!days)return null
  const east=!!v.order||!!routes[c.id].east,route=tradeRoads[+east]
  const start=f.departure??0
- const progress=clamp((2-days+(time%DAY)/DAY-start)/(2-start),0,1)
+ const part=(time%DAY)/DAY
+ const progress=clamp(v.mine?.load?(days===2 ? .5*(part-start)/(1-start) : .5+.5*part):(2-days+part-start)/(2-start),0,1)
  const distance=(route.length-70)*progress*2
  const p=along(route,progress<.5?distance:route.length*2-(route.length-70)*(2-2*progress))
  return {...p,cart:true,east,progress,distance}
@@ -110,6 +111,7 @@ function caravanView(back=marketView){
  $('article').updateCart()
  lineText('До доставки · '+(v.order||c.days)+' дн.','hint')
  button('Показать на карте',locateCart,'primary')
+ button('Карта края',()=>regionView(()=>caravanView(back)))
  button('На рынок',()=>marketView(p.east))
 }
 function deliveryReceipt(){

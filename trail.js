@@ -171,10 +171,11 @@ function trailOutcome(i){
 function locateCrossing(){
  leaveTown();X=0;Y=277;z=Math.min(2.1,W/165,(H-92)/220);draw()
 }
-function crossingView(){
+function crossingView(back=null){
  const v=town(),stage=trailStage(v)
- boxMenu('Переправа','Путь в Каменный Лог','bridge',null)
- $('article').refresh=crossingView
+ boxMenu('Переправа','Путь в Каменный Лог','bridge',back)
+ const again=()=>crossingView(back)
+ $('article').refresh=again
  if(stage<0)lineText('Мост открыт. Для продолжения пролога дождись первой доставки.','hint')
  else if(stage===0)actionRow('bridge',trailTitles[0],'Тарвен ждёт распоряжений',()=>trailView(0))
  else{
@@ -183,9 +184,9 @@ function crossingView(){
   trailLink()
  }
  lineText('Торговый путь','band')
- if(v.order||v.finance.caravan)shipmentInfo(crossingView)
+ if(v.order||v.finance.caravan)shipmentInfo(again)
  else lineText('Караван свободен · доставка за 2 дня','good')
- mineLink(crossingView)
+ mineLink(again)
  button('Рынок Каменного Лога',()=>marketView(true),'primary')
  button('Амбар и обмен зерна',warehouse)
  button('К карте',leaveTown,'plain')

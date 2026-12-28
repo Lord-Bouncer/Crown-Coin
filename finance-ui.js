@@ -16,8 +16,8 @@ function commitDeal(fn,back){
  else {persist();updateTown()}
  back()
 }
-function financeHead(title,id,tab){
- boxMenu(title,'Казна · '+town().cash+' мон.',id,tab===2?economy:office)
+function financeHead(title,id,tab,back){
+ boxMenu(title,'Казна · '+town().cash+' мон.',id,back??(tab===2?economy:office))
  financeTabs(tab)
 }
 function treasuryView(){
@@ -84,21 +84,22 @@ function shipmentInfo(back=marketView){
  if(c||v.order)button('Где караван?',()=>caravanView(back))
  deliveryReceipt()
 }
-function marketView(east=false){
+function marketView(east=false,back=office){
  east=east===true
  const v=town(),f=v.finance
- financeHead('Рынок',5,3)
- $('article').refresh=()=>marketView(east)
- shipmentInfo(()=>marketView(east))
- actionRow('sack','Местный рынок','Еда, доски и лекарства без ожидания',()=>localMarket(()=>marketView(east)))
+ financeHead('Рынок',5,3,back)
+ $('article').refresh=()=>marketView(east,back)
+ shipmentInfo(()=>marketView(east,back))
+ button('Карта края',()=>regionView(()=>marketView(east,back)),'plain forecastLink')
+ actionRow('sack','Местный рынок','Еда, доски и лекарства без ожидания',()=>localMarket(()=>marketView(east,back)))
  const row=lineText('','row')
  button('Авто · '+(f.auto?'вкл':'выкл'),()=>autoView(null,east),f.auto?'primary':'',row)
- button('Заказ короны',commissionView,'',row)
+ button('Заказ короны',()=>commissionView(()=>marketView(east,back)),'',row)
  const tabs=lineText('','row roadsTabs')
- button('Листвейл',()=>marketView(false),east?'':'primary',tabs)
- button('Каменный Лог',()=>marketView(true),east?'primary':'',tabs)
+ button('Листвейл',()=>marketView(false,back),east?'':'primary',tabs)
+ button('Каменный Лог',()=>marketView(true,back),east?'primary':'',tabs)
  lineText(east?(v.bridge===1?'Мост открыт':'Мост закрыт · нужен ремонт'):'Западный тракт · открыт',east&&v.bridge!==1?'warn':'band')
- if(east&&v.bridge===1)mineLink(()=>marketView(true))
+ if(east&&v.bridge===1)mineLink(()=>marketView(true,back))
  routes.forEach((r,id)=>{
   if(!!r.east!==east)return
   const [name,art]=goods[r.key],price=priceAt(v.days,id)
@@ -179,17 +180,17 @@ function autoView(draft=null,east=false){
  button('Отмена',back,'plain')
  lineText('Проверка раз в день. Правила действуют после сохранения. Ручная торговля может использовать резерв.','hint')
 }
-function commissionView(){
+function commissionView(back=marketView){
  const v=town(),period=Math.floor(v.days/14),c=commissions[period%3]
- boxMenu(c.name,'Заказ короны · ещё '+(14-v.days%14)+' дн.',0,()=>marketView())
- $('article').refresh=commissionView
+ boxMenu(c.name,'Заказ короны · ещё '+(14-v.days%14)+' дн.',0,back)
+ $('article').refresh=()=>commissionView(back)
  const n=available(v,c.key)
  if(v.finance.contract===period)lineText('Заказ выполнен. Дождись следующего указа.','good')
  else{
   gauge(goods[c.key][0],Math.min(n,c.qty),c.qty)
   tiles(['Награда','+'+c.pay,'purse'],['Доверие','+2','people'])
   lineText('Покупатель заберёт заказ сам. В амбаре '+n+' шт.','hint')
-  if(n>=c.qty)compareDecision(c.name,copy=>fulfill(copy,period),commissionView)
+  if(n>=c.qty)compareDecision(c.name,copy=>fulfill(copy,period),()=>commissionView(back))
   button('Передать '+c.qty+' шт.',()=>commitDeal(()=>fulfill(v,period),marketView),'seal').disabled=n<c.qty
  }
  button('На рынок',marketView)
@@ -251,7 +252,7 @@ function shopsView(){
    screenBox.scrollTop=at
   },mode===1||!mode&&action?'pauseShop':'primary',card).disabled=!mode&&v.cash<p.cost
  })
- button('Заказ короны',commissionView)
+ button('Заказ короны',()=>commissionView(shopsView))
  footer()
 }
 
