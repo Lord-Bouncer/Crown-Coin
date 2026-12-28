@@ -37,6 +37,13 @@ async function removeGameCopy(){
  if(registration?.active?.scriptURL===new URL('offline-worker.js',offlineScope).href)await registration.unregister()
  for(const name of await savedCopies())await caches.delete(name)
 }
+function copyError(error){
+ if(/certificate|\bssl\b|\btls\b/i.test(error.message))return 'Браузер не смог проверить сертификат сайта. Проверь дату на устройстве и подключение к сети.'
+ if(error.name==='QuotaExceededError')return 'В браузере мало свободного места для файлов игры.'
+ if(error.name==='SecurityError'||error.message==='worker')return 'Браузер запретил автономный запуск с этого сайта.'
+ if(error.message==='version')return 'Обнови страницу перед загрузкой.'
+ return 'Проверь соединение и свободное место.'
+}
 let copyTask=null
 async function offlineView(){
  view('Игра без сети','<p>Для запуска без интернета сохрани файлы игры в этом браузере. Понадобится около 22 МБ. При наличии сети открывается свежая версия.</p>')
@@ -50,6 +57,7 @@ async function offlineView(){
  }
  const actions=lineText('','copyActions',page)
  page.insertBefore(actions,status.nextElementSibling)
+ status.setAttribute('aria-live','polite')
  const run=async fn=>{
   if(copyTask)return
   copyTask=fn()
@@ -61,7 +69,7 @@ async function offlineView(){
   if(copyTask){
    status.textContent='Подожди, идёт подготовка…'
    try{await copyTask}
-   catch(e){message=e.message==='version'?'Обнови страницу перед загрузкой. ':'Проверь соединение и свободное место. '}
+   catch(e){message=copyError(e)+' '}
    finally{copyTask=null}
   }
   try{
