@@ -242,6 +242,7 @@ function territories(){
  if(owned>=0)facilityRow('well',territories)
  if(owned<0)lineText('Сначала построй свой дом.')
  else for(const [k,p] of Object.entries(projects)){
+  if(k==='fields'&&v.fields===1){actionRow('fields','Пшеничные поля','Второй посев · узнать урожай',()=>fieldView(territories));continue}
   if(k==='mill'&&v.mill===1){facilityRow(k,territories);continue}
   const benefit={fields:'Больше еды и зерно',mill:'Доски для строек',bridge:'Торговля · 12 досок'}
   actionRow(worksArt[k],p.title,v[k]===1?'Готово':p.cost+' мон. · '+benefit[k],()=>project(k)).disabled=v[k]===1

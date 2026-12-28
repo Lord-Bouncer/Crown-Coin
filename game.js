@@ -255,6 +255,7 @@ function draw(){
    ctx.imageSmoothingQuality='high'
    if(o.t===11)drawService(ctx,o.civil,o.x,o.y,o.w,o.building)
    else sprite(o)
+   if(o.t===9&&current?.town?.fields===1)harvestStacks(ctx,o)
    if(o.t===3&&current?.town?.improvements?.mill)millDetail(ctx,town())
    if(o.t===4&&current?.town?.improvements?.well)wellDetail(ctx,town())
    if(o.store!==undefined&&!o.building)awning(o)
@@ -308,7 +309,8 @@ function tap(a,b){
   if(focus.t===4){focus=null;facilityView('well');return}
   if(focus.t===11){const i=focus.civil;focus=null;if(i===3)enterpriseView(2);else civilView(i);return}
   if(focus.t===10){focus=null;healthView();return}
-  if(focus.t===5||focus.t===9){focus=null;warehouse();return}
+  if(focus.t===9){focus=null;fieldView();return}
+  if(focus.t===5){focus=null;warehouse();return}
   if(focus.t===3){focus=null;if(town().mill===1)facilityView('mill');else project('mill');return}
   if(focus.t===1&&focus.name==='Старый дом Фэрроу'){
    focus.desc='Семья переехала на новый участок. Старый дом пустует.';panel();return

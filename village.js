@@ -78,14 +78,19 @@ const outputRates={
  // Basic food, expanded food, grain, storekeeper food, boards, timber.
  low:[10,15,1,3,4,5],normal:[12,18,2,5,5,6],extra:[17,25,3,7,7,8]
 }
+function fieldYield(v,day=v.days%7+1){
+ const shift=duty(v,6,day)
+ const [base,expanded,grain]=outputRates[shift]
+ return {shift,food:v.fields===1?expanded:base,grain:v.fields===1?grain:0}
+}
 function production(v,day=v.days%7+1){
- const [base,expanded,grain]=outputRates[duty(v,6,day)]
+ const harvest=fieldYield(v,day)
  const store=outputRates[duty(v,11,day)][3]
  const [,,,,boards,timber]=outputRates[duty(v,3,day)]
  const logs=!boards?0:v.logs<2?timber:-2
  const fruit=households(v)>5&&!patient(v,18)?3:0
  const wood=households(v)>6&&!patient(v,20)?1:0
- return {food:(v.fields===1?expanded:base)+store+fruit,grain:v.fields===1?grain:0,logs:logs+wood,boards:logs<0?boards+facilityLevel(v,'mill'):0}
+ return {food:harvest.food+store+fruit,grain:harvest.grain,logs:logs+wood,boards:logs<0?boards+facilityLevel(v,'mill'):0}
 }
 function foodRate(v){return production(v).food}
 function weekOutput(v,wage){
@@ -494,7 +499,7 @@ function projection(v,reserve){
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{initFinance,borrow,payDebt,priceAt,dispatch,autoTrade,toggleShop,fulfill,aid,projection,weeklyCosts})
 
-if(typeof module!=='undefined')Object.assign(module.exports,{initWork,payroll,weekOutput,duty,production,setRate,workers,crew})
+if(typeof module!=='undefined')Object.assign(module.exports,{initWork,payroll,weekOutput,duty,fieldYield,production,setRate,workers,crew})
 
 // Village health is advanced after shifts. The next day is the first absence.
 function initHealth(v){
