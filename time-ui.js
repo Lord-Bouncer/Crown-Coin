@@ -84,7 +84,7 @@ $('#speed').onclick=()=>{
 function timeMenu(){
  tick()
  const t=current.clock
- view('Календарь','<small id="clockSeason"></small><h2 id="clockDate"></h2><div class="row"></div><p>День длится 2 минуты на ×1. Пауза действует и после выхода.</p><div class="line" id="payInfo"></div>')
+ view('Календарь','<small id="clockSeason"></small><h2 id="clockDate"></h2><div class="row"></div><p>День длится 2 минуты на ×1. Сезон длится 90 дней. Пауза действует и после выхода.</p><div class="line" id="payInfo"></div>')
  for(const [i,label] of ['Пауза','×1','×2'].entries()){
   button(label,()=>{changeSpeed(i);screenBox.hidden=true},i===t.speed?'primary':'',$('.row'))
  }

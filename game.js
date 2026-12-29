@@ -23,13 +23,15 @@ function millRace(width,color){
  stroke(stream,width,color)
  g.restore()
 }
+let landSeed
 function ground(){
- dot(-800,-800,1600,1600,'#95bb4a')
- for(let i=0;i<1900;i++)dot(rnd()*1600-800,rnd()*1600-800,20+rnd()*72,10+rnd()*28,rnd()<.5?'#5e932221':'#ffe14227')
+ const palette=groundColors[paintedSeason]
+ dot(-800,-800,1600,1600,palette[0])
+ for(let i=0;i<1900;i++)dot(rnd()*1600-800,rnd()*1600-800,20+rnd()*72,10+rnd()*28,rnd()<.5?palette[1]:palette[2])
  for(let i=0;i<51000;i++){
   const x=rnd()*1600-800,y=rnd()*1600-800
-  dot(x,y,2+rnd()*6,2,rnd()<.5?'#426e2044':'#e5e94966')
-  if(rnd()<.05){dot(x,y,2,4,'#527c25');dot(x,y-1,3,2,rnd()<.5?'#fff5bf':'#ffb121')}
+  dot(x,y,2+rnd()*6,2,rnd()<.5?palette[3]:palette[4])
+  if(rnd()<.05){dot(x,y,2,4,palette[5]);dot(x,y-1,3,2,rnd()<.5?palette[6]:paintedSeason===3?'#cfdeef':'#ffb121')}
  }
  g.lineJoin='round';g.lineCap='round'
  for(const [w,c] of [[37,'#9b823f77'],[32,'#d9aa67'],[26,'#ecc181']])for(const path of roads)stroke(path,w,c)
@@ -41,7 +43,7 @@ function ground(){
   }
  }
  let line=Array.from({length:401},(_,i)=>[4*i-800,river(4*i-800)])
- for(const [w,c] of [[127,'#6b8d31'],[115,'#977449'],[100,'#d2b279'],[94,'#d7fada'],[88,'#41c7c0'],[76,'#1597af'],[54,'#126e96']]){
+ for(const [w,c] of [[127,paintedSeason===3?'#96b2c4':'#6b8d31'],[115,'#977449'],[100,'#d2b279'],[94,'#d7fada'],[88,'#41c7c0'],[76,'#1597af'],[54,'#126e96']]){
   stroke(line,w,c)
   if(w>54)millRace(({127:27,115:24,100:20,94:17,88:15,76:10})[w],c)
  }
@@ -144,6 +146,7 @@ function prepareForest(){
   pen.imageSmoothingQuality='high'
   pen.scale(w/100,w/100)
   sprite({t,x:50,y:123,w:100},false,pen)
+  foliage(pen,tile.width,tile.height,t)
   forest.set(t*1000+w,tile)
  }
 }
@@ -159,7 +162,7 @@ function sprite({t,x,y,w,level=1,facade,building},maskOnly=false,ctx=terrainCont
  const source=custom?dwellings:atlas,shadow=custom?homeShade:shade
  const variants=appearances[t]
  const art=variants ? variants[Math.min(level,variants.length)-1] : t
- if(t===9){ctx.drawImage(wheat,x-w/2,y-w*.5,w,w*.5);return}
+ if(t===9){ctx.drawImage(fieldTexture(),x-w/2,y-w*.5,w,w*.5);return}
  let [sx,sy,sw,sh]=custom?homeRects[facade]:rects[art],h=w*sh/sw
  if(maskOnly){ctx.drawImage(source,sx,sy,sw,sh,x-w/2,y-h,w,h);return}
  // Project the alpha silhouette along the ground, anchored to the footprint.
@@ -171,6 +174,7 @@ function sprite({t,x,y,w,level=1,facade,building},maskOnly=false,ctx=terrainCont
  // Small contact shadow along the bottom edge.
  ctx.drawImage(shadow,sx,sy+sh*.63,sw,sh*.37,x-w/2+1,y-h*.37+1,w,h*.37)
  ctx.drawImage(source,sx,sy,sw,sh,x-w/2,y-h,w,h)
+ if(paintedSeason===3&&ctx===terrainContext&&[0,1,3,4,5].includes(t))frostCap(ctx,source,sx,sy,sw,sh,x,y,w,h)
  if(building){
   ctx.save();ctx.translate(x+w*.08,y-3)
   for(const a of [0,13,26]){
@@ -204,7 +208,7 @@ function residenceBanner(o){
 }
 function draw(){
  if(!ready)return
-
+ seasonLandscape()
  constrain()
  if(frame)cancelAnimationFrame(frame)
  frame=0
@@ -375,5 +379,5 @@ Promise.all([atlas.decode(),wheat.decode(),dwellings.decode(),clinicArt.decode()
  mask.fillStyle='#2835174a'
  mask.fillRect(0,0,silhouette.width,silhouette.height)
  }
- prepareForest();ground();objects.sort((a,b)=>a.y-b.y);resize();ready=true;center()
+ landSeed=seed;seasonLandscape();objects.sort((a,b)=>a.y-b.y);resize();ready=true;center()
 }).catch(()=>{$('h1').textContent='Не удалось загрузить карту. Обнови страницу.'})
