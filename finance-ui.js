@@ -137,25 +137,28 @@ function tradeView(id,back=()=>marketView(routes[id].east)){
  button('На рынок',()=>marketView(r.east))
  footer()
 }
-function autoView(draft=null,east=false){
- const v=town(),f=v.finance,back=()=>marketView(east)
- const rules=draft&&validTradeRules(draft)?draft:tradeRules(v)
- const p=autoPlan(v,rules)
- boxMenu('Автоторговля',f.auto?'Работает':'Выключена','bridge',back)
- $('article').refresh=()=>autoView(rules,east)
- function pick(label,key,values){
+function rulePicker(rules,change){
+ return function pick(label,key,values){
   lineText(label,'band')
   const row=lineText('','row financeTabs ruleOptions')
   row.setAttribute('role','group');row.setAttribute('aria-label',label)
   for(const [text,value] of values){
    const b=button(text,()=>{
     const pos=screenBox.scrollTop
-    autoView({...rules,[key]:value},east)
+    change({...rules,[key]:value})
     screenBox.scrollTop=pos
    },rules[key]===value?'primary':'',row)
    b.setAttribute('aria-pressed',String(rules[key]===value))
   }
  }
+}
+function autoView(draft=null,east=false){
+ const v=town(),f=v.finance,back=()=>marketView(east)
+ const rules=draft&&validTradeRules(draft)?draft:tradeRules(v)
+ const p=autoPlan(v,rules)
+ boxMenu('Автоторговля',f.auto?'Работает':'Выключена','bridge',back)
+ $('article').refresh=()=>autoView(rules,east)
+ const pick=rulePicker(rules,changed=>autoView(changed,east))
  pick('Закупить еду при запасе меньше','foodDays',[2,4,6,8].map(n=>[n+' дн.',n]))
  lineText('Если жители съедают больше, чем производят, купим 54 рациона за '+p.foodPrice+' мон. На выплаты оставим '+p.reserve+' мон.','hint')
  pick('Оставить досок для строек','stock',[0,12,24,48].map(n=>[n,n]))
@@ -200,7 +203,13 @@ function commissionView(back=marketView){
 function workshopState(v,id){
  const p=shops[id],f=v.finance,oven=id===0
  if(patient(v,p.id))return ['Больничный','Мастер восстанавливается.','К лекарю',healthView]
- if(oven&&v.food>=population(v)*6)return ['Еды достаточно','Печём, когда еды меньше чем на 6 дней. Сейчас запас на '+Math.floor(v.food/population(v))+' дн.']
+ const limit=shopLimit(v,id),plan=productionPlan(v,id)
+ if(limit){
+  const detail=limit==='Еды достаточно'?'Выпечка при запасе меньше чем на '+plan.target+' дн.':
+   limit==='Цель достигнута'?'Ковка возобновится, когда останется меньше '+plan.target+' шт.':
+   'Для смены сверх резерва не хватает '+(plan.reserve+2-(oven?v.grain:v.ore))+' ед.'
+  return [limit,detail]
+ }
  const need=oven&&v.grain<2?1:!oven&&v.ore<2?4:!oven&&!v.logs?3:null
  if(need!==null){
   const label={1:'зерно',3:'брёвна',4:'руду'}[need]
@@ -252,6 +261,7 @@ function shopsView(){
    commitDeal(()=>toggleShop(v,id),shopsView)
    screenBox.scrollTop=at
   },mode===1||!mode&&action?'pauseShop':'primary',card).disabled=!mode&&v.cash<p.cost
+  if(mode)button('План выпуска · '+p.name,()=>planView(id),'plain forecastLink',card)
  })
  guardLink(shopsView)
  button('Заказ короны',()=>commissionView(shopsView))
@@ -357,4 +367,28 @@ function mineView(back){
  $('article').append(help)
  deliveryReceipt()
  button('В амбар',warehouse)
+}
+function planView(id,draft=null){
+ const v=town(),p=shops[id],options=productionOptions[id],saved=productionPlan(v,id)
+ const plan=draft??saved,again=()=>planView(id,plan)
+ boxMenu(p.name,'План выпуска',p.key,shopsView)
+ $('article').refresh=again
+ const pick=rulePicker(plan,next=>planView(id,next))
+ pick(id?'Запас инструментов, шт.':'Запас еды, дней','target',options.target.map(n=>[n||'Любой',n]))
+ lineText(id?'Когда запас достигнет цели, кузница остановится. После расхода инструментов работа возобновится.':'Если после раздачи еды запас ниже цели, пекарня приготовит 8 рационов за смену.','hint')
+ pick(id?'Оставить руды в амбаре':'Оставить зерна в амбаре','reserve',options.reserve.map(n=>[n,n]))
+ lineText('Цех берёт по 2 ед. за смену только сверх резерва. На сделки и другие расходы резерв не действует.','hint')
+ const base=nextWeek(),forecast=nextWeek(false,copy=>setProductionPlan(copy,id,plan))
+ if(!forecast)return shopsView()
+ lineText('Через семь дней · сейчас → по плану','band')
+ const keys=id?['tools','ore','logs']:['food','grain']
+ for(const key of [...keys,'cash']){
+  const name=key==='cash'?'Казна':goods[key][0]
+  lineText(name+' · '+base[key]+' → '+forecast[key],base[key]===forecast[key]?'hint':'band')
+ }
+ if(v.finance[p.key]===2)lineText('Цех на паузе. После сохранения включи его в разделе «Цеха».','warn')
+ if(forecast.hunger)lineText('Не хватит еды через '+forecast.hunger+' дн.','warn')
+ if(forecast.miss)lineText('Возможен пропуск выплаты.','warn')
+ button('Сохранить план',()=>commitDeal(()=>setProductionPlan(v,id,plan),shopsView),'primary').disabled=saved.target===plan.target&&saved.reserve===plan.reserve
+ button('Отмена',shopsView,'plain')
 }

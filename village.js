@@ -344,7 +344,7 @@ function initFinance(v){
 function validFinance(v){
  const f=v.finance
  if(f===undefined)return true
- if(!f||!validTradeRules(f)||![1,2,3].includes(f.tax)||typeof f.auto!=='boolean'||
+ if(!f||!validTradeRules(f)||!validProductionRules(f)||![1,2,3].includes(f.tax)||typeof f.auto!=='boolean'||
   ![0,1,2].includes(f.oven)||![0,1,2].includes(f.forge)||![f.misses,f.relief,f.again,f.tools].every(naturalNumber)||
   !(f.contract===-1||naturalNumber(f.contract)&&f.contract<=Math.floor(v.days/14))||f.relief>3)return false
  const l=f.loan,c=f.caravan,d=f.delivery
@@ -460,13 +460,44 @@ function businessDay(v){
   v.cash-=p.reward;give(v,p.id,p.reward)
  }
 }
+const productionOptions=[
+ {target:[3,6,9,12],reserve:[0,12,18,30],initial:6},
+ {target:[0,2,4,8],reserve:[0,2,6,12],initial:0}
+]
+function validPlan(id,plan){
+ const options=productionOptions[id]
+ return !!(options&&plan&&options.target.includes(plan.target)&&options.reserve.includes(plan.reserve))
+}
+function validProductionRules(f){
+ return shops.every((shop,id)=>f[shop.key+'Plan']===undefined||validPlan(id,f[shop.key+'Plan']))
+}
+function productionPlan(v,id){
+ return v.finance[shops[id].key+'Plan']??{target:productionOptions[id].initial,reserve:0}
+}
+function setProductionPlan(v,id,plan){
+ if(![0,1].includes(id)||!validPlan(id,plan)||!v.finance[shops[id].key])return false
+ const {target,reserve}=plan,p=shops[id]
+ v.finance[p.key+'Plan']={target,reserve}
+ record(v,p.name+' · '+(id?target?'до '+target+' инструментов':'без лимита':'еда на '+target+' дн.')+' · резерв '+reserve)
+ return true
+}
+function shopLimit(v,id){
+ const {target,reserve}=productionPlan(v,id)
+ if(id===0&&v.food>=target*population(v))return 'Еды достаточно'
+ if(id===1&&target&&v.finance.tools>=target)return 'Цель достигнута'
+ if(reserve&&(id?v.ore:v.grain)<reserve+2)return id?'Резерв руды':'Резерв зерна'
+ return ''
+}
 function reasonIdle(v,p){
  if(v.finance[p.key]!==1)return 'Остановлена'
  if(patient(v,p.id))return 'Больничный'
  if(v.cash<p.reward)return 'Нет денег на смену'
- if(p.key==='oven')return v.grain<2?'Нужно зерно':v.food>=6*population(v)?'Запас полон':''
+ const limit=shopLimit(v,p.key==='oven'?0:1)
+ if(limit)return limit
+ if(p.key==='oven')return v.grain<2?'Нужно зерно':''
  return v.ore<2?'Нужна руда':!v.logs?'Нужны брёвна':''
 }
+if(typeof module!=='undefined')Object.assign(module.exports,{productionPlan,setProductionPlan,shopLimit,reasonIdle})
 function toggleShop(v,id){
  const p=shops[id],f=v.finance
  if(!p)return false
