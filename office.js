@@ -22,8 +22,8 @@ function addBack(back){
  b.setAttribute('aria-label','Назад')
  $('.mast').prepend(b)
 }
-function heroView(){
- boxMenu(current.name+' '+current.surname,(current.clock.titled?'Рыцарь короны':'Староста')+' · '+saveName(current))
+function heroView({returnTo=office}={}){
+ boxMenu(current.name+' '+current.surname,(current.clock.titled?'Рыцарь короны':'Староста')+' · '+saveName(current),0,returnTo)
  $('.mast .stamp').replaceWith(portrait(current))
  personalTabs(0)
  const t=current.clock

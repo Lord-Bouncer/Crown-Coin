@@ -174,10 +174,10 @@ function personalTabs(active){
   if(i===active)b.setAttribute('aria-current','page')
  })
 }
-function portfolio(){
+function portfolio({returnTo=heroView}={}){
  const v=town(),tax=v.finance.tax,count=businessCount(v)
- boxMenu('Мои владения','Кошелёк · '+current.clock.wallet+' мон.','purse',heroView)
- $('article').refresh=portfolio
+ boxMenu('Мои владения','Кошелёк · '+current.clock.wallet+' мон.','purse',returnTo)
+ $('article').refresh=()=>portfolio({returnTo})
  personalTabs(1)
  tiles(['Дом · в неделю',owned<0?0:tax,1],['Бизнес · в неделю',count,'chest'])
  if(owned<0){lineText('После выбора дома здесь появятся налоги и предприятия.','hint');return}

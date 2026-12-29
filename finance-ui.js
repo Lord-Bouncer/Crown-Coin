@@ -20,10 +20,10 @@ function financeHead(title,id,tab,back){
  boxMenu(title,'Казна · '+town().cash+' мон.',id,back??(tab===2?economy:office))
  financeTabs(tab)
 }
-function treasuryView(){
+function treasuryView({returnTo}={}){
  const v=town(),f=v.finance,l=f.loan,estimate=nextWeek()
- financeHead('Налоги и займы','purse',2)
- $('article').refresh=treasuryView
+ financeHead('Налоги и займы','purse',2,returnTo)
+ $('article').refresh=()=>treasuryView({returnTo})
  tiles(['Через 7 дн.',estimate.cash,'chest'],['Зарплаты','−'+(payroll(v).bill+serviceBill(v)),'people'])
  if(estimate.miss)lineText('В ближайшие 7 дней не хватит денег на выплату.','warn')
  if(v.mill===1&&!f.auto&&estimate.cash<v.cash)actionRow(3,'Продажа излишков','Настроить запас досок',autoView)
@@ -39,7 +39,7 @@ function treasuryView(){
  const row=lineText('','row rates')
  for(const rate of [1,2,3]){
   const b=button(String(rate),()=>{if(rate===f.tax)return
-   f.tax=rate;record(v,'Сбор с семьи · '+rate);persist();treasuryView()
+   f.tax=rate;record(v,'Сбор с семьи · '+rate);persist();treasuryView({returnTo})
   },f.tax===rate?'primary':'',row)
   lineText(['Льгота','Норма','Высокий'][rate-1],'tag',b)
  }
@@ -273,9 +273,9 @@ function workshopState(v,id){
  if(v.cash<p.reward)return ['Нет оплаты','Нужно '+p.reward+' мон. на смену.','В казну',treasuryView]
  return ['Работает','Следующая смена в начале дня.']
 }
-function shopsView(){
- financeHead('Цеха','forge',4)
- $('article').refresh=shopsView
+function shopsView({returnTo}={}){
+ financeHead('Цеха','forge',4,returnTo)
+ $('article').refresh=()=>shopsView({returnTo})
  const v=town()
  shops.forEach((p,id)=>{
   const mode=v.finance[p.key],card=lineText('','workshop')

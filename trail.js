@@ -163,6 +163,7 @@ function trailOutcome(i,back=inbox){
  lineText(a.result,'trailText')
  if(i){
   lineText('Пролог завершён. Дань за этот раз зачтена полностью.','good')
+  futureLink(()=>trailOutcome(i,back))
   button('Как защитили мост',()=>trailOutcome(0))
  }else trailLink()
  button('Показать переправу',locateCrossing)
@@ -228,4 +229,34 @@ function paintWatch(story){
   ctx.restore()
  }
  ctx.restore()
+}
+
+// Post-prologue suggestions are shortcuts. No permanent path selection.
+function futureLink(back){
+ actionRow('bridge','Что дальше?','Служба короне, торговля или развитие деревни',()=>futureView(back))
+}
+function futureView(back){
+ const v=town(),t=current.clock,again=()=>futureView(back)
+ boxMenu('Что дальше?',saveName(current),'bridge',back)
+ $('article').refresh=again
+ lineText('Занятия можно совмещать.','hint')
+ lineText('Служба короне','band')
+ if(t.titled)actionRow(0,'Рыцарь короны','Титул получен · открыть профиль',()=>heroView({returnTo:again}))
+ else{
+  const charter=v.finance.charter!==undefined,count=orderCount(v)
+  const goal=charter?3:2,trust=charter?80:70
+  if(count<goal){
+   const done=v.finance.contract===Math.floor(v.days/14)
+   actionRow('sack',done?'Следующая поставка':'Заказ короны','Выполнено · '+count+' из '+goal+(done?' · через '+(14-v.days%14)+' дн.':''),()=>done?orderSchedule(again):commissionView(again))
+  }
+  if(v.trust<trust)actionRow('people','Доверие · '+v.trust+' из '+trust,'Льготный сбор даёт +1 в неделю. Проверить налоги',()=>treasuryView({returnTo:again}))
+  if(charter)knightLink(again)
+  else actionRow(0,'Грамота поставщика',charterReady(v)?'Получить у короля':'Надбавка к заказам · +10%',()=>charterView(again))
+ }
+ lineText('Торговля','band')
+ actionRow('purse','Карта края',v.finance.caravan||v.order?'Показать караван':'Посмотреть рынки соседей',()=>regionView(again))
+ lineText('Развитие деревни','band')
+ actionRow('tools','Цеха','Пекарня и кузница · планы выпуска',()=>shopsView({returnTo:again}))
+ actionRow(1,'Мои владения','Участки и личные доходы',()=>portfolio({returnTo:again}))
+ footer()
 }
