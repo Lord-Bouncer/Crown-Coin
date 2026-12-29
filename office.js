@@ -23,13 +23,13 @@ function addBack(back){
  $('.mast').prepend(b)
 }
 function heroView(){
- boxMenu(current.name+' '+current.surname,'Староста · '+saveName(current))
+ boxMenu(current.name+' '+current.surname,(current.clock.titled?'Рыцарь короны':'Староста')+' · '+saveName(current))
  $('.mast .stamp').replaceWith(portrait(current))
  personalTabs(0)
  const t=current.clock
  tiles(['Личные деньги',t.wallet,'purse'],['Жалованье',onPayroll(t)?'12 / нед.':'—','chest'])
  button('Внести в казну',()=>contribute(heroView),'primary')
- actionRow(0,'Король Эдрик','Жалованье и решения',kingMenu)
+ actionRow(0,'Король Эдрик','Жалованье и титул',kingMenu)
  actionRow(1,'Мой дом',owned>=0?(manorPrimary(town())?address(siteOf(town(),6)):streets[owned]):'Выбрать участок',()=>{leaveTown();center()})
  button('Календарь',timeMenu)
  if(owned>=0){

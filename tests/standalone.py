@@ -7,6 +7,8 @@ with sync_playwright() as pw:
  for w,h in [(360,780),(1366,768)]:
   context=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=w<1000,offline=True)
   t=context.new_page()
+  # The fixture crosses the Playwright transport on every navigation.
+  t.set_default_navigation_timeout(120000)
   errors=[]
   t.on('pageerror',lambda e: (errors.append(e),print(e,flush=True)))
   # Serve only the fixture from memory. All external networking stays disabled.

@@ -100,7 +100,7 @@ $('#calendar').onclick=timeMenu
 function kingMenu(){
  const t=current.clock,c=t.crown,[title,cost,desc]=policies[c.policy]
  view('Король Эдрик','<small>Осторожный правитель</small><p>Ставит безопасность границ и торговых дорог выше новых завоеваний.</p><div class="line">Казна столицы · '+c.balance+' мон.</div><p>'+title+' · '+cost+' мон.<br>'+desc+'</p><p>Раз в месяц король распределяет доходы. При нехватке средств он откладывает проекты.</p><div class="line">Получено от столицы · '+t.paid+' мон.</div><p>Корона платит старосте из своей казны до получения титула и независимости. Задолженность короны — '+c.arrears+' мон.</p>')
- if(current.town?.finance)charterLink(kingMenu)
+ if(current.town?.finance){charterLink(kingMenu);knightLink(kingMenu)}
  button('К календарю',timeMenu)
 }
 function familyMenu(){
@@ -229,4 +229,45 @@ function awayOptions(){
  }
  lineText('Учитываются первые 24 часа отсутствия. Обычная пауза на карте останавливает время при любом режиме.','hint')
  button('К календарю',timeMenu,'primary')
+}
+
+function knightLink(back){
+ const t=current.clock
+ actionRow(0,'Рыцарь короны',t.titled?'Титул получен':knightBlock(town(),t)||'Король готов принять присягу',()=>knightView(back))
+}
+function knightView(back,confirm=false){
+ const v=town(),t=current.clock,block=knightBlock(v,t)
+ boxMenu(confirm?'Присяга':'Рыцарь короны','Двор Эдрика',0,confirm?()=>knightView(back):back)
+ $('.mast .stamp').replaceWith(portrait(current))
+ $('article').refresh=()=>knightView(back,confirm)
+ lineText(current.name+' '+current.surname,'band')
+ if(t.titled){
+  lineText('Рыцарский титул получен','good')
+  lineText(t.independent?'Независимое владение. Жалованье прекращено.':'Ты служишь короне и управляешь деревней. Жалованье сохраняется · 12 мон. в неделю.')
+  lineText('Личный кошелёк · '+t.wallet+' мон. Земельный сбор взимается по прежним правилам.','hint')
+  button('К портрету',heroView,'primary')
+ }else{
+  if(!confirm){
+   gauge('Заказы короны',Math.min(3,orderCount(v)),3)
+   gauge('Доверие',v.trust)
+   lineText('Для посвящения нужно доверие от 80.','hint')
+   if(v.finance.charter===undefined)charterLink(()=>knightView(back))
+   else lineText('Грамота поставщика получена','good')
+  }else lineText('«Клянусь служить короне и оберегать жителей деревни».')
+  lineText('Король пожалует '+knightGift+' мон. в личный кошелёк. Деревня останется под властью барона. Жалованье сохранится.')
+  if(block)lineText(block,'warn')
+  if(confirm){
+   lineText('Кошелёк · '+t.wallet+' → '+(t.wallet+knightGift)+' мон.','good')
+   lineText('Отменить присягу нельзя.','hint')
+   button('Принести присягу',()=>{
+    if(acceptKnighthood(v,t)){persist();clockLabel(t);updateTown()}
+    knightView(back)
+   },'seal').disabled=!!block
+   button('Отложить',()=>knightView(back))
+  }else{
+   button('К присяге',()=>knightView(back,true),'primary').disabled=!!block
+   if(orderCount(v)<3)button('Заказ короны',()=>commissionView(()=>knightView(back)))
+  }
+ }
+ footer()
 }

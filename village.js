@@ -1649,3 +1649,24 @@ function finishFacilities(v,instant=false){
  }
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{facilityLevel,facilityQuote,startFacility,finishFacilities})
+
+// A knighthood is personal. Neither the village treasury nor payroll funds the gift.
+const knightGift=24
+function knightBlock(v,t){
+ if(t.titled)return 'Титул уже получен'
+ if(t.independent)return 'Требуется служба короне'
+ if(v.finance.charter===undefined)return 'Получи грамоту поставщика'
+ if(orderCount(v)<3)return 'Выполни три заказа короны'
+ if(v.trust<80)return 'Подними доверие до 80'
+ if(t.crown.balance-t.crown.arrears<knightGift)return 'Короне не хватает средств после выплаты долгов'
+ return ''
+}
+function acceptKnighthood(v,t){
+ if(knightBlock(v,t))return false
+ t.titled=true
+ t.crown.balance-=knightGift
+ t.wallet+=knightGift
+ record(v,'Посвящение в рыцари · в личный кошелёк +'+knightGift+' мон.')
+ return true
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{knightBlock,acceptKnighthood})

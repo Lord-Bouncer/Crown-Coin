@@ -236,6 +236,7 @@ function charterView(back){
  if(day!==undefined){
   lineText('Поставщик короны · день '+(day+1),'good')
   lineText('Заказов выполнено · '+orderCount(v))
+  knightLink(()=>charterView(back))
  }else{
   gauge('Заказы короны',Math.min(2,orderCount(v)),2)
   gauge('Доверие',v.trust)
