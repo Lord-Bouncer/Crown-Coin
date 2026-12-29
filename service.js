@@ -56,7 +56,8 @@ function civilView(i){
  boxMenu(s.name,serviceStatus(v,i),0,civilList)
  $('.mast .stamp').replaceWith(civilIcon(i))
  $('article').refresh=again
- lineText(s.info,'hint')
+ lineText(i===1?patrolInfo(v):s.info,'hint')
+ if(i===1)guardLink(again)
  if(!p){
   tiles(['Казна',v.cash+' / '+s.cost,'chest'],['Доски',v.boards+' / '+s.boards,'boards'])
   lineText('Строительство · 3 дня','band')

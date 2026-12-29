@@ -851,7 +851,45 @@ const services=[
  {name:'Таможня',role:'Таможенник',cost:90,boards:8,x:365,y:-70,art:7,info:'С открытым мостом проезжие купцы платят пошлины раз в неделю.'}
 ]
 const applicants=[1,12,16,17,22]
+const guardOrders=[
+ {name:'Без снаряжения',gain:1,limit:80},
+ {name:'Сигнальные рожки',gain:1,limit:90},
+ {name:'Рожки и щиты',gain:2,limit:90}
+]
+function guardReady(v){
+ const post=v.service?.[1]
+ return !!(post&&post.ready<=v.days&&v.finance?.forge)
+}
+function guardBlock(v,choice){
+ if(!guardReady(v)||v.guardOrder||!Number.isInteger(choice)||!guardOrders[choice])return 'Прошение недоступно'
+ if(!choice)return ''
+ if(patient(v,10))return 'Гаррик на больничном'
+ if(v.finance.forge!==1)return 'Кузница на паузе'
+ if(v.finance.tools<choice)return 'Не хватает инструментов · '+(choice-v.finance.tools)
+ if(v.cash<choice*4)return 'Не хватает монет · '+(choice*4-v.cash)
+ return ''
+}
+function supplyGuard(v,choice){
+ if(guardBlock(v,choice))return false
+ v.guardOrder={choice,day:v.days}
+ if(choice){
+  v.finance.tools-=choice
+  v.cash-=choice*4
+  give(v,10,choice*4)
+ }
+ record(v,choice?guardOrders[choice].name+' · Гаррику −'+choice*4+' мон. · инструменты −'+choice:'Снабжение стражи · отказано')
+ return true
+}
+function patrolEffect(v){
+ const {gain,limit}=guardOrders[v.guardOrder?.choice??0]
+ return Math.max(0,Math.min(gain,limit-v.trust))
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{guardReady,guardBlock,supplyGuard,patrolEffect})
 function validService(v){
+ if(v.guardOrder!==undefined){
+  const g=v.guardOrder
+  if(!g||!guardReady(v)||![0,1,2].includes(g.choice)||!naturalNumber(g.day)||g.day<v.service[1].ready||g.day>v.days)return false
+ }
  if(v.service===undefined)return true
  const a=v.service
  return Array.isArray(a)&&a.length===services.length&&a.every((p,i)=>p===null||
@@ -905,7 +943,10 @@ function serviceDay(v){
   record(v,s.role+' · '+villagers[p.id][0]+' −'+pay)
   if(!patient(v,p.id)){
    p.weeks++
-   if(i===1&&v.trust<80){v.trust++;record(v,'Патруль · доверие +1')}
+   if(i===1){
+    const gain=patrolEffect(v)
+    if(gain){v.trust+=gain;record(v,'Патруль · доверие +'+gain)}
+   }
    if(i===2&&v.bridge===1){
     const duty=12+3*v.people[p.id].skill
     v.cash+=duty;record(v,'Пошлины на тракте +'+duty)

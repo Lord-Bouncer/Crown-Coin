@@ -252,6 +252,7 @@ function shopsView(){
    screenBox.scrollTop=at
   },mode===1||!mode&&action?'pauseShop':'primary',card).disabled=!mode&&v.cash<p.cost
  })
+ guardLink(shopsView)
  button('Заказ короны',()=>commissionView(shopsView))
  footer()
 }
