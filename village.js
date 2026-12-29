@@ -347,6 +347,8 @@ function validFinance(v){
  if(!f||!validTradeRules(f)||!validProductionRules(f)||![1,2,3].includes(f.tax)||typeof f.auto!=='boolean'||
   ![0,1,2].includes(f.oven)||![0,1,2].includes(f.forge)||![f.misses,f.relief,f.again,f.tools].every(naturalNumber)||
   !(f.contract===-1||naturalNumber(f.contract)&&f.contract<=Math.floor(v.days/14))||f.relief>3)return false
+ if(f.orders!==undefined&&(!naturalNumber(f.orders)||f.orders>f.contract+1||!!f.orders!==(f.contract>=0)))return false
+ if(f.charter!==undefined&&(!naturalNumber(f.charter)||f.charter>v.days||f.charter<14||orderCount(v)<2||trailStage(v)!==3||v.trail.tribute.day>f.charter))return false
  const l=f.loan,c=f.caravan,d=f.delivery
  if(d?.mine!==undefined&&(d.id!==-1||![10,13,16].includes(d.mine)))return false
  if(f.departure!==undefined&&(!Number.isFinite(f.departure)||f.departure<0||f.departure>=1||!c&&!v.order))return false
@@ -509,12 +511,30 @@ function toggleShop(v,id){
  f[p.key]=f[p.key]===1?2:1
  return true
 }
+function orderCount(v){
+ const f=v.finance
+ return f.orders??Number(f.contract>=0)
+}
+function charterReady(v){
+ return v.finance.charter===undefined&&orderCount(v)>=2&&trailStage(v)===3&&v.trust>=70
+}
+function claimCharter(v){
+ if(!charterReady(v))return false
+ v.finance.charter=v.days
+ record(v,'Получена грамота поставщика короны · +10% за заказы')
+ return true
+}
+function commissionPay(v,c){
+ return c.pay+(v.finance.charter===undefined?0:Math.round(c.pay/10))
+}
 function fulfill(v,period){
  const f=v.finance,c=commissions[period%3]
  if(period!==Math.floor(v.days/14)||f.contract===period||available(v,c.key)<c.qty)return false
  changeGoods(v,c.key,-c.qty)
- f.contract=period;v.cash+=c.pay;v.trust=Math.min(100,v.trust+2)
- record(v,c.name+' · заказ +'+c.pay+', доверие +2')
+ const pay=commissionPay(v,c),gain=Math.min(2,100-v.trust)
+ f.orders=orderCount(v)+1
+ f.contract=period;v.cash+=pay;v.trust+=gain
+ record(v,c.name+' · заказ +'+pay+', доверие +'+gain)
  return true
 }
 function aid(v){
@@ -528,7 +548,7 @@ function projection(v,reserve){
  for(let i=0;i<7;i++)nextDay(copy,reserve)
  return {cash:copy.cash,miss:copy.missed>v.missed||copy.finance.misses>before,food:copy.food}
 }
-if(typeof module!=='undefined')Object.assign(module.exports,{initFinance,borrow,payDebt,priceAt,dispatch,autoTrade,toggleShop,fulfill,aid,projection,weeklyCosts})
+if(typeof module!=='undefined')Object.assign(module.exports,{orderCount,charterReady,claimCharter,commissionPay,commissions,initFinance,borrow,payDebt,priceAt,dispatch,autoTrade,toggleShop,fulfill,aid,projection,weeklyCosts})
 
 if(typeof module!=='undefined')Object.assign(module.exports,{initWork,payroll,weekOutput,duty,fieldYield,production,setRate,workers,crew})
 

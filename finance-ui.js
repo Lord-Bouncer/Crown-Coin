@@ -192,12 +192,37 @@ function commissionView(back=marketView){
  if(v.finance.contract===period)lineText('Заказ выполнен. Дождись следующего указа.','good')
  else{
   gauge(goods[c.key][0],Math.min(n,c.qty),c.qty)
-  tiles(['Награда','+'+c.pay,'purse'],['Доверие','+2','people'])
+  tiles(['Награда','+'+commissionPay(v,c),'purse'],['Доверие','+'+Math.min(2,100-v.trust),'people'])
+  if(v.finance.charter!==undefined)lineText('Надбавка по грамоте включена · +'+(commissionPay(v,c)-c.pay)+' мон.','good')
   lineText('Покупатель заберёт заказ сам. В амбаре '+n+' шт.','hint')
   if(n>=c.qty)compareDecision(c.name,copy=>fulfill(copy,period),()=>commissionView(back))
   button('Передать '+c.qty+' шт.',()=>commitDeal(()=>fulfill(v,period),marketView),'seal').disabled=n<c.qty
  }
+ charterLink(()=>commissionView(back))
  button('На рынок',marketView)
+ footer()
+}
+function charterLink(back){
+ const v=town(),status=v.finance.charter!==undefined?'Получена · +10% за заказы':charterReady(v)?'Можно получить у короля':'Выполнено заказов · '+orderCount(v)
+ actionRow(0,'Грамота поставщика',status,()=>charterView(back))
+}
+function charterView(back){
+ const v=town(),day=v.finance.charter,stage=trailStage(v)
+ boxMenu('Грамота поставщика','Король Эдрик',0,back)
+ $('article').refresh=()=>charterView(back)
+ if(day!==undefined){
+  lineText('Поставщик короны · день '+(day+1),'good')
+  lineText('Заказов выполнено · '+orderCount(v))
+ }else{
+  gauge('Заказы короны',Math.min(2,orderCount(v)),2)
+  gauge('Доверие',v.trust)
+  lineText('Для грамоты нужно доверие от 70.','hint')
+  lineText(stage===3?'Дело о дани закрыто':stage<0?'Восстанови мост и заверши первую доставку.':stage===0?'Реши дело о дозоре в прошениях.':stage===1?'Дождись сборщика дани.':'Реши дело о дани в прошениях.',stage===3?'good':'hint')
+ }
+ lineText('Грамота навсегда повышает оплату заказов короны на 10% с округлением до монеты.')
+ for(const c of commissions)lineText(c.name+' · '+c.pay+' → '+(c.pay+Math.round(c.pay/10))+' мон.','line')
+ if(day===undefined)button('Получить грамоту',()=>commitDeal(()=>claimCharter(v),()=>charterView(back)),'seal').disabled=!charterReady(v)
+ button('К заказу короны',()=>commissionView(back))
  footer()
 }
 function workshopState(v,id){

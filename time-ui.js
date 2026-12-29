@@ -100,6 +100,7 @@ $('#calendar').onclick=timeMenu
 function kingMenu(){
  const t=current.clock,c=t.crown,[title,cost,desc]=policies[c.policy]
  view('Король Эдрик','<small>Осторожный правитель</small><p>Ставит безопасность границ и торговых дорог выше новых завоеваний.</p><div class="line">Казна столицы · '+c.balance+' мон.</div><p>'+title+' · '+cost+' мон.<br>'+desc+'</p><p>Раз в месяц король распределяет доходы. При нехватке средств он откладывает проекты.</p><div class="line">Получено от столицы · '+t.paid+' мон.</div><p>Корона платит старосте из своей казны до получения титула и независимости. Задолженность короны — '+c.arrears+' мон.</p>')
+ if(current.town?.finance)charterLink(kingMenu)
  button('К календарю',timeMenu)
 }
 function familyMenu(){
