@@ -192,14 +192,37 @@ function commissionView(back=marketView){
  if(v.finance.contract===period)lineText('Заказ выполнен. Дождись следующего указа.','good')
  else{
   gauge(goods[c.key][0],Math.min(n,c.qty),c.qty)
-  tiles(['Награда','+'+commissionPay(v,c),'purse'],['Доверие','+'+Math.min(2,100-v.trust),'people'])
+  tiles(['Награда','+'+commissionPay(v,c),'purse'],['Доверие',v.trust===100?'Макс.':'+'+Math.min(2,100-v.trust),'people'])
   if(v.finance.charter!==undefined)lineText('Надбавка по грамоте включена · +'+(commissionPay(v,c)-c.pay)+' мон.','good')
   lineText('Покупатель заберёт заказ сам. В амбаре '+n+' шт.','hint')
   if(n>=c.qty)compareDecision(c.name,copy=>fulfill(copy,period),()=>commissionView(back))
+  if(n<c.qty)actionRow(goods[c.key][1],'Не хватает · '+(c.qty-n)+' шт.','Где взять и сколько будет через неделю',()=>stockView(c.key,()=>commissionView(back)))
   button('Передать '+c.qty+' шт.',()=>commitDeal(()=>fulfill(v,period),marketView),'seal').disabled=n<c.qty
  }
+ const next=commissions[(period+1)%commissions.length]
+ actionRow(goods[next.key][1],'Расписание заказов','Через '+(14-v.days%14)+' дн. · '+goods[next.key][0]+' × '+next.qty,()=>orderSchedule(back))
  charterLink(()=>commissionView(back))
  button('На рынок',marketView)
+ footer()
+}
+function orderSchedule(back){
+ const v=town(),period=Math.floor(v.days/14),again=()=>orderSchedule(back)
+ boxMenu('Заказы короны','Каждые 14 дней',0,()=>commissionView(back))
+ $('article').refresh=again
+ function date(day){
+  const d=dateParts({elapsed:(daysDone(current.clock)+day-v.days)*DAY})
+  return d.day+'.'+String(d.month).padStart(2,'0')+' · год '+d.year
+ }
+ for(let i=0;i<commissions.length;i++){
+  const p=period+i,c=commissions[p%commissions.length],done=v.finance.contract===p
+  const [label,art]=goods[c.key],need=c.qty-available(v,c.key)
+  lineText(i?'С '+date(p*14):'Сейчас · по '+date(p*14+13),'band')
+  lineText(c.name+' · '+commissionPay(v,c)+' мон.','hint')
+  const state=done?'Выполнено':need>0?'Не хватает сейчас · '+need:'Запаса хватает'
+  actionRow(art,label+' × '+c.qty,state,()=>i?stockView(c.key,again):commissionView(back))
+ }
+ lineText('Нажми на будущий заказ, чтобы проверить запасы в амбаре. Товары не резервируются.','hint')
+ button('К текущему заказу',()=>commissionView(back),'primary')
  footer()
 }
 function charterLink(back){
