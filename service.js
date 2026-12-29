@@ -58,6 +58,7 @@ function civilView(i){
  $('article').refresh=again
  lineText(i===1?patrolInfo(v):s.info,'hint')
  if(i===1)guardLink(again)
+ if(i===2)tollLink(again)
  if(!p){
   tiles(['Казна',v.cash+' / '+s.cost,'chest'],['Доски',v.boards+' / '+s.boards,'boards'])
   lineText('Строительство · 3 дня','band')
@@ -84,7 +85,7 @@ function civilView(i){
  const id=p.id
  lineText(s.role+' · '+villagers[id][0],'band')
  tiles(['Оклад',salary(v,id),'purse'],['Выплата',p.due<=v.days?'Долг':(p.due-v.days)+' дн.','chest'])
- if(i===2)lineText(v.bridge===1?'Пошлины · +'+(12+3*v.people[id].skill)+' мон./нед.':'До ремонта моста пошлин нет.',v.bridge===1?'good':'warn')
+ if(i===2)lineText(v.bridge===1?tollText(v,id):'До ремонта моста пошлин нет.',v.bridge===1?'good':'warn')
  if(i===0)schoolList()
  if(p.due<=v.days){
   lineText('Работа остановлена. Повтор выплаты завтра.','warn')
@@ -99,7 +100,7 @@ function offer(i,id){
  $('.mast .stamp').replaceWith(face(id))
  gauge('Навык',v.people[id].skill,5);gauge('Репутация',v.people[id].rank)
  tiles(['Казна',v.cash,'chest'],['Оклад за 7 дней',pay,'purse'])
- if(i===2)lineText('С открытым мостом · +'+(12+3*v.people[id].skill)+' мон. пошлин в неделю.','good')
+ if(i===2)lineText(tollText(v,id),'good')
  lineText('Первый расчёт через 7 дней. Если в день выплаты сотрудник болен, неделя оплачивается без результата.','hint')
  button('Нанять за '+pay+' мон./нед.',()=>commitDeal(()=>recruit(v,i,id),back),'primary')
 }

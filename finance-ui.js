@@ -100,6 +100,7 @@ function marketView(east=false,back=office){
  button('Каменный Лог',()=>marketView(true,back),east?'primary':'',tabs)
  lineText(east?(v.bridge===1?'Мост открыт':'Мост закрыт · нужен ремонт'):'Западный тракт · открыт',east&&v.bridge!==1?'warn':'band')
  if(east&&v.bridge===1)mineLink(()=>marketView(true,back))
+ if(east)tollLink(()=>marketView(true,back))
  routes.forEach((r,id)=>{
   if(!!r.east!==east)return
   const [name,art]=goods[r.key],price=priceAt(v.days,id)

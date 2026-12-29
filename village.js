@@ -885,7 +885,39 @@ function patrolEffect(v){
  return Math.max(0,Math.min(gain,limit-v.trust))
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{guardReady,guardBlock,supplyGuard,patrolEffect})
+// Three completed collections. A sick or unpaid collector cannot accept a delivery.
+const tollDeals=[
+ {label:'Сохранить пошлину',discount:0,grain:0},
+ {label:'Малая скидка',discount:3,grain:2},
+ {label:'Большая скидка',discount:6,grain:4}
+]
+function tollReady(v){
+ const post=v.service?.[2]
+ return !!(v.bridge===1&&post&&post.ready<=v.days)
+}
+function tollRate(v,id,choice=v.toll?.left?v.toll.choice:0){
+ const plan=tollDeals[choice]
+ return {coins:12+3*v.people[id].skill-plan.discount,grain:plan.grain}
+}
+function signToll(v,choice){
+ if(!tollReady(v)||v.toll||![0,1,2].includes(choice))return false
+ v.toll={choice,day:v.days,left:choice?3:0}
+ record(v,'Пошлины · '+tollDeals[choice].label+(choice?' на три сбора':''))
+ return true
+}
+function collectToll(v,id){
+ const {coins,grain}=tollRate(v,id)
+ v.cash+=coins;v.grain+=grain
+ record(v,'Пошлины на тракте +'+coins+(grain?' · зерно +'+grain:''))
+ if(grain&&--v.toll.left===0)record(v,'Договор с купцами завершён · со следующего сбора полная пошлина')
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{signToll,tollReady,tollRate})
 function validService(v){
+ if(v.toll!==undefined){
+  const t=v.toll
+  if(!t||!tollReady(v)||![0,1,2].includes(t.choice)||!naturalNumber(t.day)||t.day<v.service[2].ready||t.day>v.days||
+     !naturalNumber(t.left)||t.left>(t.choice?3:0))return false
+ }
  if(v.guardOrder!==undefined){
   const g=v.guardOrder
   if(!g||!guardReady(v)||![0,1,2].includes(g.choice)||!naturalNumber(g.day)||g.day<v.service[1].ready||g.day>v.days)return false
@@ -947,10 +979,7 @@ function serviceDay(v){
     const gain=patrolEffect(v)
     if(gain){v.trust+=gain;record(v,'Патруль · доверие +'+gain)}
    }
-   if(i===2&&v.bridge===1){
-    const duty=12+3*v.people[p.id].skill
-    v.cash+=duty;record(v,'Пошлины на тракте +'+duty)
-   }
+   if(i===2&&v.bridge===1)collectToll(v,p.id)
   }else record(v,s.name+' · оплаченный больничный')
   if(p.leave){p.id=-1;p.due=0;p.leave=false}
   else p.due=v.days+7

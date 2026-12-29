@@ -83,7 +83,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.46</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.47</small><h2>Crown &amp; Coin</h2>','cover')
  storageWarning()
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
@@ -107,7 +107,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.46</small><p>Справочник старосты</p>','guide')
+ view('Crown &amp; Coin','<small>Версия 0.0.47</small><p>Справочник старосты</p>','guide')
  guideList()
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
@@ -149,7 +149,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.46.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.47.');file.value=''}
  }
  $('article').insertBefore(button('Загрузить из файла',()=>file.click()),($('.storageWarning')||$('article p')).nextSibling)
  button('Назад',mainMenu,'plain')
@@ -384,6 +384,7 @@ function petitions(){
  if(current.home>=0){
   trailCases(list)
   guardCase(list)
+  tollCase(list)
   growthCases(list)
   for(const j of applicantsForHousing(town())){
    if(town().district?.queue.includes(j)||j===households(town())||!town().district?.sites.some(a=>canHouse(town(),a,j)))continue
@@ -429,6 +430,7 @@ function inbox(){
   syncArchive()
   for(const p of archive){
    const el=button(p.title,()=>{
+    if(p.toll)return tollView(inbox)
     if(p.guard)return guardView(inbox)
     if(p.story)return trailOutcome(p.chapter)
     view('','<div class="paper"><small>Архив решений</small><h2></h2><p></p></div>','court')
