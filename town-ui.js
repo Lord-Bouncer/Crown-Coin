@@ -367,6 +367,8 @@ function resident(i,back=()=>roster()){
  if(post>=0)button(services[post].name+' · '+salary(v,i)+' мон./нед.',()=>civilView(post))
  else if(v.district?.master===i)button('Артель · '+salary(v,i)+' мон./нед.',()=>siteDetails(siteOf(v,5)))
  else lineText(workers(v).includes(i)?'Ближайшая выплата · '+payroll(v).pay[crew.indexOf(i)]+' мон. Семье достанется '+Math.round(payroll(v).pay[crew.indexOf(i)]*.7)+' мон.':([11,3].includes(i)&&v.wage<20?'Не принимает ставку ниже 20.':'Вне штата общины.'),'hint')
+ const cases=petitions().filter(item=>caseOwner(item)===i)
+ if(cases.length)button('Обращения · '+cases.length,()=>caseList(i,()=>resident(i,back)))
  button('Семья и бюджет',()=>roster(f))
  button('Показать дом',()=>{
   const [x,y]=residentHome(i);leaveTown();X=x;Y=y-28;z=1.6;draw()

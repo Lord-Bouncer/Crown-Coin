@@ -152,12 +152,12 @@ function trailView(i,choice=null){
  else button('Открыть амбар',warehouse)
  button('Другие варианты',back,'plain')
 }
-function trailOutcome(i){
+function trailOutcome(i,back=inbox){
  const v=town(),saved=i?v.trail?.tribute:v.trail?.watch
  if(!saved)return inbox()
  const a=trailChoices[i][saved.choice]
- boxMenu(trailTitles[i],'Решено · день '+(saved.day+1),i?'chest':'bridge',inbox)
- $('article').refresh=()=>trailOutcome(i)
+ boxMenu(trailTitles[i],'Решено · день '+(saved.day+1),i?'chest':'bridge',back)
+ $('article').refresh=()=>trailOutcome(i,back)
  trailPicture(i)
  lineText(a.title,'band')
  lineText(a.result,'trailText')

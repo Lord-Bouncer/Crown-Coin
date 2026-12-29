@@ -83,7 +83,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.47</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.48</small><h2>Crown &amp; Coin</h2>','cover')
  storageWarning()
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
@@ -107,7 +107,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.47</small><p>Справочник старосты</p>','guide')
+ view('Crown &amp; Coin','<small>Версия 0.0.48</small><p>Справочник старосты</p>','guide')
  guideList()
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
@@ -149,7 +149,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.47.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.48.');file.value=''}
  }
  $('article').insertBefore(button('Загрузить из файла',()=>file.click()),($('.storageWarning')||$('article p')).nextSibling)
  button('Назад',mainMenu,'plain')
@@ -405,48 +405,88 @@ function refreshInbox(){
 }
 let archiveOpen=false
 try{archiveOpen=localStorage.getItem('ford.archiveOpen')==='1'}catch{}
-function inbox(){
- const list=petitions(),pending=list.filter(p=>p.pending),archive=list.filter(p=>!p.pending)
- boxMenu('Прошения','На приёме · '+pending.length,0)
- for(const p of pending){
-  const b=button(p.title,p.open,'caseFile')
-  b.prepend(p.story&&p.chapter?stamp('chest'):face(p.id))
- }
- if(!pending.length)lineText(owned<0?'Построй дом, чтобы начать приём.':'Все прошения рассмотрены.','hint')
- if(archive.length){
+function caseOwner(p){
+ // The baron's collector uses the merchant slot but isn't a resident.
+ return p.story&&p.chapter?-1:p.id
+}
+function caseDetails(p,back){
+ if(p.toll)return tollView(back)
+ if(p.guard)return guardView(back)
+ if(p.story)return trailOutcome(p.chapter,back)
+ boxMenu('Архив решений','Прошение рассмотрено',0,back)
+ $('.mast .stamp').replaceWith(face(p.id))
+ lineText(p.title,'band')
+ lineText(p.result,'hint')
+ if(p.id<population(town()))button('Личное дело · '+villagers[p.id][0],()=>resident(p.id,()=>caseDetails(p,back)))
+ button('К прошениям',back,'primary')
+}
+function inbox(){caseList(-1,office)}
+function caseList(person,back,query=''){
+ const personal=person>=0
+ boxMenu(personal?'Обращения':'Прошения',personal?villagers[person][0]:'Приём жителей',0,back)
+ if(personal)$('.mast .stamp').replaceWith(face(person))
+ const input=document.createElement('input')
+ input.type='search';input.placeholder='Имя, семья или дело';input.value=query
+ input.setAttribute('aria-label','Поиск по прошениям')
+ $('article').append(input)
+ const result=lineText('','caseResults')
+ const normalize=s=>s.toLowerCase().replaceAll('ё','е')
+ const again=()=>caseList(person,back,input.value)
+ let expanded=personal||archiveOpen||!!query.trim()
+ function render(){
+  const terms=normalize(input.value).trim().split(/\s+/)
+  const search=!!terms[0]
+  const cases=petitions().filter(p=>{
+   const id=caseOwner(p)
+   if(personal&&id!==person)return false
+   const owner=id<0?'Сборщик барона':villagers[id][0]+' '+families[villagers[id][1]]
+   const text=normalize([owner,p.title,p.pending?'':p.result].join(' '))
+   return terms.every(t=>text.includes(t))
+  })
+  const pending=cases.filter(p=>p.pending),archive=cases.filter(p=>!p.pending)
+  result.replaceChildren()
+  $('.mast small').textContent=(personal?villagers[person][0]+' · ':'')+(search?'Найдено · '+cases.length:'На приёме · '+pending.length)
+  if(search&&!cases.length){
+   lineText('Совпадений нет. Попробуй часть имени или слова.','hint',result)
+   button('Очистить поиск',()=>{input.value='';filter();input.focus()},'plain',result)
+   return
+  }
+  for(const p of pending){
+   const b=button(p.title,p.open,'caseFile',result)
+   b.prepend(caseOwner(p)<0?stamp('chest'):face(p.id))
+  }
+  if(!pending.length&&!search)lineText(owned<0?'Построй дом, чтобы начать приём.':'Все прошения рассмотрены.','hint',result)
+  if(!archive.length)return
   const toggle=button('Архив решений · '+archive.length,()=>{
-   archiveOpen=!archiveOpen
-   syncArchive()
-   try{localStorage.setItem('ford.archiveOpen',archiveOpen?'1':'0')}catch{}
-   if(!archiveOpen)toggle.scrollIntoView({block:'nearest'})
-  },'archiveToggle')
-  const entries=lineText('','decisions')
+   expanded=!expanded
+   sync()
+   if(!search&&!personal){
+    archiveOpen=expanded
+    try{localStorage.setItem('ford.archiveOpen',expanded?'1':'0')}catch{}
+   }
+   if(!expanded)toggle.scrollIntoView({block:'nearest'})
+  },'archiveToggle',result)
+  const entries=lineText('','decisions',result)
   entries.id='decisions'
   toggle.setAttribute('aria-controls',entries.id)
-  function syncArchive(){
-   entries.hidden=!archiveOpen
-   toggle.setAttribute('aria-expanded',String(archiveOpen))
+  function sync(){
+   entries.hidden=!expanded
+   toggle.setAttribute('aria-expanded',String(expanded))
   }
-  syncArchive()
+  sync()
   for(const p of archive){
-   const el=button(p.title,()=>{
-    if(p.toll)return tollView(inbox)
-    if(p.guard)return guardView(inbox)
-    if(p.story)return trailOutcome(p.chapter)
-    view('','<div class="paper"><small>Архив решений</small><h2></h2><p></p></div>','court')
-    if(p.id===0){
-     const img=new Image()
-     img.src='marta.png?v=002b';img.alt='Эйлин'
-     $('article').prepend(img)
-    }else $('article').prepend(visitor(p.id))
-    $('.paper h2').textContent=p.title
-    $('.paper p').textContent=p.result
-    button('К прошениям',inbox,'primary',$('.paper'))
-   },'caseFile closed',entries)
-   el.prepend(p.story&&p.chapter?stamp('chest'):face(p.id))
+   const el=button(p.title,()=>caseDetails(p,again),'caseFile closed',entries)
+   el.prepend(caseOwner(p)<0?stamp('chest'):face(p.id))
    lineText(p.result,'outcome',el)
   }
  }
+ function filter(){
+  expanded=personal||archiveOpen||!!input.value.trim()
+  render()
+ }
+ input.oninput=filter
+ $('article').refresh=render
+ render()
  button('К деревне',leaveTown,'plain')
 }
 $('#requests').onclick=inbox
