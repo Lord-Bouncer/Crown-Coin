@@ -81,9 +81,11 @@ function button(label,fn,style='',parent=$('article')){
  const b=document.createElement('button');b.textContent=label;b.className=style
  b.onclick=fn;parent.append(b);return b
 }
+let returnToQueue=null
 function mainMenu(){
+ returnToQueue=null
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.58</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.59</small><h2>Crown &amp; Coin</h2>','cover')
  storageWarning()
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
@@ -107,7 +109,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.58</small><p>Справочник старосты</p>','guide')
+ view('Crown &amp; Coin','<small>Версия 0.0.59</small><p>Справочник старосты</p>','guide')
  const returnMenu=button('‹',mainMenu,'guideBack')
  returnMenu.setAttribute('aria-label','Назад в меню')
  guideList()
@@ -151,7 +153,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.58.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.59.');file.value=''}
  }
  $('article').insertBefore(button('Загрузить из файла',()=>file.click()),($('.storageWarning')||$('article p')).nextSibling)
  button('Назад',mainMenu,'plain')
@@ -422,8 +424,14 @@ function caseDetails(p,back){
  if(p.id<population(town()))button('Личное дело · '+villagers[p.id][0],()=>resident(p.id,()=>caseDetails(p,back)))
  button('К прошениям',back,'primary')
 }
-function inbox(){caseList(-1,office)}
-function caseList(person,back,query=''){
+function inbox(){
+ const resume=returnToQueue
+ returnToQueue=null
+ if(resume)return resume()
+ caseList(-1,office)
+}
+function caseList(person,back,query='',saved=null){
+ returnToQueue=null
  const personal=person>=0
  boxMenu(personal?'Обращения':'Прошения',personal?villagers[person][0]:'Приём жителей',0,back)
  if(personal)$('.mast .stamp').replaceWith(face(person))
@@ -436,8 +444,12 @@ function caseList(person,back,query=''){
  $('article').append(input)
  const result=lineText('','caseResults')
  const normalize=s=>s.toLowerCase().replaceAll('ё','е')
- const again=()=>caseList(person,back,input.value)
- let expanded=personal||archiveOpen||!!query.trim()
+ function remember(b){
+  const pos={top:screenBox.scrollTop,offset:b.getBoundingClientRect().top,key:b.dataset.case,expanded}
+  const query=input.value
+  return ()=>caseList(person,back,query,pos)
+ }
+ let expanded=saved?.expanded??(personal||archiveOpen||!!query.trim())
  function render(){
   const terms=normalize(input.value).trim().split(/\s+/)
   const search=!!terms[0]
@@ -458,7 +470,11 @@ function caseList(person,back,query=''){
    return
   }
   for(const p of pending){
-   const b=button(p.title,p.open,'caseFile',result)
+   const b=button(p.title,()=>{
+    returnToQueue=remember(b)
+    p.open()
+   },'caseFile',result)
+   b.dataset.case=p.id+'-'+p.title
    b.prepend(caseOwner(p)<0?stamp('chest'):face(p.id))
   }
   if(!pending.length&&!search)lineText(owned<0?'Построй дом, чтобы начать приём.':'Все прошения рассмотрены.','hint',result)
@@ -481,7 +497,8 @@ function caseList(person,back,query=''){
   }
   sync()
   for(const p of archive){
-   const el=button(p.title,()=>caseDetails(p,again),'caseFile closed',entries)
+   const el=button(p.title,()=>caseDetails(p,remember(el)),'caseFile closed',entries)
+   el.dataset.case=p.id+'-'+p.title
    el.prepend(caseOwner(p)<0?stamp('chest'):face(p.id))
    lineText(p.result,'outcome',el)
   }
@@ -494,5 +511,11 @@ function caseList(person,back,query=''){
  $('article').refresh=render
  render()
  button('К деревне',leaveTown,'plain')
+ if(saved){
+  screenBox.scrollTop=saved.top
+  const anchor=Array.from(result.querySelectorAll('.caseFile')).find(b=>b.dataset.case===saved.key)
+  if(anchor?.getClientRects().length)screenBox.scrollTop+=anchor.getBoundingClientRect().top-saved.offset
+ }
 }
-$('#requests').onclick=inbox
+$('#requests').onclick=()=>caseList(-1,office)
+$('#dock').addEventListener('click',()=>{returnToQueue=null},true)

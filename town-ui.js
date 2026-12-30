@@ -1,5 +1,5 @@
 function town(){return current.town}
-function leaveTown(){screenBox.hidden=true;panel()}
+function leaveTown(){returnToQueue=null;screenBox.hidden=true;panel()}
 function lineText(str,kind='line',parent=$('article')){
  const el=document.createElement('div');el.className=kind;el.textContent=str;parent.append(el);return el
 }

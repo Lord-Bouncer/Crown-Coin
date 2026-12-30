@@ -92,6 +92,7 @@ function counsel(){
 }
 const snoozed=new WeakMap()
 function office(){
+ returnToQueue=null
  if(owned<0){leaveTown();center();return}
  boxMenu('Канцелярия',saveName(current),0,null)
  const page=$('article')
