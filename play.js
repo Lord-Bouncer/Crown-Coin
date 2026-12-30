@@ -83,7 +83,7 @@ function button(label,fn,style='',parent=$('article')){
 }
 function mainMenu(){
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.56</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.57</small><h2>Crown &amp; Coin</h2>','cover')
  storageWarning()
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
@@ -107,7 +107,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.56</small><p>Справочник старосты</p>','guide')
+ view('Crown &amp; Coin','<small>Версия 0.0.57</small><p>Справочник старосты</p>','guide')
  guideList()
  button('Посмотреть сцену с Эйлин',()=>{
   view('', '<img src="marta.png?v=002b" width="1536" height="1024" alt="Эйлин в хижине старосты"><div class="paper"><h2>Первый приём</h2><p>Эйлин просит землю у старого колодца.</p></div>','court')
@@ -149,7 +149,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.56.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.57.');file.value=''}
  }
  $('article').insertBefore(button('Загрузить из файла',()=>file.click()),($('.storageWarning')||$('article p')).nextSibling)
  button('Назад',mainMenu,'plain')
@@ -425,6 +425,9 @@ function caseList(person,back,query=''){
  const personal=person>=0
  boxMenu(personal?'Обращения':'Прошения',personal?villagers[person][0]:'Приём жителей',0,back)
  if(personal)$('.mast .stamp').replaceWith(face(person))
+ const hall=document.createElement('canvas')
+ if(!personal){hall.className='receptionHall';hall.setAttribute('role','img');$('article').append(hall)}
+ if(!personal)$('article').updateHall=()=>{if(!hall.hidden)receptionHall(hall)}
  const input=document.createElement('input')
  input.type='search';input.placeholder='Имя, семья или дело';input.value=query
  input.setAttribute('aria-label','Поиск по прошениям')
@@ -436,6 +439,7 @@ function caseList(person,back,query=''){
  function render(){
   const terms=normalize(input.value).trim().split(/\s+/)
   const search=!!terms[0]
+  if(!personal){hall.hidden=search;if(!search)receptionHall(hall)}
   const cases=petitions().filter(p=>{
    const id=caseOwner(p)
    if(personal&&id!==person)return false
@@ -445,7 +449,7 @@ function caseList(person,back,query=''){
   })
   const pending=cases.filter(p=>p.pending),archive=cases.filter(p=>!p.pending)
   result.replaceChildren()
-  $('.mast small').textContent=(personal?villagers[person][0]+' · ':'')+(search?'Найдено · '+cases.length:'На приёме · '+pending.length)
+  $('.mast small').textContent=(personal?villagers[person][0]+' · ':'')+(search?'Найдено · '+cases.length:(personal?'На приёме':hall.dataset.room+' · в очереди')+' · '+pending.length)
   if(search&&!cases.length){
    lineText('Совпадений нет. Попробуй часть имени или слова.','hint',result)
    button('Очистить поиск',()=>{input.value='';filter();input.focus()},'plain',result)

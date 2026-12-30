@@ -274,3 +274,7 @@ main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;c
  .armsScene .armsIcon{width:42px;height:42px}
  .armsGrid button{flex-direction:row}
 }
+.receptionHall{display:block;width:calc(100% + 24px);margin:-10px -12px 9px;image-rendering:pixelated;border-bottom:3px double #b97b36}
+@media(max-width:350px){.receptionHall{width:calc(100% + 18px);margin-inline:-9px}}
+.receptionHall[hidden]{display:none}
+@media(max-height:440px){.receptionHall{display:none}}
