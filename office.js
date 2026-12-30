@@ -58,7 +58,7 @@ function nextWeek(detailed=false,decision=null){
   cash=n
  }})
  for(let i=1;i<=7;i++){
-  const start=cash,received=income,spent=cost,misses=v.missed+v.finance.misses
+  const start=cash,received=income,spent=cost,lateBefore=v.finance.misses,misses=v.missed+lateBefore
   const builds=detailed?activeWorks(v).filter(job=>job.due===v.days+1).map(job=>
    job.name+(job.type==='site'?' · '+address({id:job.id}):'')):[]
   if(detailed)v.events=[] // Only collect the simulated day’s journal entries.
@@ -68,7 +68,7 @@ function nextWeek(detailed=false,decision=null){
   if(detailed)days.push({
    date:dateParts(clock),day:v.days+1,start,cash,income:income-received,cost:cost-spent,
    grain:v.grain,logs:v.logs,ore:v.ore,tools:v.finance.tools,food:v.food,boards:v.boards,unfed:v.unfed,miss:v.missed+v.finance.misses>misses,
-   settlement:v.days%7===0,trust:v.trust,builds,events:v.events.map(e=>e.replace(/^День [0-9]+ · /,'')).reverse()
+   settlement:v.days%7===0,loanMiss:v.finance.misses>lateBefore,trust:v.trust,builds,events:v.events.map(e=>e.replace(/^День [0-9]+ · /,'')).reverse()
   })
  }
  return {initial,days,income,cost,cash,hunger,food:v.food,boards:v.boards,grain:v.grain,ore:v.ore,tools:v.finance.tools,logs:v.logs,trust:v.trust,loan:v.finance.loan?.left??0,miss:v.missed>missed||v.finance.misses>late}

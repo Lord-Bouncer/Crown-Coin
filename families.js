@@ -10,10 +10,10 @@ function familyLink(){
  const v=town(),poor=v.accounts.filter((_,j)=>needsHelp(v,j,current.marta===-1)).length
  actionRow(1,'Семейные бюджеты',poor?'Просят помощи · '+poor:'До расчёта · '+(7-v.days%7)+' дн.',budgets)
 }
-function budgets(){
+function budgets({returnTo=office}={}){
  const v=town()
- boxMenu('Семьи','До расчёта · '+(7-v.days%7)+' дн.',1)
- $('article').refresh=budgets
+ boxMenu('Семьи','До расчёта · '+(7-v.days%7)+' дн.',1,returnTo)
+ $('article').refresh=()=>budgets({returnTo})
  lineText('Общий кошелёк · итог прошлой недели','hint')
  families.slice(0,households(v)).forEach((name,j)=>{
   const l=v.accounts[j].last

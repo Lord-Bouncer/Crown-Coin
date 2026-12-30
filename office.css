@@ -296,3 +296,5 @@ main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;c
 #outlook b{display:block;color:#fff4d8;font-size:17px}
 #outlook canvas{width:35px;height:35px}
 #outlook[hidden],body:has(section:not([hidden])) #outlook{display:none}
+.priorities .band{color:#8f2f17;margin-top:3px}
+.book .priorities .work{border-left:4px solid #b45122;background:#ffe5bd;margin:6px 0}

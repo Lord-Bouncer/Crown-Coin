@@ -21,10 +21,10 @@ function healerRequest(){
  button('Отложить',inbox,'',row)
  if(!v.health.declined)button('Отказать',()=>careAction('decline'),'',row)
 }
-function healthView(){
+function healthView({returnTo=office}={}){
  const v=town(),h=v.health,free=h.level-occupied(h)
- boxMenu('Здоровье','Здоровы · '+(population(v)-h.patients.length)+' из '+population(v),h.level===2?'hospital':'clinic')
- $('article').refresh=healthView
+ boxMenu('Здоровье','Здоровы · '+(population(v)-h.patients.length)+' из '+population(v),h.level===2?'hospital':'clinic',returnTo)
+ $('article').refresh=()=>healthView({returnTo})
  if(owned<0){lineText('Сначала построй свой дом.','hint');footer();return}
  if(!h.level)actionRow('clinic','Открыть лечебницу','48 мон. · 6 досок',healerRequest)
  else{

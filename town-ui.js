@@ -97,11 +97,10 @@ function stats({returnTo=office}={}){
  boxMenu('Состояние',current.village+' · День '+(daysDone(current.clock)+1),0,returnTo)
  $('.mast .stamp').replaceWith(armsIcon(current.arms??0))
  $('article').refresh=again
+ const estimate=priorityRows(v,again)
  tiles(['Жители',population(v),'people'],['Дома',objects.filter(o=>o.t===1&&!o.building&&o.store===undefined&&o.parcel?.kind!==5).length,1],['Казна',v.cash,'chest'],['В штате',workers(v).length+(v.district?.master>=0?1:0)+(v.service?.filter(p=>p?.id>=0).length??0),3])
- const estimate=nextWeek()
- if(estimate.miss||v.cash<=30||v.finance.relief)actionRow('purse',estimate.miss?'Риск невыплаты':'Малая казна','Проверить бюджет',treasuryView)
  gauge('Доверие жителей',v.trust)
- actionRow('people','Доверие через неделю · '+estimate.trust+' / 100','Прогноз по дням и влияние сборов',()=>trustView(again))
+ actionRow('people','Доверие через неделю · '+estimate.trust+'%','Прогноз по дням и влияние сборов',()=>trustView(again))
  healthLink()
  growthLink()
  landLink()

@@ -32,10 +32,10 @@ function serviceStatus(v,i){
  if(p.id===-1)return 'Вакансия · '+s.role
  return villagers[p.id][0]+' · '+(p.due<=v.days?'Долг':patient(v,p.id)?'Больничный':salary(v,p.id)+' мон./нед.')
 }
-function civilList(){
+function civilList({returnTo=office}={}){
  const v=town()
- boxMenu('Госслужба','Казна · '+v.cash+' мон.',0)
- $('article').refresh=civilList
+ boxMenu('Госслужба','Казна · '+v.cash+' мон.',0,returnTo)
+ $('article').refresh=()=>civilList({returnTo})
  tiles(['Доски',v.boards,'boards'],['Оклады в неделю',serviceBill(v),'purse'])
  services.forEach((s,i)=>{
   const b=actionRow(1,s.name,serviceStatus(v,i),()=>civilView(i))
