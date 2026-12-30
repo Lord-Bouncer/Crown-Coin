@@ -42,6 +42,7 @@ function councilView(back,choice=null){
  const v=town(),f=v.freedom,again=()=>councilView(back),review=choice!==null
  if(!f)return
  boxMenu(review?'Новый указ':'Вольная земля',saveName(current),0,review?again:back)
+ $('.mast .stamp').replaceWith(armsIcon(current.arms??0))
  $('article').refresh=()=>councilView(back,choice)
  if(!review){
   lineText('Независимость · день '+(f.day+1)+' · '+(f.route?'прошение жителей':'выкуп земли'),'good')

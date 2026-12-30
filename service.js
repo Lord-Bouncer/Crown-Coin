@@ -190,6 +190,7 @@ function portfolio({returnTo=heroView}={}){
  $('article').append(rules)
  if(v.lastPersonal!==undefined)lineText('Последний платёж · '+v.lastPersonal+' мон.','good')
  founderLink(portfolio)
+ armsLink(portfolio)
  lineText('Личный бизнес · '+count+' из 3','band')
  for(const i of [2,0,1]){
   const p=enterprise(v,i)

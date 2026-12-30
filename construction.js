@@ -518,6 +518,7 @@ function founderView(back=portfolio,confirm=false){
  }
  lineText(founderStages[level]+' · кошелёк '+t.wallet+' мон.','band')
  residenceChoice(true,refresh)
+ armsLink(refresh)
  if(f?.ready){
   lineText('Строится · '+founderStages[level+1],'band')
   lineText('До завершения · '+(f.ready-v.days)+' дн.','hint')

@@ -263,3 +263,14 @@ main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;c
  .stockButton>div:last-child{grid-area:2/3}
  .stockButton .stockLabel{grid-area:1/1/2/4;font-size:min(15px,calc(var(--font) - 4px))}
 }
+.armsIcon{image-rendering:pixelated}
+.armsScene{display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(115deg,#093c34,#1e6555,#093c34);color:#fff3c9;border:3px double #f5be5d;border-radius:9px;padding:5px;font:bold 20px Georgia;text-shadow:1px 2px #14271f}
+.armsScene .armsIcon{width:84px;height:84px;flex-shrink:0}
+.armsGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.armsGrid button{display:flex;align-items:center;flex-direction:column;justify-content:center;margin:0;padding:4px 0 6px;font:bold 14px Georgia}
+.armsGrid .armsIcon{width:42px;height:42px}
+.armsGrid button[aria-pressed=true]{background:#126451;outline:2px solid #146655;outline-offset:0;border-color:#ffe07f;color:#fff4c4}
+@media(max-height:440px){
+ .armsScene .armsIcon{width:42px;height:42px}
+ .armsGrid button{flex-direction:row}
+}

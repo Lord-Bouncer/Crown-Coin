@@ -198,12 +198,7 @@ function residenceBanner(o){
  ctx.fillStyle='#e3a23f';ctx.fillRect(-1,-30,1,29)
  ctx.fillStyle='#4e301d';ctx.fillRect(-3,-34,6,6)
  ctx.fillStyle='#ffdc73';ctx.fillRect(-2,-33,4,4)
- ctx.fillStyle='#583314';ctx.fillRect(1,-28,14,18)
- ctx.fillStyle='#ffc65a';ctx.fillRect(1,-27,13,16)
- ctx.fillStyle='#0f5949';ctx.fillRect(2,-26,11,14)
- ctx.fillStyle='#ffdc73';ctx.fillRect(4,-20,7,3)
- for(const x of [4,7,10])ctx.fillRect(x,-23,1,4)
- ctx.fillRect(4,-16,7,1)
+ paintArms(ctx,current.arms??0,1,-28)
  ctx.restore()
 }
 function draw(){

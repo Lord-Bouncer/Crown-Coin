@@ -97,6 +97,7 @@ function paintRegion(canvas,open){
 function regionView(back=heroView){
  const v=town(),again=()=>regionView(back),open=v.bridge===1
  boxMenu('Карта края',saveName(current),'bridge',back)
+ if(current.arms!==undefined)$('.mast .stamp').replaceWith(armsIcon(current.arms))
  const article=$('article')
  article.classList.add('regionPage')
  article.refresh=again
