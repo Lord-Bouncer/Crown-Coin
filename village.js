@@ -20,7 +20,7 @@ function createVillage(sold){
 const naturalNumber=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9
 function validVillage(v){
  if(v===undefined)return true
- return !!v&&validBalances(v)&&validFacilities(v)&&validMine(v)&&validTrail(v)&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
+ return !!v&&validFreedom(v)&&validBalances(v)&&validFacilities(v)&&validMine(v)&&validTrail(v)&&validService(v)&&validLand(v)&&validBusinesses(v)&&validGrowth(v)&&validDistrict(v)&&validFounder(v)&&validAccounts(v)&&validHealth(v)&&validWork(v)&&validFinance(v)&&validHomes(v)&&[0,1,2,3].includes(v.driver)&&naturalNumber(v.debt)&&v.debt<=12&&['cash','food','grain','boards','ore','logs','trust','days','unfed','paid','missed','order'].every(k=>naturalNumber(v[k]))&&
   v.trust<=100&&v.order<=2&&[15,20,25].includes(v.wage)&&['fields','mill','bridge'].every(k=>[0,1,2].includes(v[k]))&&
   Array.isArray(v.funds)&&v.funds.length===households(v)&&v.funds.every(naturalNumber)&&
   Array.isArray(v.people)&&v.people.length===population(v)&&v.people.every(p=>p&&naturalNumber(p.spent??0)&&naturalNumber(p.money)&&naturalNumber(p.rank)&&p.rank<=100&&naturalNumber(p.skill)&&p.skill<=5)&&
@@ -147,6 +147,7 @@ function nextDay(v,reserve=false,crown,personal){
    if(v.driver===1&&!v.debt&&share)v.people[13].rank=Math.min(100,v.people[13].rank+5)
    record(v,'Vladi · фрахт 8, в казну '+share)
   }
+  freeMarket(v)
   if(personal)collectPersonal(v,personal)
   foodAccounts(v,reserve)
   const taxes=v.funds.map((n,i)=>Math.min(f.tax,Math.max(0,n-(reserve&&i===0?5:0))))
@@ -226,7 +227,7 @@ function helpDriver(v,plan){
 const trades=['Пошив одежды','Столярные изделия','Глиняная посуда','Кузнечные работы','Рыбный промысел','Продажа мёда','Резьба по дереву']
 function workshop(v,j){
  const id=owners[j],skill=v.people[id].skill
- const gross=9+2*(v.accounts?.[j].level??0)+skill*2+(v.bridge===1?4:0)-(patient(v,id)?4:0)
+ const gross=9+(v.freedom?.law===0?2:0)+2*(v.accounts?.[j].level??0)+skill*2+(v.bridge===1?4:0)-(patient(v,id)?4:0)
  const costs=[4,5,5,6,5,4,5][j]
  const dividend=patient(v,id)?0:(v.accounts?.[j].shares??0)
  return {gross,costs,dividend,net:gross-costs-dividend}
@@ -291,6 +292,7 @@ function housingDay(v){
  if(v.days%7===0){
   const shops=v.funds.map((_,j)=>workshop(v,j))
   const profits=shops.map(s=>s.net)
+  if(v.freedom?.law===0)record(v,'Ярмарка · в доход семей включено '+2*households(v)+' мон.')
   const income=shops.reduce((sum,s)=>sum+s.dividend,0)
   v.cash+=income
   if(income)record(v,'Доли в промыслах · в казну +'+income)
@@ -1670,3 +1672,54 @@ function acceptKnighthood(v,t){
  return true
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{knightBlock,acceptKnighthood})
+
+// The baron is an external landholder. Royal arrears remain payable after secession.
+const landRedemption=100
+const freeLaws=[
+ ['Ярмарка','Гости покупают изделия на 2 мон. больше у каждой семьи.','sack'],
+ ['Торговый сбор','Приезжие купцы платят 6 мон. в казну.','purse'],
+ ['Вече','На собрании жители получают право голоса. Доверие растёт на 2, максимум до 100.','people']
+]
+function validFreedom(v){
+ const f=v.freedom
+ if(f===undefined)return true
+ return !!(f&&[0,1].includes(f.route)&&naturalNumber(f.day)&&f.day<=v.days&&v.finance?.charter<=f.day&&
+  orderCount(v)>=(f.route?5:3)&&(f.chosen===true||f.chosen===undefined&&f.law===0&&f.since===f.day)&&[0,1,2].includes(f.law)&&naturalNumber(f.since)&&f.since>=f.day&&f.since<=v.days)
+}
+function freedomBlock(v,t,route){
+ if(!t.titled||t.independent||v.freedom||v.finance.charter===undefined||orderCount(v)<3||![0,1].includes(route))return 'Недоступно'
+ if(route===0)return t.wallet<landRedemption?'Не хватает '+(landRedemption-t.wallet)+' мон.':''
+ if(orderCount(v)<5)return 'Выполни пять заказов короны'
+ if(v.trust<90)return 'Нужно доверие от 90'
+ return ''
+}
+function declareFreedom(v,t,route){
+ if(freedomBlock(v,t,route))return false
+ if(!route)t.wallet-=landRedemption
+ t.independent=true
+ v.freedom={route,day:v.days,law:0,since:v.days}
+ record(v,'Вольная земля · '+(route?'прошение жителей':'выкуп из кошелька −'+landRedemption)+' · открыта ярмарка')
+ return true
+}
+function lawWait(v){
+ const f=v.freedom
+ return f&&f.chosen?Math.max(0,f.since+7-v.days):0
+}
+function adoptLaw(v,law){
+ const f=v.freedom
+ if(!f||![0,1,2].includes(law)||f.law===law||lawWait(v))return false
+ f.law=law;f.since=v.days;f.chosen=true
+ record(v,'Новый указ · '+freeLaws[law][0])
+ return true
+}
+function freeMarket(v){
+ if(!v.freedom)return
+ const law=v.freedom.law
+ if(law===0)return
+ if(law===1){v.cash+=6;record(v,'Торговый сбор · в казну +6')}
+ if(law===2){
+  const gain=Math.min(2,100-v.trust)
+  v.trust+=gain;record(v,'Вече · доверие +'+gain)
+ }
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{landRedemption,freedomBlock,declareFreedom,adoptLaw,lawWait})

@@ -245,6 +245,7 @@ function knightView(back,confirm=false){
   lineText('Рыцарский титул получен','good')
   lineText(t.independent?'Независимое владение. Жалованье прекращено.':'Ты служишь короне и управляешь деревней. Жалованье сохраняется · 12 мон. в неделю.')
   lineText('Личный кошелёк · '+t.wallet+' мон. Земельный сбор взимается по прежним правилам.','hint')
+  freedomLink(()=>knightView(back))
   button('К портрету',heroView,'primary')
  }else{
   if(!confirm){

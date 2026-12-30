@@ -23,13 +23,14 @@ function addBack(back){
  $('.mast').prepend(b)
 }
 function heroView({returnTo=office}={}){
- boxMenu(current.name+' '+current.surname,(current.clock.titled?'Рыцарь короны':'Староста')+' · '+saveName(current),0,returnTo)
+ boxMenu(current.name+' '+current.surname,(current.clock.independent?'Вольная земля':current.clock.titled?'Рыцарь короны':'Староста')+' · '+saveName(current),0,returnTo)
  $('.mast .stamp').replaceWith(portrait(current))
  personalTabs(0)
  const t=current.clock
  tiles(['Личные деньги',t.wallet,'purse'],['Жалованье',onPayroll(t)?'12 / нед.':'—','chest'])
  button('Внести в казну',()=>contribute(heroView),'primary')
  actionRow(0,'Король Эдрик','Жалованье и титул',kingMenu)
+ freedomLink(heroView)
  actionRow(1,'Мой дом',owned>=0?(manorPrimary(town())?address(siteOf(town(),6)):streets[owned]):'Выбрать участок',()=>{leaveTown();center()})
  button('Календарь',timeMenu)
  if(owned>=0){
@@ -109,6 +110,7 @@ function office(){
   const ribbon=button(tip?'Совет Фаэриона ›':'Фаэрион · всё спокойно',()=>{snoozed.delete(current);if(tip)office();else stats()},'ribbon')
   ribbon.prepend(artwork('office',100,87,224,210))
  }
+ if(town().freedom)freedomLink(office)
  const grid=lineText('','departments')
  const buildRow=lineText('','row financeTabs')
  button('Строительство',construction,'primary',buildRow)

@@ -240,8 +240,8 @@ function futureView(back){
  boxMenu('Что дальше?',saveName(current),'bridge',back)
  $('article').refresh=again
  lineText('Занятия можно совмещать.','hint')
- lineText('Служба короне','band')
- if(t.titled)actionRow(0,'Рыцарь короны','Титул получен · открыть профиль',()=>heroView({returnTo:again}))
+ lineText(t.independent?'Самоуправление':'Служба короне','band')
+ if(t.titled)freedomLink(again)
  else{
   const charter=v.finance.charter!==undefined,count=orderCount(v)
   const goal=charter?3:2,trust=charter?80:70
