@@ -44,6 +44,15 @@ with sync_playwright() as pw:
   days(7)
   assert t.evaluate('current.clock.paid')==paid+12
   assert t.evaluate('current.clock.titled&&town().days===49&&!town().missed&&!town().unfed&&valid(current)')
+  hit('hero');tap('Независимость');tap('Прошение жителей')
+  assert t.get_by_text('Подписать прошение жителей',exact=True).is_disabled()
+  tap('Другие условия');tap('Выкуп земли');check('service65')
+  assert t.locator('.tile').filter(has_text='На воле').locator('.number').inner_text()=='17'
+  assert t.locator('.tile').filter(has_text='На службе').locator('.number').inner_text()=='129'
+  tap('Выкупить за');t.reload();tap('Продолжить')
+  assert t.evaluate('current.clock.independent&&current.clock.wallet===19')
+  days(7)
+  assert t.evaluate('current.clock.wallet===17&&town().days===56&&!town().missed&&!town().unfed&&valid(current)')
   assert not errors,errors
   print(w,'OK',flush=True)
   t.close()

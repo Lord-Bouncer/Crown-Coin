@@ -28,6 +28,12 @@ function freedomView(back,route=null){
  if(t.crown.arrears)lineText('Старый долг короны · '+t.crown.arrears+' мон. Корона продолжит его погашать.','hint')
  if(review){
   const block=freedomBlock(v,t,route)
+  if(!block){
+   const service=nextWeek(),free=nextWeek(false,(copy,clock)=>declareFreedom(copy,clock,route))
+   lineText('Кошелёк через 7 дней','band')
+   tiles(['На службе',service.wallet,'purse'],['На воле',free.wallet,'purse'])
+   lineText('При текущих распоряжениях. Учтены личные расходы и выплаты короны.'+(route===0?' Выкуп уже вычтен.':''),'hint')
+  }
   lineText(block||'Отменить независимость нельзя.',block?'warn':'hint')
   if(route===1&&orderCount(v)<5)button('К заказу короны',()=>commissionView(()=>freedomView(back,route)))
   button(route?'Подписать прошение жителей':'Выкупить за '+landRedemption+' мон.',()=>{

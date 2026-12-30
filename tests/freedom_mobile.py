@@ -30,7 +30,14 @@ with sync_playwright() as pw:
   hit('hero');tap('Независимость');check('freedom55')
   tap('Выкуп земли');check('buy55')
   wallet=t.evaluate('current.clock.wallet')
+  def forecast(route):
+   expected=t.evaluate(f'nextWeek(false,(copy,clock)=>declareFreedom(copy,clock,{route})).wallet')
+   assert t.locator('article .tile').filter(has_text='На воле').locator('.number').inner_text()==str(expected)
+   return expected
+  buy=forecast(0)
   tap('Другие условия');tap('Прошение жителей');check('votes55')
+  votes=forecast(1)
+  assert votes-buy==100
   assert t.evaluate('current.clock.wallet')==wallet
   if w in [360,568,1366]:
    tap('Подписать прошение жителей')
@@ -47,6 +54,7 @@ with sync_playwright() as pw:
   t.reload();tap('Продолжить');days(7)
   assert t.evaluate('town().cash')==expected['cash']
   assert t.evaluate('current.clock.paid')==paid
+  assert t.evaluate('current.clock.wallet')==(votes if w in [360,568,1366] else buy)
   hit('manage');check('office55');tap('Вольная земля');tap('Вече');tap('Утвердить указ')
   assert t.evaluate('town().freedom.law===2&&valid(current)')
   assert not errors,errors

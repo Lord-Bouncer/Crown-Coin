@@ -71,7 +71,7 @@ function nextWeek(detailed=false,decision=null){
    settlement:v.days%7===0,loanMiss:v.finance.misses>lateBefore,trust:v.trust,builds,events:v.events.map(e=>e.replace(/^День [0-9]+ · /,'')).reverse()
   })
  }
- return {initial,days,income,cost,cash,hunger,food:v.food,boards:v.boards,grain:v.grain,ore:v.ore,tools:v.finance.tools,logs:v.logs,trust:v.trust,loan:v.finance.loan?.left??0,miss:v.missed>missed||v.finance.misses>late}
+ return {wallet:clock.wallet,initial,days,income,cost,cash,hunger,food:v.food,boards:v.boards,grain:v.grain,ore:v.ore,tools:v.finance.tools,logs:v.logs,trust:v.trust,loan:v.finance.loan?.left??0,miss:v.missed>missed||v.finance.misses>late}
 }
 function counsel(){
  const v=town(),f=nextWeek(),h=v.health
