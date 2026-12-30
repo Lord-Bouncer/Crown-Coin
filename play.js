@@ -85,7 +85,7 @@ let returnToQueue=null
 function mainMenu(){
  returnToQueue=null
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.63</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.64</small><h2>Crown &amp; Coin</h2>','cover')
  storageWarning()
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
@@ -109,7 +109,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.63</small><p>Справочник старосты</p>','guide')
+ view('Crown &amp; Coin','<small>Версия 0.0.64</small><p>Справочник старосты</p>','guide')
  const returnMenu=button('‹',mainMenu,'guideBack')
  returnMenu.setAttribute('aria-label','Назад в меню')
  guideList()
@@ -153,7 +153,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.63.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.64.');file.value=''}
  }
  $('article').insertBefore(button('Загрузить из файла',()=>file.click()),($('.storageWarning')||$('article p')).nextSibling)
  button('Назад',mainMenu,'plain')

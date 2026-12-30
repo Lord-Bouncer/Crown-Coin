@@ -298,3 +298,17 @@ main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;c
 #outlook[hidden],body:has(section:not([hidden])) #outlook{display:none}
 .priorities .band{color:#8f2f17;margin-top:3px}
 .book .priorities .work{border-left:4px solid #b45122;background:#ffe5bd;margin:6px 0}
+@media(max-height:500px) and (orientation:landscape){
+ #outlook{left:calc(50% - 48vw);top:3px;min-height:44px;height:44px}
+ .hud nav{top:0}
+}
+@media(max-height:500px) and (orientation:landscape) and (max-width:580px){
+ #outlook{padding:1px 5px 1px 2px;gap:0}
+ #outlook canvas{width:26px;height:26px}
+ #outlook b{font-size:15px}
+ .hud header button{font-size:13px;gap:2px}
+ .hud header canvas,.hud header i.art{height:17px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .hud #requests strong{right:0;top:-2px}
+}
