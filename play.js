@@ -85,7 +85,7 @@ let returnToQueue=null
 function mainMenu(){
  returnToQueue=null
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.60</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.61</small><h2>Crown &amp; Coin</h2>','cover')
  storageWarning()
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
@@ -109,7 +109,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.60</small><p>Справочник старосты</p>','guide')
+ view('Crown &amp; Coin','<small>Версия 0.0.61</small><p>Справочник старосты</p>','guide')
  const returnMenu=button('‹',mainMenu,'guideBack')
  returnMenu.setAttribute('aria-label','Назад в меню')
  guideList()
@@ -153,7 +153,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.60.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.61.');file.value=''}
  }
  $('article').insertBefore(button('Загрузить из файла',()=>file.click()),($('.storageWarning')||$('article p')).nextSibling)
  button('Назад',mainMenu,'plain')
@@ -471,13 +471,23 @@ function caseList(person,back,query='',saved=null){
    button('Очистить поиск',()=>{input.value='';filter();input.focus()},'plain',result)
    return
   }
+  if(!personal&&pending.some(p=>town().people[caseOwner(p)]))lineText('Портрет открывает личное дело.','profileTip',result)
   for(const p of pending){
-   const b=button(p.title,()=>{
+   const id=caseOwner(p),citizen=town().people[id]
+   const row=citizen&&!personal?lineText('','requestRow',result):result
+   const b=button('',()=>{
     returnToQueue=remember(b)
     p.open()
-   },'caseFile',result)
+   },'caseFile',row)
    b.dataset.case=p.id+'-'+p.title
-   b.prepend(p.envoy?envoyFace():caseOwner(p)<0?stamp('chest'):face(p.id))
+   const text=lineText(p.title,'caseTitle',b)
+   if(citizen)lineText('Репутация · '+citizen.rank+' / 100','caseRank',text)
+   if(citizen&&!personal){
+    const profile=button('',()=>resident(id,remember(b)),'caseProfile',row)
+    profile.setAttribute('aria-label','Личное дело · '+villagers[id][0]+' '+families[villagers[id][1]])
+    profile.append(face(id))
+    row.prepend(profile)
+   }else if(!personal)b.prepend(p.envoy?envoyFace():id<0?stamp('chest'):face(id))
   }
   if(!pending.length&&!search)lineText(owned<0?'Построй дом, чтобы начать приём.':'Все прошения рассмотрены.','hint',result)
   if(!archive.length)return

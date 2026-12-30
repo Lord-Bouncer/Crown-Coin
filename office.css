@@ -286,3 +286,9 @@ main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;c
 .guide:not(.book) article>h2{padding-inline:34px}
 .guide button.guideBack{position:absolute;top:10px;left:9px;width:42px;height:44px;min-height:44px;margin:0;padding:0;line-height:1;font-size:26px}
 :is(.work,.caseFile) .envoyFace{width:48px;height:48px;flex-shrink:0;border-radius:7px;border-color:#aa7342}
+.profileTip{margin:8px 0 0;text-align:left;font:calc(var(--font) - 3px)/1.3 system-ui;color:#69412c}
+.requestRow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:5px;margin:8px 0}
+.requestRow .caseFile,.book .requestRow .caseProfile{margin:0;min-width:0}
+.book .requestRow .caseProfile{display:grid;place-items:center;padding:0;border:1px solid #995820;background:linear-gradient(#fff0cc,#eac68b);box-shadow:0 2px #b47740}
+.requestRow .caseProfile :is(.avatar,.cameo){height:46px;width:46px;border-radius:6px;border-color:#a86a35}
+.caseRank{font:calc(var(--font) - 3px)/1.3 system-ui;color:#136252;margin-top:3px}
