@@ -1568,24 +1568,51 @@ function mineStocks(v){return v.mine??{grain:30,ore:24,load:0,trips:0}}
 function validMine(v){
  const m=v.mine
  return m===undefined||!!(m&&v.bridge===1&&naturalNumber(m.grain)&&m.grain<=60&&naturalNumber(m.ore)&&m.ore<=40&&
-  naturalNumber(m.trips)&&[0,10,13,16].includes(m.load)&&
+  naturalNumber(m.trips)&&validOreDeal(v,m)&&[0,10,13,16].includes(m.load)&&
   (!m.load||v.order>0&&!v.finance?.caravan&&(v.order!==2||m.grain<=30)))
 }
+const oreTerms=[
+ {name:'Без договора',tools:0,min:0},
+ {name:'Поставка кирок',tools:2,min:13},
+ {name:'Оснащение шахты',tools:4,min:16}
+]
+function validOreDeal(v,m){
+ const d=m.deal
+ if(d===undefined)return true
+ if(!d||!m.trips||![0,1,2].includes(d.choice)||!naturalNumber(d.day)||d.day>v.days)return false
+ return naturalNumber(d.left)&&d.left<=(d.choice?3:0)&&naturalNumber(d.bonus)&&
+  (d.choice?d.bonus%3===0&&d.bonus>=3*(3-d.left)&&d.bonus<=3*d.choice*(3-d.left):d.bonus===0)
+}
+function signOreDeal(v,choice){
+ const m=v.mine
+ if(!m?.trips||m.deal||![0,1,2].includes(choice))return false
+ const term=oreTerms[choice]
+ if(v.finance.tools<term.tools)return false
+ v.finance.tools-=term.tools
+ m.deal={choice,day:v.days,left:choice?3:0,bonus:0}
+ record(v,'Каменный Лог · '+term.name+(choice?' · инструментов −'+term.tools:''))
+ return true
+}
 function mineQuote(v){
- const m=mineStocks(v),ore=m.grain<12?16:m.grain<24?13:10
+ const m=mineStocks(v),base=m.grain<12?16:m.grain<24?13:10
+ const ore=m.deal?.left?Math.max(base,oreTerms[m.deal.choice].min):base
  let reason=''
  if(v.bridge!==1)reason='Нужен мост'
  else if(v.order||v.finance.caravan)reason='Караван в пути'
  else if(m.grain>30)reason='У соседей достаточно зерна'
  else if(m.ore<ore)reason='На руднике не хватает руды · '+(ore-m.ore)
  else if(v.grain<30)reason='Нужно ещё зерна · '+(30-v.grain)
- return {ore,reason}
+ return {ore,reason,base}
 }
 function mineDispatch(v,qty){
  const offer=mineQuote(v)
  if(offer.reason||qty!==offer.ore)return false
  const m=v.mine=mineStocks(v)
  v.grain-=30;m.ore-=qty;m.load=qty;v.order=2
+ if(qty>offer.base){
+  m.deal.left--;m.deal.bonus+=qty-offer.base
+  record(v,'Договор рудника · добавлено к грузу '+(qty-offer.base)+' руды, осталось льгот '+m.deal.left)
+ }
  record(v,'Рудник · отправлено 30 зерна, ждём руду +'+qty)
  return true
 }
@@ -1611,7 +1638,7 @@ function deliverBarter(v){
  delete v.finance.departure
  record(v,'Доставка из Каменного Лога · +'+load+' медной руды')
 }
-if(typeof module!=='undefined')Object.assign(module.exports,{mineQuote,mineDispatch,mineStocks})
+if(typeof module!=='undefined')Object.assign(module.exports,{mineQuote,mineDispatch,mineStocks,signOreDeal})
 
 // Upgrades keep the original building, location and production during works.
 const facilities={

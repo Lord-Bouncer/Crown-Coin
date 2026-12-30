@@ -395,6 +395,7 @@ function mineView(back){
  }else{
   lineText(m.grain>30?'Приём зерна приостановлен':'30 зерна → '+q.ore+' руды за 2 дня','band')
   lineText('Наш амбар · зерно '+v.grain+' · руда '+v.ore,'hint')
+  if(m.deal?.left&&m.grain<=30)lineText(q.ore>q.base?'По договору · '+q.ore+' вместо '+q.base+'. Будет использована одна льгота.':'Действует обычный курс. Льгота сохранится.','good')
   if(q.reason){
    lineText(q.reason,'warn')
    if(v.order||v.finance.caravan)button('Где караван?',()=>caravanView(again))
@@ -411,8 +412,9 @@ function mineView(back){
    },again),'primary')
   }
  }
+ if(m.trips)envoyLink(again)
  const help=document.createElement('details')
- help.innerHTML='<summary>Как меняется курс</summary>За 30 мешков зерна рудник предлагает 10 руды при запасе от 24 до 30 мешков, 13 при запасе от 12 до 23 и 16 при меньшем запасе. При нехватке еды добыча снижается до одной единицы в день. В амбаре по-прежнему есть малый обмен с купцами.'
+ help.innerHTML='<summary>Как меняется курс</summary>Без договора за 30 мешков зерна рудник предлагает 10 руды при запасе от 24 до 30 мешков, 13 при запасе от 12 до 23 и 16 при меньшем запасе. При нехватке еды добыча снижается до одной единицы в день. В амбаре по-прежнему есть малый обмен с купцами.'
  $('article').append(help)
  deliveryReceipt()
  button('В амбар',warehouse)

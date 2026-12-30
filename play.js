@@ -85,7 +85,7 @@ let returnToQueue=null
 function mainMenu(){
  returnToQueue=null
  if(current)stopTime()
- view('', '<small>Летопись старосты · 0.0.59</small><h2>Crown &amp; Coin</h2>','cover')
+ view('', '<small>Летопись старосты · 0.0.60</small><h2>Crown &amp; Coin</h2>','cover')
  storageWarning()
  const g=games[0]
  if(g)button('Продолжить · '+saveName(g),()=>resume(g),'primary')
@@ -109,7 +109,7 @@ function settings(){
 }
 try{if(localStorage.getItem('ford.font')==='20px')document.documentElement.style.setProperty('--font','20px')}catch{}
 function about(){
- view('Crown &amp; Coin','<small>Версия 0.0.59</small><p>Справочник старосты</p>','guide')
+ view('Crown &amp; Coin','<small>Версия 0.0.60</small><p>Справочник старосты</p>','guide')
  const returnMenu=button('‹',mainMenu,'guideBack')
  returnMenu.setAttribute('aria-label','Назад в меню')
  guideList()
@@ -153,7 +153,7 @@ function library(){
    if(!valid(g))throw Error()
    if(g.clock)g.clock.at=Date.now()
    games.unshift(g);library();persist()
-  }catch{note('Этот файл не подходит для версии 0.0.59.');file.value=''}
+  }catch{note('Этот файл не подходит для версии 0.0.60.');file.value=''}
  }
  $('article').insertBefore(button('Загрузить из файла',()=>file.click()),($('.storageWarning')||$('article p')).nextSibling)
  button('Назад',mainMenu,'plain')
@@ -389,6 +389,7 @@ function petitions(){
   trailCases(list)
   guardCase(list)
   tollCase(list)
+  envoyCase(list)
   growthCases(list)
   for(const j of applicantsForHousing(town())){
    if(town().district?.queue.includes(j)||j===households(town())||!town().district?.sites.some(a=>canHouse(town(),a,j)))continue
@@ -411,9 +412,10 @@ let archiveOpen=false
 try{archiveOpen=localStorage.getItem('ford.archiveOpen')==='1'}catch{}
 function caseOwner(p){
  // The baron's collector uses the merchant slot but isn't a resident.
- return p.story&&p.chapter?-1:p.id
+ return p.envoy?-2:p.story&&p.chapter?-1:p.id
 }
 function caseDetails(p,back){
+ if(p.envoy)return envoyView(back)
  if(p.toll)return tollView(back)
  if(p.guard)return guardView(back)
  if(p.story)return trailOutcome(p.chapter,back)
@@ -457,7 +459,7 @@ function caseList(person,back,query='',saved=null){
   const cases=petitions().filter(p=>{
    const id=caseOwner(p)
    if(personal&&id!==person)return false
-   const owner=id<0?'Сборщик барона':villagers[id][0]+' '+families[villagers[id][1]]
+   const owner=id===-2?'Дорин Каменный Лог рудник посол':id<0?'Сборщик барона':villagers[id][0]+' '+families[villagers[id][1]]
    const text=normalize([owner,p.title,p.pending?'':p.result].join(' '))
    return terms.every(t=>text.includes(t))
   })
@@ -475,7 +477,7 @@ function caseList(person,back,query='',saved=null){
     p.open()
    },'caseFile',result)
    b.dataset.case=p.id+'-'+p.title
-   b.prepend(caseOwner(p)<0?stamp('chest'):face(p.id))
+   b.prepend(p.envoy?envoyFace():caseOwner(p)<0?stamp('chest'):face(p.id))
   }
   if(!pending.length&&!search)lineText(owned<0?'Построй дом, чтобы начать приём.':'Все прошения рассмотрены.','hint',result)
   if(!archive.length)return
@@ -499,7 +501,7 @@ function caseList(person,back,query='',saved=null){
   for(const p of archive){
    const el=button(p.title,()=>caseDetails(p,remember(el)),'caseFile closed',entries)
    el.dataset.case=p.id+'-'+p.title
-   el.prepend(caseOwner(p)<0?stamp('chest'):face(p.id))
+   el.prepend(p.envoy?envoyFace():caseOwner(p)<0?stamp('chest'):face(p.id))
    lineText(p.result,'outcome',el)
   }
  }

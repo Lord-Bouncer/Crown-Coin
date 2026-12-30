@@ -285,3 +285,4 @@ main article p.storageWarning{margin:8px 0;padding:9px 10px;background:#ffe7b5;c
 .guide:not(.book) article{position:relative}
 .guide:not(.book) article>h2{padding-inline:34px}
 .guide button.guideBack{position:absolute;top:10px;left:9px;width:42px;height:44px;min-height:44px;margin:0;padding:0;line-height:1;font-size:26px}
+:is(.work,.caseFile) .envoyFace{width:48px;height:48px;flex-shrink:0;border-radius:7px;border-color:#aa7342}
