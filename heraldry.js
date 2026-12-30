@@ -58,7 +58,7 @@ function armsView(back){
  lineText('Знамя стоит у твоего дома. Смена герба бесплатна.','hint')
  const save=button('Сохранить герб',()=>{
   if(old===id)return
-  current.arms=id;persist();draw();back()
+  current.arms=id;persist();updateOutlook();draw();back()
  },'primary')
  button('Отмена',back,'plain')
  function refresh(){

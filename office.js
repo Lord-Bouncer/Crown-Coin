@@ -10,6 +10,7 @@ function artwork(sheet,x,y,w,h,kind='art'){
 }
 function shortCount(n){return n<100000?String(n):n<1e6?Math.floor(n/1000)+'к':Math.floor(n/1e6)+'М'}
 function updateMapBar(){
+ updateOutlook()
  for(const id of ['#funds','#food','#roster'])$(id).disabled=owned<0
  $('#food').lastChild.nodeValue=shortCount(town().food)
  $('#food').setAttribute('aria-label','Амбар · '+rationCount(town().food))
@@ -67,7 +68,7 @@ function nextWeek(detailed=false,decision=null){
   if(detailed)days.push({
    date:dateParts(clock),day:v.days+1,start,cash,income:income-received,cost:cost-spent,
    grain:v.grain,logs:v.logs,ore:v.ore,tools:v.finance.tools,food:v.food,boards:v.boards,unfed:v.unfed,miss:v.missed+v.finance.misses>misses,
-   settlement:v.days%7===0,builds,events:v.events.map(e=>e.replace(/^День [0-9]+ · /,'')).reverse()
+   settlement:v.days%7===0,trust:v.trust,builds,events:v.events.map(e=>e.replace(/^День [0-9]+ · /,'')).reverse()
   })
  }
  return {initial,days,income,cost,cash,hunger,food:v.food,boards:v.boards,grain:v.grain,ore:v.ore,tools:v.finance.tools,logs:v.logs,trust:v.trust,loan:v.finance.loan?.left??0,miss:v.missed>missed||v.finance.misses>late}

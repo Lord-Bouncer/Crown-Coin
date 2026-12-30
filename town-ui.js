@@ -1,5 +1,5 @@
 function town(){return current.town}
-function leaveTown(){returnToQueue=null;screenBox.hidden=true;panel()}
+function leaveTown(){returnToQueue=null;updateOutlook();screenBox.hidden=true;panel()}
 function lineText(str,kind='line',parent=$('article')){
  const el=document.createElement('div');el.className=kind;el.textContent=str;parent.append(el);return el
 }
@@ -91,14 +91,17 @@ function actionRow(id,label,detail,fn,parent=$('article')){
  lineText(detail,'detail',text)
  return b
 }
-function stats(){
+function stats({returnTo=office}={}){
+ const again=()=>stats({returnTo})
  const v=town()
- boxMenu('Состояние',current.village+' · День '+(daysDone(current.clock)+1))
- $('article').refresh=stats
+ boxMenu('Состояние',current.village+' · День '+(daysDone(current.clock)+1),0,returnTo)
+ $('.mast .stamp').replaceWith(armsIcon(current.arms??0))
+ $('article').refresh=again
  tiles(['Жители',population(v),'people'],['Дома',objects.filter(o=>o.t===1&&!o.building&&o.store===undefined&&o.parcel?.kind!==5).length,1],['Казна',v.cash,'chest'],['В штате',workers(v).length+(v.district?.master>=0?1:0)+(v.service?.filter(p=>p?.id>=0).length??0),3])
  const estimate=nextWeek()
  if(estimate.miss||v.cash<=30||v.finance.relief)actionRow('purse',estimate.miss?'Риск невыплаты':'Малая казна','Проверить бюджет',treasuryView)
  gauge('Доверие жителей',v.trust)
+ actionRow('people','Доверие через неделю · '+estimate.trust+' / 100','Прогноз по дням и влияние сборов',()=>trustView(again))
  healthLink()
  growthLink()
  landLink()
@@ -469,4 +472,61 @@ function buildingRequest(j){
  const row=lineText('','row',paper)
  button('Отложить',inbox,'',row)
  button('Отказ на 14 дн.',()=>decide(false),'',row)
+}
+
+function updateOutlook(){
+ const b=$('#outlook')
+ b.hidden=owned<0||!current?.town
+ if(b.hidden)return
+ const id=current.arms??0
+ if(b.dataset.arms!==String(id)){
+  b.querySelector('canvas')?.remove()
+  b.prepend(armsIcon(id));b.dataset.arms=id
+ }
+ const trust=town().trust
+ b.querySelector('b').textContent=trust+'%'
+ b.setAttribute('aria-label','Состояние деревни · доверие '+trust+'%')
+}
+$('#outlook').onclick=()=>stats({returnTo:leaveTown})
+function trustView(back){
+ const v=town(),again=()=>trustView(back),base=nextWeek(true)
+ boxMenu('Доверие жителей','Прогноз на семь дней','people',back)
+ $('article').refresh=again
+ gauge('Сегодня',v.trust)
+ const graph=lineText('','stockWeek')
+ let previous=v.trust
+ for(const d of base.days){
+  const cell=lineText('','stockDay',graph)
+  lineText(String(d.trust),'',cell)
+  const track=lineText('','stockTrack',cell)
+  lineText('',d.trust<previous?'fall':'',track).style.height=d.trust+'%'
+  lineText(d.date.day+'.'+String(d.date.month).padStart(2,'0'),'',cell)
+  previous=d.trust
+ }
+ if(base.hunger)actionRow('meal','Голод через '+base.hunger+' дн.','Проверить еду · доверие −3 за день',()=>stockView('food',again))
+ if(base.miss)actionRow('chest','Риск просрочки','Проверить бюджет',()=>treasuryView({returnTo:again}))
+ lineText('Как влияет земельный сбор','band')
+ lineText('Прогноз на неделю. Галочкой отмечена действующая ставка.','hint')
+ const table=document.createElement('table')
+ table.className='scenario'
+ $('article').append(table)
+ function row(items,head=false,active=false){
+  const tr=table.insertRow()
+  items.forEach((value,i)=>{
+   const cell=document.createElement(head||i===0?'th':'td')
+   if(head||i===0)cell.scope=head?'col':'row'
+   cell.textContent=value
+   if(active)cell.className='changed'
+   tr.append(cell)
+  })
+ }
+ row(['С семьи','Казна','Доверие'],true)
+ for(const tax of [1,2,3]){
+  const active=tax===v.finance.tax
+  const p=active?base:nextWeek(false,copy=>{copy.finance.tax=tax;return true})
+  row([tax+' мон.'+(active?' ✓':''),p.cash,p.trust],false,active)
+ }
+ lineText('Льгота даёт +1, обычная ставка сохраняет доверие, высокий сбор отнимает 2. Итог также зависит от питания, выплат и решений деревни.','hint')
+ button('Налоги и займы',()=>treasuryView({returnTo:again}),'primary')
+ footer()
 }
